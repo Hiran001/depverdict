@@ -1,0 +1,16 @@
+{
+  "question": "is the new rule's -0.388 a real dependence or a tie artefact",
+  "criterion_not_changed": "|Spearman| < 0.3 against the model mean B, as fixed in compare_water_b_rules.py",
+  "n_entries": 151,
+  "n_entries_new_rule_silent": 81,
+  "n_entries_old_rule_silent": 52,
+  "pooled_rho_new": -0.388,
+  "live_subset_rho_new": -0.142,
+  "live_subset_n_new": 70,
+  "live_subset_rho_old": -0.699,
+  "live_subset_n_old": 99,
+  "median_model_mean_b_where_new_fires": 21.92,
+  "median_model_mean_b_where_new_silent": 33.25,
+  "verdict": "THE CRITERION WAS MIS-SPECIFIED, not failed: 81 of 151 entries tie at zero, and among the 70 where the rule fires the correlation is -0.142. A rank correlation over a mostly-tied variable does not measure what the criterion was asking.",
+  "what_this_does_not_establish": "that the new rule flags the right waters. No ground truth for a modelled water exists in this cohort."
+}

@@ -1,0 +1,164 @@
+# Local data and generated files that are not part of the package.
+
+# Regression corpus of experimental data, kept locally.
+corpus/
+
+# Local working files of a development checkout. They are not part of the
+# package.
+claims.jsonl
+var/
+findings.jsonl
+audit_*/
+
+# Any coordinate, reflection or map file, anywhere in the tree. The files
+# this repository does track are listed in .tracked-coordinates, and
+# scripts/guard_coordinates.py refuses any other one at commit time.
+*.cif
+*.mmcif
+*.pdb
+*.ent
+*.mtz
+*.sca
+*.hkl
+*.map
+*.ccp4
+*.mrc
+*.img
+*.cbf
+*.h5
+
+# Generated test fixtures: rebuilt on demand by tests/make_synthetic.py and
+# tests/make_ligand_fixture.py.
+tests/synthetic/
+tests/broken/
+tests/ligand/
+# EXCEPT the ligand fixtures, which ARE committed.
+#
+# Their generator needs a local Chemical Component Dictionary, which a CI
+# runner does not have, so a clean checkout could neither find them nor
+# build them, and the controls that read them would run only on a machine
+# with CCP4 installed.
+#
+# They carry no experimental data: an invented protein chain from
+# make_synthetic.py plus the CCD's own ideal conformers. 1.1 MB for the set.
+#
+# The generator remains the way to CHANGE them. Edit it, re-run it, commit
+# what it writes.
+!tests/ligand/
+!tests/ligand/*.cif
+!tests/ligand/*.mtz
+!tests/ligand/*.md
+tests/portable/
+tests/_ligand_tmp_*/
+
+# Case records for the evaluation series (see CASE_SERIES.md). Each holds
+# the findings on a deposition package that is unpublished until its
+# structure is released, so the records stay local.
+bench/cases/
+bench/case_series.json
+
+# Benchmark downloads: public PDB entries and PDB-REDO re-refinements,
+# re-fetchable, not committed
+bench/downloads/
+bench/redo/
+bench/reports/
+bench/result.json
+
+# Local outputs
+*.json.out
+reports/
+out/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local diagnostic scripts and their outputs, not part of the package.
+bench/analyse_*.py
+bench/diagnose_*.py
+bench/null_change.json
+bench/noise_vs_absence.json
+bench/redo_b_inflation.json
+bench/diagnose_*.json
+
+# Feedback reports are written into the working directory by
+# depverdict/feedback.py and are a local artefact, not source.
+depverdict-report-*.json
+
+# AceDRG writes this into the working directory when it runs. It is a
+# by-product of a tool invocation, not source.
+_approx.list
+
+# REFMAC writes these into the working directory when run from it.
+TLSOUT
+TLSIN
+
+# Measurements taken on unreleased structures. The generators are tracked
+# and generic; these records name a structure that is not released, so
+# they stay on the machine that made them.
+bench/rotamer_round.json
+bench/rotamer_ncs_evidence.json
+bench/rotamer_survives_refinement.json
+bench/molprobity_agreement.json
+bench/molprobity_agreement_pairs.tsv
+
+# Coot writes a session history into the working directory on exit. It
+# carries the user's name from the program's greeting.
+0-coot-history.*
+coot-*.state.*
+
+# Selection records holding the absolute path of every entry they
+# examined. The generators are tracked and the records are not.
+bench/rotamer_case_series_candidates.json
+bench/torsion_definitions.json
+rotamer_case_series_accepted.json
+
+# Local working files, not part of the package.
+design/
+
+# Measurements over a local validation-report series. The generators are
+# tracked; the records are not.
+bench/long_outlier_lists.json
+bench/long_list_cause.json
+bench/declared_row_plausibility.json
+
+# Local working files, not part of the package.
+audit/
+
+# AceDRG scratch. It writes a working directory beside whatever invoked
+# it, and its contents are an intermediate of a restraint generation
+# rather than anything this package produces.
+AcedrgOut_TMP/
+
+# Where the worked structures live on this machine, by logical name.
+# `tests/case_fixtures.py` is tracked and carries only the names of the
+# ROLES; this file maps those to local paths and is not tracked.
+tests/case_fixtures.local.json
+
+# The local name list read by
+# tests/test_no_internal_references_in_shipped_source.py. The names are
+# what it protects, so they are not tracked.
+.private-names
+
+# Manuscript drafts live outside the tree.
+paper/
+MANUSCRIPT.md
+
+# A converter's own run log, written beside the input it reads. It is an
+# artefact of running the tool and carries the paths of whatever was
+# converted.
+pdb_extract.log
+
+# The wwPDB policy text is not redistributed. A local extract placed here
+# for tests/test_tls_repair.py (see refs/wwpdb/SOURCE.md) stays untracked.
+refs/wwpdb/*.txt

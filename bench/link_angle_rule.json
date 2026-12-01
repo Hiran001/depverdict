@@ -1,0 +1,25 @@
+{
+ "angle_rows": 18020,
+ "generator": "bench/measure_link_angle_rule.py",
+ "link_framings_present": {
+  "C-N-CA": 1509,
+  "C-N-CD": 27,
+  "CA-C-N": 1510,
+  "O-C-N": 1505,
+  "O3'-P-O5'": 41,
+  "OP1-P-O3'": 2,
+  "OP2-P-O3'": 2,
+  "P-O3'-C3'": 34
+ },
+ "reports": 220,
+ "reports_carrying_any_link_attribute": 163,
+ "rows_the_archive_calls_a_link": 4630,
+ "rule": "both N and C among the atoms with a vertex other than CA, or both P and O3' among the atoms",
+ "rule_agrees_on_a_link": 4630,
+ "rule_agrees_on_a_non_link": 13390,
+ "rule_invented": 0,
+ "rule_invented_by_framing": {},
+ "rule_missed": 0,
+ "rule_missed_by_framing": {},
+ "what_this_cannot_establish": "that the rule holds for a link kind this corpus does not contain. The framings it does contain are listed."
+}

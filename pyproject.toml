@@ -1,0 +1,41 @@
+[project]
+name = "depverdict"
+version = "1.0.0"
+description = "Deposition-readiness checking and density-anchored diagnosis for macromolecular crystal structures"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES", "COMMERCIAL.md"]
+dependencies = ["gemmi>=0.6", "numpy>=1.21"]
+
+[project.optional-dependencies]
+mcp = ["mcp"]
+# RDKit is needed only to go from a SMILES to a CCD code, which needs an
+# InChIKey computed from the SMILES. Everything else in the ligand layer runs
+# on gemmi alone, against a local copy of the Chemical Component Dictionary.
+# Without RDKit a SMILES can still be refuted on molecular formula and
+# heavy-atom count, which is weaker evidence and is labelled as such.
+ligand = ["rdkit"]
+
+[project.scripts]
+depverdict = "depverdict.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["depverdict*"]
+
+# The runtime guidance the server serves, read through
+# importlib.resources, so a non-editable wheel can answer
+# `instructions` and `orchestration_brief`; and the dictionary fetch
+# script, which `--doctor` names, so an installed package carries it.
+[tool.setuptools.package-data]
+depverdict = ["guidance/*.md", "data/get_ccd.sh"]
+
+[tool.pytest.ini_options]
+# Collect the suites in tests/ only. pytest does not read .gitignore, so
+# without this a copy of the tree under an ignored directory is collected
+# and its duplicate module names break the import of the real suites.
+testpaths = ["tests"]

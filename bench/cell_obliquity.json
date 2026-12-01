@@ -1,0 +1,258 @@
+{
+ "source": {
+  "ligand_rscc.json": {
+   "present": true,
+   "entries_in_record": 34,
+   "entries_measured": 34,
+   "entries_not_cached": [],
+   "oblique": 24,
+   "orthogonal": 10,
+   "per_entry": [
+    {
+     "entry": "1CT1",
+     "alpha": 90.0,
+     "beta": 131.66,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1F5O",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "11KK",
+     "alpha": 90.0,
+     "beta": 112.878,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1GA5",
+     "alpha": 85.84,
+     "beta": 76.61,
+     "gamma": 74.48,
+     "oblique": true
+    },
+    {
+     "entry": "1K61",
+     "alpha": 90.0,
+     "beta": 105.42,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1KX1",
+     "alpha": 90.0,
+     "beta": 119.6,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1JBR",
+     "alpha": 90.0,
+     "beta": 97.8,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1L2A",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1G23",
+     "alpha": 89.81,
+     "beta": 80.31,
+     "gamma": 80.18,
+     "oblique": true
+    },
+    {
+     "entry": "10SW",
+     "alpha": 90.0,
+     "beta": 94.942,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1BHN",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1GYK",
+     "alpha": 90.0,
+     "beta": 96.8,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1JBQ",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 120.0,
+     "oblique": true
+    },
+    {
+     "entry": "1IXY",
+     "alpha": 90.0,
+     "beta": 90.3,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1K9I",
+     "alpha": 90.0,
+     "beta": 91.03,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1I10",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1J4T",
+     "alpha": 90.0,
+     "beta": 101.15,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1EQN",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1KZJ",
+     "alpha": 90.0,
+     "beta": 111.37,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1I21",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1KFV",
+     "alpha": 90.0,
+     "beta": 104.7,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1DUB",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1C7O",
+     "alpha": 90.0,
+     "beta": 90.17,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1G2V",
+     "alpha": 90.0,
+     "beta": 98.22,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1JZN",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1BVR",
+     "alpha": 90.0,
+     "beta": 95.24,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1GZ0",
+     "alpha": 90.0,
+     "beta": 96.4,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "1BJQ",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    },
+    {
+     "entry": "1AQ3",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 120.0,
+     "oblique": true
+    },
+    {
+     "entry": "1H48",
+     "alpha": 90.0,
+     "beta": 106.52,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "12JR",
+     "alpha": 117.733,
+     "beta": 99.481,
+     "gamma": 106.016,
+     "oblique": true
+    },
+    {
+     "entry": "1CW3",
+     "alpha": 90.0,
+     "beta": 94.7,
+     "gamma": 90.0,
+     "oblique": true
+    },
+    {
+     "entry": "12SS",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 120.0,
+     "oblique": true
+    },
+    {
+     "entry": "1FUI",
+     "alpha": 90.0,
+     "beta": 90.0,
+     "gamma": 90.0,
+     "oblique": false
+    }
+   ]
+  },
+  "density_vs_geometry.json": {
+   "present": true,
+   "entries": 0,
+   "note": "no per-entry list in this record"
+  }
+ },
+ "cache": "bench/redo"
+}

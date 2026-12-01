@@ -1,0 +1,1605 @@
+{
+  "measured": true,
+  "entries": 220,
+  "skipped": 0,
+  "skipped_detail": [],
+  "bands": [
+    {
+      "lo": 0.0,
+      "hi": 1.5,
+      "n": 0,
+      "why": "no entry in this band, so nothing is stated for it"
+    },
+    {
+      "lo": 1.5,
+      "hi": 1.8,
+      "n": 0,
+      "why": "no entry in this band, so nothing is stated for it"
+    },
+    {
+      "lo": 1.8,
+      "hi": 2.1,
+      "n": 3,
+      "median": 4.35,
+      "p10": null,
+      "p25": null,
+      "p75": null,
+      "min": 2.71,
+      "max": 20.54,
+      "n_with_zero_waters": 0
+    },
+    {
+      "lo": 2.1,
+      "hi": 2.5,
+      "n": 87,
+      "median": 11.57,
+      "p10": 0.45,
+      "p25": 1.55,
+      "p75": 40.31,
+      "min": 0.0,
+      "max": 104.0,
+      "n_with_zero_waters": 4
+    },
+    {
+      "lo": 2.5,
+      "hi": 3.0,
+      "n": 130,
+      "median": 2.15,
+      "p10": 0.0,
+      "p25": 0.0,
+      "p75": 12.67,
+      "min": 0.0,
+      "max": 210.86,
+      "n_with_zero_waters": 36
+    },
+    {
+      "lo": 3.0,
+      "hi": 99.0,
+      "n": 0,
+      "why": "no entry in this band, so nothing is stated for it"
+    }
+  ],
+  "rows": [
+    {
+      "entry": "10nh",
+      "resolution": 2.65,
+      "waters": 155,
+      "residues": 1899,
+      "waters_per_100_residues": 8.16
+    },
+    {
+      "entry": "10pw",
+      "resolution": 2.2,
+      "waters": 1388,
+      "residues": 1772,
+      "waters_per_100_residues": 78.33
+    },
+    {
+      "entry": "10sw",
+      "resolution": 2.96,
+      "waters": 9,
+      "residues": 1649,
+      "waters_per_100_residues": 0.55
+    },
+    {
+      "entry": "10xk",
+      "resolution": 2.4,
+      "waters": 360,
+      "residues": 695,
+      "waters_per_100_residues": 51.8
+    },
+    {
+      "entry": "11iz",
+      "resolution": 2.47,
+      "waters": 902,
+      "residues": 3031,
+      "waters_per_100_residues": 29.76
+    },
+    {
+      "entry": "11kk",
+      "resolution": 2.9,
+      "waters": 1,
+      "residues": 2881,
+      "waters_per_100_residues": 0.03
+    },
+    {
+      "entry": "12hg",
+      "resolution": 2.35,
+      "waters": 33,
+      "residues": 574,
+      "waters_per_100_residues": 5.75
+    },
+    {
+      "entry": "12jr",
+      "resolution": 2.25,
+      "waters": 1,
+      "residues": 254,
+      "waters_per_100_residues": 0.39
+    },
+    {
+      "entry": "12js",
+      "resolution": 2.9,
+      "waters": 5,
+      "residues": 123,
+      "waters_per_100_residues": 4.07
+    },
+    {
+      "entry": "12ki",
+      "resolution": 2.8,
+      "waters": 9,
+      "residues": 263,
+      "waters_per_100_residues": 3.42
+    },
+    {
+      "entry": "12sa",
+      "resolution": 2.8,
+      "waters": 46,
+      "residues": 1878,
+      "waters_per_100_residues": 2.45
+    },
+    {
+      "entry": "12ss",
+      "resolution": 2.01,
+      "waters": 243,
+      "residues": 1183,
+      "waters_per_100_residues": 20.54
+    },
+    {
+      "entry": "12up",
+      "resolution": 2.83,
+      "waters": 15,
+      "residues": 164,
+      "waters_per_100_residues": 9.15
+    },
+    {
+      "entry": "13ah",
+      "resolution": 2.1,
+      "waters": 753,
+      "residues": 1099,
+      "waters_per_100_residues": 68.52
+    },
+    {
+      "entry": "168l",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 820,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1a2a",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 980,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1a2v",
+      "resolution": 2.4,
+      "waters": 37,
+      "residues": 3936,
+      "waters_per_100_residues": 0.94
+    },
+    {
+      "entry": "1a49",
+      "resolution": 2.1,
+      "waters": 101,
+      "residues": 4188,
+      "waters_per_100_residues": 2.41
+    },
+    {
+      "entry": "1a5u",
+      "resolution": 2.35,
+      "waters": 96,
+      "residues": 4188,
+      "waters_per_100_residues": 2.29
+    },
+    {
+      "entry": "1aei",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 1914,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1afc",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 1032,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1afr",
+      "resolution": 2.4,
+      "waters": 10,
+      "residues": 2082,
+      "waters_per_100_residues": 0.48
+    },
+    {
+      "entry": "1am9",
+      "resolution": 2.3,
+      "waters": 9,
+      "residues": 391,
+      "waters_per_100_residues": 2.3
+    },
+    {
+      "entry": "1aq3",
+      "resolution": 2.8,
+      "waters": 216,
+      "residues": 415,
+      "waters_per_100_residues": 52.05
+    },
+    {
+      "entry": "1aqf",
+      "resolution": 2.7,
+      "waters": 17,
+      "residues": 4083,
+      "waters_per_100_residues": 0.42
+    },
+    {
+      "entry": "1atj",
+      "resolution": 2.15,
+      "waters": 59,
+      "residues": 1854,
+      "waters_per_100_residues": 3.18
+    },
+    {
+      "entry": "1aw1",
+      "resolution": 2.7,
+      "waters": 308,
+      "residues": 2044,
+      "waters_per_100_residues": 15.07
+    },
+    {
+      "entry": "1aw2",
+      "resolution": 2.65,
+      "waters": 172,
+      "residues": 2040,
+      "waters_per_100_residues": 8.43
+    },
+    {
+      "entry": "1ayp",
+      "resolution": 2.57,
+      "waters": 6,
+      "residues": 762,
+      "waters_per_100_residues": 0.79
+    },
+    {
+      "entry": "1b06",
+      "resolution": 2.2,
+      "waters": 12,
+      "residues": 1254,
+      "waters_per_100_residues": 0.96
+    },
+    {
+      "entry": "1b09",
+      "resolution": 2.5,
+      "waters": 0,
+      "residues": 1045,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1b0c",
+      "resolution": 2.8,
+      "waters": 58,
+      "residues": 280,
+      "waters_per_100_residues": 20.71
+    },
+    {
+      "entry": "1b4a",
+      "resolution": 2.5,
+      "waters": 68,
+      "residues": 876,
+      "waters_per_100_residues": 7.76
+    },
+    {
+      "entry": "1b99",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 906,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1b9l",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 952,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bdt",
+      "resolution": 2.5,
+      "waters": 4,
+      "residues": 249,
+      "waters_per_100_residues": 1.61
+    },
+    {
+      "entry": "1bdv",
+      "resolution": 2.8,
+      "waters": 11,
+      "residues": 236,
+      "waters_per_100_residues": 4.66
+    },
+    {
+      "entry": "1bhc",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 580,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bhn",
+      "resolution": 2.4,
+      "waters": 306,
+      "residues": 918,
+      "waters_per_100_residues": 33.33
+    },
+    {
+      "entry": "1bjj",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 740,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bjp",
+      "resolution": 2.4,
+      "waters": 1,
+      "residues": 309,
+      "waters_per_100_residues": 0.32
+    },
+    {
+      "entry": "1bjq",
+      "resolution": 2.65,
+      "waters": 0,
+      "residues": 1964,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bq7",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 1116,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1br2",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 4056,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bu1",
+      "resolution": 2.6,
+      "waters": 2,
+      "residues": 339,
+      "waters_per_100_residues": 0.59
+    },
+    {
+      "entry": "1bvp",
+      "resolution": 2.6,
+      "waters": 0,
+      "residues": 2094,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1bvr",
+      "resolution": 2.8,
+      "waters": 663,
+      "residues": 1618,
+      "waters_per_100_residues": 40.98
+    },
+    {
+      "entry": "1bvu",
+      "resolution": 2.5,
+      "waters": 0,
+      "residues": 2496,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1by4",
+      "resolution": 2.1,
+      "waters": 25,
+      "residues": 388,
+      "waters_per_100_residues": 6.44
+    },
+    {
+      "entry": "1bz5",
+      "resolution": 2.58,
+      "waters": 110,
+      "residues": 283,
+      "waters_per_100_residues": 38.87
+    },
+    {
+      "entry": "1c3h",
+      "resolution": 2.1,
+      "waters": 19,
+      "residues": 825,
+      "waters_per_100_residues": 2.3
+    },
+    {
+      "entry": "1c4r",
+      "resolution": 2.6,
+      "waters": 2,
+      "residues": 1433,
+      "waters_per_100_residues": 0.14
+    },
+    {
+      "entry": "1c7o",
+      "resolution": 2.5,
+      "waters": 1274,
+      "residues": 3160,
+      "waters_per_100_residues": 40.32
+    },
+    {
+      "entry": "1ca4",
+      "resolution": 2.2,
+      "waters": 15,
+      "residues": 1008,
+      "waters_per_100_residues": 1.49
+    },
+    {
+      "entry": "1cer",
+      "resolution": 2.5,
+      "waters": 0,
+      "residues": 2656,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1cev",
+      "resolution": 2.4,
+      "waters": 0,
+      "residues": 1806,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1cfz",
+      "resolution": 2.2,
+      "waters": 8,
+      "residues": 978,
+      "waters_per_100_residues": 0.82
+    },
+    {
+      "entry": "1chq",
+      "resolution": 2.1,
+      "waters": 105,
+      "residues": 515,
+      "waters_per_100_residues": 20.39
+    },
+    {
+      "entry": "1cno",
+      "resolution": 2.2,
+      "waters": 728,
+      "residues": 700,
+      "waters_per_100_residues": 104.0
+    },
+    {
+      "entry": "1cqf",
+      "resolution": 2.2,
+      "waters": 114,
+      "residues": 363,
+      "waters_per_100_residues": 31.4
+    },
+    {
+      "entry": "1cr7",
+      "resolution": 2.6,
+      "waters": 703,
+      "residues": 1878,
+      "waters_per_100_residues": 37.43
+    },
+    {
+      "entry": "1ct1",
+      "resolution": 2.3,
+      "waters": 151,
+      "residues": 526,
+      "waters_per_100_residues": 28.71
+    },
+    {
+      "entry": "1cw3",
+      "resolution": 2.58,
+      "waters": 1087,
+      "residues": 3976,
+      "waters_per_100_residues": 27.34
+    },
+    {
+      "entry": "1czg",
+      "resolution": 2.5,
+      "waters": 29,
+      "residues": 345,
+      "waters_per_100_residues": 8.41
+    },
+    {
+      "entry": "1czw",
+      "resolution": 2.5,
+      "waters": 264,
+      "residues": 690,
+      "waters_per_100_residues": 38.26
+    },
+    {
+      "entry": "1d2r",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 1956,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1d5y",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 1236,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1d7a",
+      "resolution": 2.5,
+      "waters": 4,
+      "residues": 1292,
+      "waters_per_100_residues": 0.31
+    },
+    {
+      "entry": "1dco",
+      "resolution": 2.3,
+      "waters": 29,
+      "residues": 792,
+      "waters_per_100_residues": 3.66
+    },
+    {
+      "entry": "1dcp",
+      "resolution": 2.3,
+      "waters": 30,
+      "residues": 800,
+      "waters_per_100_residues": 3.75
+    },
+    {
+      "entry": "1dct",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 719,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1ddl",
+      "resolution": 2.7,
+      "waters": 285,
+      "residues": 575,
+      "waters_per_100_residues": 49.57
+    },
+    {
+      "entry": "1de8",
+      "resolution": 2.95,
+      "waters": 4,
+      "residues": 596,
+      "waters_per_100_residues": 0.67
+    },
+    {
+      "entry": "1dew",
+      "resolution": 2.65,
+      "waters": 444,
+      "residues": 616,
+      "waters_per_100_residues": 72.08
+    },
+    {
+      "entry": "1di0",
+      "resolution": 2.7,
+      "waters": 4,
+      "residues": 748,
+      "waters_per_100_residues": 0.53
+    },
+    {
+      "entry": "1diz",
+      "resolution": 2.5,
+      "waters": 7,
+      "residues": 618,
+      "waters_per_100_residues": 1.13
+    },
+    {
+      "entry": "1dt5",
+      "resolution": 2.4,
+      "waters": 40,
+      "residues": 2152,
+      "waters_per_100_residues": 1.86
+    },
+    {
+      "entry": "1dub",
+      "resolution": 2.5,
+      "waters": 595,
+      "residues": 1562,
+      "waters_per_100_residues": 38.09
+    },
+    {
+      "entry": "1dux",
+      "resolution": 2.1,
+      "waters": 3,
+      "residues": 228,
+      "waters_per_100_residues": 1.32
+    },
+    {
+      "entry": "1e2t",
+      "resolution": 2.8,
+      "waters": 468,
+      "residues": 2192,
+      "waters_per_100_residues": 21.35
+    },
+    {
+      "entry": "1e5q",
+      "resolution": 2.1,
+      "waters": 2509,
+      "residues": 3608,
+      "waters_per_100_residues": 69.54
+    },
+    {
+      "entry": "1e9r",
+      "resolution": 2.4,
+      "waters": 38,
+      "residues": 2524,
+      "waters_per_100_residues": 1.51
+    },
+    {
+      "entry": "1eav",
+      "resolution": 2.6,
+      "waters": 51,
+      "residues": 1280,
+      "waters_per_100_residues": 3.98
+    },
+    {
+      "entry": "1efa",
+      "resolution": 2.6,
+      "waters": 5,
+      "residues": 979,
+      "waters_per_100_residues": 0.51
+    },
+    {
+      "entry": "1eoh",
+      "resolution": 2.5,
+      "waters": 500,
+      "residues": 1672,
+      "waters_per_100_residues": 29.9
+    },
+    {
+      "entry": "1eqn",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 1565,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1eum",
+      "resolution": 2.05,
+      "waters": 42,
+      "residues": 966,
+      "waters_per_100_residues": 4.35
+    },
+    {
+      "entry": "1euz",
+      "resolution": 2.25,
+      "waters": 0,
+      "residues": 2514,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1ewj",
+      "resolution": 2.5,
+      "waters": 12,
+      "residues": 960,
+      "waters_per_100_residues": 1.25
+    },
+    {
+      "entry": "1ey3",
+      "resolution": 2.3,
+      "waters": 486,
+      "residues": 1554,
+      "waters_per_100_residues": 31.27
+    },
+    {
+      "entry": "1eyg",
+      "resolution": 2.8,
+      "waters": 11,
+      "residues": 491,
+      "waters_per_100_residues": 2.24
+    },
+    {
+      "entry": "1f23",
+      "resolution": 2.3,
+      "waters": 16,
+      "residues": 439,
+      "waters_per_100_residues": 3.64
+    },
+    {
+      "entry": "1f3x",
+      "resolution": 2.8,
+      "waters": 16,
+      "residues": 4176,
+      "waters_per_100_residues": 0.38
+    },
+    {
+      "entry": "1f4m",
+      "resolution": 2.25,
+      "waters": 111,
+      "residues": 336,
+      "waters_per_100_residues": 33.04
+    },
+    {
+      "entry": "1f5o",
+      "resolution": 2.9,
+      "waters": 12,
+      "residues": 900,
+      "waters_per_100_residues": 1.33
+    },
+    {
+      "entry": "1f5p",
+      "resolution": 2.9,
+      "waters": 6,
+      "residues": 908,
+      "waters_per_100_residues": 0.66
+    },
+    {
+      "entry": "1f6r",
+      "resolution": 2.2,
+      "waters": 16,
+      "residues": 727,
+      "waters_per_100_residues": 2.2
+    },
+    {
+      "entry": "1f6s",
+      "resolution": 2.2,
+      "waters": 7,
+      "residues": 736,
+      "waters_per_100_residues": 0.95
+    },
+    {
+      "entry": "1f9n",
+      "resolution": 2.7,
+      "waters": 240,
+      "residues": 887,
+      "waters_per_100_residues": 27.06
+    },
+    {
+      "entry": "1fbm",
+      "resolution": 2.7,
+      "waters": 5,
+      "residues": 231,
+      "waters_per_100_residues": 2.16
+    },
+    {
+      "entry": "1feu",
+      "resolution": 2.3,
+      "waters": 295,
+      "residues": 484,
+      "waters_per_100_residues": 60.95
+    },
+    {
+      "entry": "1fgb",
+      "resolution": 2.4,
+      "waters": 21,
+      "residues": 515,
+      "waters_per_100_residues": 4.08
+    },
+    {
+      "entry": "1fse",
+      "resolution": 2.05,
+      "waters": 11,
+      "residues": 406,
+      "waters_per_100_residues": 2.71
+    },
+    {
+      "entry": "1fui",
+      "resolution": 2.5,
+      "waters": 872,
+      "residues": 3559,
+      "waters_per_100_residues": 24.5
+    },
+    {
+      "entry": "1fun",
+      "resolution": 2.85,
+      "waters": 2,
+      "residues": 1551,
+      "waters_per_100_residues": 0.13
+    },
+    {
+      "entry": "1fzd",
+      "resolution": 2.1,
+      "waters": 25,
+      "residues": 1616,
+      "waters_per_100_residues": 1.55
+    },
+    {
+      "entry": "1g23",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 2357,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1g2d",
+      "resolution": 2.2,
+      "waters": 6,
+      "residues": 247,
+      "waters_per_100_residues": 2.43
+    },
+    {
+      "entry": "1g2v",
+      "resolution": 2.6,
+      "waters": 0,
+      "residues": 2352,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1g31",
+      "resolution": 2.3,
+      "waters": 469,
+      "residues": 779,
+      "waters_per_100_residues": 60.21
+    },
+    {
+      "entry": "1g5c",
+      "resolution": 2.1,
+      "waters": 7,
+      "residues": 993,
+      "waters_per_100_residues": 0.7
+    },
+    {
+      "entry": "1g6q",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 1926,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1g7y",
+      "resolution": 2.5,
+      "waters": 41,
+      "residues": 1517,
+      "waters_per_100_residues": 2.7
+    },
+    {
+      "entry": "1ga5",
+      "resolution": 2.4,
+      "waters": 279,
+      "residues": 408,
+      "waters_per_100_residues": 68.38
+    },
+    {
+      "entry": "1gd8",
+      "resolution": 2.3,
+      "waters": 157,
+      "residues": 945,
+      "waters_per_100_residues": 16.61
+    },
+    {
+      "entry": "1geh",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 2145,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1gk4",
+      "resolution": 2.3,
+      "waters": 454,
+      "residues": 451,
+      "waters_per_100_residues": 100.67
+    },
+    {
+      "entry": "1gl6",
+      "resolution": 2.8,
+      "waters": 41,
+      "residues": 2507,
+      "waters_per_100_residues": 1.64
+    },
+    {
+      "entry": "1gn1",
+      "resolution": 2.8,
+      "waters": 45,
+      "residues": 1170,
+      "waters_per_100_residues": 3.85
+    },
+    {
+      "entry": "1gq7",
+      "resolution": 2.45,
+      "waters": 332,
+      "residues": 1818,
+      "waters_per_100_residues": 18.26
+    },
+    {
+      "entry": "1grl",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 3269,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1gul",
+      "resolution": 2.7,
+      "waters": 216,
+      "residues": 1744,
+      "waters_per_100_residues": 12.39
+    },
+    {
+      "entry": "1guo",
+      "resolution": 2.5,
+      "waters": 13,
+      "residues": 408,
+      "waters_per_100_residues": 3.19
+    },
+    {
+      "entry": "1gvm",
+      "resolution": 2.8,
+      "waters": 79,
+      "residues": 791,
+      "waters_per_100_residues": 9.99
+    },
+    {
+      "entry": "1gxp",
+      "resolution": 2.5,
+      "waters": 22,
+      "residues": 500,
+      "waters_per_100_residues": 4.4
+    },
+    {
+      "entry": "1gyk",
+      "resolution": 2.2,
+      "waters": 0,
+      "residues": 1033,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1gz0",
+      "resolution": 2.5,
+      "waters": 177,
+      "residues": 1807,
+      "waters_per_100_residues": 9.8
+    },
+    {
+      "entry": "1h48",
+      "resolution": 2.3,
+      "waters": 187,
+      "residues": 990,
+      "waters_per_100_residues": 18.89
+    },
+    {
+      "entry": "1hcq",
+      "resolution": 2.4,
+      "waters": 11,
+      "residues": 368,
+      "waters_per_100_residues": 2.99
+    },
+    {
+      "entry": "1hg3",
+      "resolution": 2.7,
+      "waters": 19,
+      "residues": 1800,
+      "waters_per_100_residues": 1.06
+    },
+    {
+      "entry": "1hg4",
+      "resolution": 2.4,
+      "waters": 13,
+      "residues": 1442,
+      "waters_per_100_residues": 0.9
+    },
+    {
+      "entry": "1hht",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 2010,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1hi9",
+      "resolution": 2.4,
+      "waters": 247,
+      "residues": 1380,
+      "waters_per_100_residues": 17.9
+    },
+    {
+      "entry": "1hiw",
+      "resolution": 2.3,
+      "waters": 70,
+      "residues": 666,
+      "waters_per_100_residues": 10.51
+    },
+    {
+      "entry": "1hjc",
+      "resolution": 2.65,
+      "waters": 58,
+      "residues": 300,
+      "waters_per_100_residues": 19.33
+    },
+    {
+      "entry": "1hk9",
+      "resolution": 2.15,
+      "waters": 136,
+      "residues": 394,
+      "waters_per_100_residues": 34.52
+    },
+    {
+      "entry": "1hqz",
+      "resolution": 2.1,
+      "waters": 516,
+      "residues": 1226,
+      "waters_per_100_residues": 42.09
+    },
+    {
+      "entry": "1htz",
+      "resolution": 2.4,
+      "waters": 41,
+      "residues": 1578,
+      "waters_per_100_residues": 2.6
+    },
+    {
+      "entry": "1huo",
+      "resolution": 2.6,
+      "waters": 8,
+      "residues": 684,
+      "waters_per_100_residues": 1.17
+    },
+    {
+      "entry": "1huz",
+      "resolution": 2.6,
+      "waters": 10,
+      "residues": 686,
+      "waters_per_100_residues": 1.46
+    },
+    {
+      "entry": "1hv5",
+      "resolution": 2.6,
+      "waters": 2136,
+      "residues": 1013,
+      "waters_per_100_residues": 210.86
+    },
+    {
+      "entry": "1hwt",
+      "resolution": 2.5,
+      "waters": 8,
+      "residues": 376,
+      "waters_per_100_residues": 2.13
+    },
+    {
+      "entry": "1hwu",
+      "resolution": 2.1,
+      "waters": 118,
+      "residues": 566,
+      "waters_per_100_residues": 20.85
+    },
+    {
+      "entry": "1hzd",
+      "resolution": 2.2,
+      "waters": 309,
+      "residues": 1593,
+      "waters_per_100_residues": 19.4
+    },
+    {
+      "entry": "1i01",
+      "resolution": 2.6,
+      "waters": 349,
+      "residues": 1807,
+      "waters_per_100_residues": 19.31
+    },
+    {
+      "entry": "1i10",
+      "resolution": 2.3,
+      "waters": 652,
+      "residues": 2666,
+      "waters_per_100_residues": 24.46
+    },
+    {
+      "entry": "1i21",
+      "resolution": 2.4,
+      "waters": 274,
+      "residues": 921,
+      "waters_per_100_residues": 29.75
+    },
+    {
+      "entry": "1i32",
+      "resolution": 2.6,
+      "waters": 68,
+      "residues": 2154,
+      "waters_per_100_residues": 3.16
+    },
+    {
+      "entry": "1i4z",
+      "resolution": 2.1,
+      "waters": 35,
+      "residues": 912,
+      "waters_per_100_residues": 3.84
+    },
+    {
+      "entry": "1i9b",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 1040,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1ias",
+      "resolution": 2.9,
+      "waters": 0,
+      "residues": 1659,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1iaw",
+      "resolution": 2.4,
+      "waters": 44,
+      "residues": 675,
+      "waters_per_100_residues": 6.52
+    },
+    {
+      "entry": "1ic0",
+      "resolution": 2.1,
+      "waters": 3,
+      "residues": 670,
+      "waters_per_100_residues": 0.45
+    },
+    {
+      "entry": "1ies",
+      "resolution": 2.6,
+      "waters": 5,
+      "residues": 1049,
+      "waters_per_100_residues": 0.48
+    },
+    {
+      "entry": "1ign",
+      "resolution": 2.25,
+      "waters": 206,
+      "residues": 453,
+      "waters_per_100_residues": 45.47
+    },
+    {
+      "entry": "1iqp",
+      "resolution": 2.8,
+      "waters": 244,
+      "residues": 1953,
+      "waters_per_100_residues": 12.49
+    },
+    {
+      "entry": "1irj",
+      "resolution": 2.1,
+      "waters": 3,
+      "residues": 690,
+      "waters_per_100_residues": 0.43
+    },
+    {
+      "entry": "1iw8",
+      "resolution": 2.5,
+      "waters": 314,
+      "residues": 1304,
+      "waters_per_100_residues": 24.08
+    },
+    {
+      "entry": "1ixy",
+      "resolution": 2.5,
+      "waters": 240,
+      "residues": 762,
+      "waters_per_100_residues": 31.5
+    },
+    {
+      "entry": "1j08",
+      "resolution": 2.3,
+      "waters": 26,
+      "residues": 1800,
+      "waters_per_100_residues": 1.44
+    },
+    {
+      "entry": "1j2p",
+      "resolution": 2.6,
+      "waters": 266,
+      "residues": 1701,
+      "waters_per_100_residues": 15.64
+    },
+    {
+      "entry": "1j3l",
+      "resolution": 2.3,
+      "waters": 398,
+      "residues": 977,
+      "waters_per_100_residues": 40.74
+    },
+    {
+      "entry": "1j4t",
+      "resolution": 2.4,
+      "waters": 874,
+      "residues": 1192,
+      "waters_per_100_residues": 73.32
+    },
+    {
+      "entry": "1j59",
+      "resolution": 2.5,
+      "waters": 286,
+      "residues": 460,
+      "waters_per_100_residues": 62.17
+    },
+    {
+      "entry": "1jbq",
+      "resolution": 2.6,
+      "waters": 154,
+      "residues": 2102,
+      "waters_per_100_residues": 7.33
+    },
+    {
+      "entry": "1jbr",
+      "resolution": 2.15,
+      "waters": 168,
+      "residues": 365,
+      "waters_per_100_residues": 46.03
+    },
+    {
+      "entry": "1jc5",
+      "resolution": 2.2,
+      "waters": 128,
+      "residues": 881,
+      "waters_per_100_residues": 14.53
+    },
+    {
+      "entry": "1jdi",
+      "resolution": 2.4,
+      "waters": 433,
+      "residues": 1344,
+      "waters_per_100_residues": 32.22
+    },
+    {
+      "entry": "1je8",
+      "resolution": 2.12,
+      "waters": 330,
+      "residues": 353,
+      "waters_per_100_residues": 93.48
+    },
+    {
+      "entry": "1jfm",
+      "resolution": 2.85,
+      "waters": 1,
+      "residues": 870,
+      "waters_per_100_residues": 0.11
+    },
+    {
+      "entry": "1jg5",
+      "resolution": 2.6,
+      "waters": 256,
+      "residues": 420,
+      "waters_per_100_residues": 60.95
+    },
+    {
+      "entry": "1jja",
+      "resolution": 2.3,
+      "waters": 444,
+      "residues": 1881,
+      "waters_per_100_residues": 23.6
+    },
+    {
+      "entry": "1jof",
+      "resolution": 2.5,
+      "waters": 713,
+      "residues": 2946,
+      "waters_per_100_residues": 24.2
+    },
+    {
+      "entry": "1jqk",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 3681,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1jt0",
+      "resolution": 2.9,
+      "waters": 45,
+      "residues": 810,
+      "waters_per_100_residues": 5.56
+    },
+    {
+      "entry": "1jx1",
+      "resolution": 2.3,
+      "waters": 518,
+      "residues": 1285,
+      "waters_per_100_residues": 40.31
+    },
+    {
+      "entry": "1jx7",
+      "resolution": 2.8,
+      "waters": 86,
+      "residues": 702,
+      "waters_per_100_residues": 12.25
+    },
+    {
+      "entry": "1jxv",
+      "resolution": 2.2,
+      "waters": 191,
+      "residues": 894,
+      "waters_per_100_residues": 21.36
+    },
+    {
+      "entry": "1jym",
+      "resolution": 2.8,
+      "waters": 177,
+      "residues": 1746,
+      "waters_per_100_residues": 10.14
+    },
+    {
+      "entry": "1jzn",
+      "resolution": 2.2,
+      "waters": 539,
+      "residues": 696,
+      "waters_per_100_residues": 77.44
+    },
+    {
+      "entry": "1k0w",
+      "resolution": 2.1,
+      "waters": 632,
+      "residues": 1344,
+      "waters_per_100_residues": 47.02
+    },
+    {
+      "entry": "1k1f",
+      "resolution": 2.2,
+      "waters": 61,
+      "residues": 527,
+      "waters_per_100_residues": 11.57
+    },
+    {
+      "entry": "1k3f",
+      "resolution": 2.5,
+      "waters": 0,
+      "residues": 1518,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1k44",
+      "resolution": 2.6,
+      "waters": 107,
+      "residues": 810,
+      "waters_per_100_residues": 13.21
+    },
+    {
+      "entry": "1k47",
+      "resolution": 2.42,
+      "waters": 779,
+      "residues": 1932,
+      "waters_per_100_residues": 40.32
+    },
+    {
+      "entry": "1k5j",
+      "resolution": 2.3,
+      "waters": 0,
+      "residues": 462,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1k61",
+      "resolution": 2.1,
+      "waters": 195,
+      "residues": 275,
+      "waters_per_100_residues": 70.91
+    },
+    {
+      "entry": "1k79",
+      "resolution": 2.4,
+      "waters": 96,
+      "residues": 268,
+      "waters_per_100_residues": 35.82
+    },
+    {
+      "entry": "1k7a",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 267,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1k8g",
+      "resolution": 2.6,
+      "waters": 183,
+      "residues": 836,
+      "waters_per_100_residues": 21.89
+    },
+    {
+      "entry": "1k9a",
+      "resolution": 2.5,
+      "waters": 428,
+      "residues": 2627,
+      "waters_per_100_residues": 16.29
+    },
+    {
+      "entry": "1k9i",
+      "resolution": 2.5,
+      "waters": 252,
+      "residues": 1338,
+      "waters_per_100_residues": 18.83
+    },
+    {
+      "entry": "1ka8",
+      "resolution": 2.95,
+      "waters": 0,
+      "residues": 600,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1kbw",
+      "resolution": 2.4,
+      "waters": 94,
+      "residues": 1824,
+      "waters_per_100_residues": 5.15
+    },
+    {
+      "entry": "1kc6",
+      "resolution": 2.6,
+      "waters": 25,
+      "residues": 1015,
+      "waters_per_100_residues": 2.46
+    },
+    {
+      "entry": "1kca",
+      "resolution": 2.91,
+      "waters": 0,
+      "residues": 808,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1kd7",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 864,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1kfl",
+      "resolution": 2.8,
+      "waters": 0,
+      "residues": 2849,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1kfv",
+      "resolution": 2.55,
+      "waters": 54,
+      "residues": 586,
+      "waters_per_100_residues": 9.22
+    },
+    {
+      "entry": "1khr",
+      "resolution": 2.8,
+      "waters": 12,
+      "residues": 1242,
+      "waters_per_100_residues": 0.97
+    },
+    {
+      "entry": "1kif",
+      "resolution": 2.6,
+      "waters": 25,
+      "residues": 2728,
+      "waters_per_100_residues": 0.92
+    },
+    {
+      "entry": "1kk4",
+      "resolution": 2.7,
+      "waters": 21,
+      "residues": 1239,
+      "waters_per_100_residues": 1.69
+    },
+    {
+      "entry": "1kk5",
+      "resolution": 2.7,
+      "waters": 17,
+      "residues": 1236,
+      "waters_per_100_residues": 1.38
+    },
+    {
+      "entry": "1kn0",
+      "resolution": 2.85,
+      "waters": 82,
+      "residues": 2024,
+      "waters_per_100_residues": 4.05
+    },
+    {
+      "entry": "1knx",
+      "resolution": 2.5,
+      "waters": 282,
+      "residues": 1827,
+      "waters_per_100_residues": 15.44
+    },
+    {
+      "entry": "1kq2",
+      "resolution": 2.71,
+      "waters": 29,
+      "residues": 372,
+      "waters_per_100_residues": 7.8
+    },
+    {
+      "entry": "1kqn",
+      "resolution": 2.2,
+      "waters": 627,
+      "residues": 1409,
+      "waters_per_100_residues": 44.5
+    },
+    {
+      "entry": "1kqo",
+      "resolution": 2.5,
+      "waters": 47,
+      "residues": 1404,
+      "waters_per_100_residues": 3.35
+    },
+    {
+      "entry": "1kr2",
+      "resolution": 2.3,
+      "waters": 46,
+      "residues": 1401,
+      "waters_per_100_residues": 3.28
+    },
+    {
+      "entry": "1kv3",
+      "resolution": 2.8,
+      "waters": 428,
+      "residues": 3912,
+      "waters_per_100_residues": 10.94
+    },
+    {
+      "entry": "1kx1",
+      "resolution": 2.8,
+      "waters": 45,
+      "residues": 926,
+      "waters_per_100_residues": 4.86
+    },
+    {
+      "entry": "1kxz",
+      "resolution": 2.7,
+      "waters": 111,
+      "residues": 1488,
+      "waters_per_100_residues": 7.46
+    },
+    {
+      "entry": "1kyv",
+      "resolution": 2.4,
+      "waters": 2,
+      "residues": 757,
+      "waters_per_100_residues": 0.26
+    },
+    {
+      "entry": "1kyx",
+      "resolution": 2.6,
+      "waters": 0,
+      "residues": 757,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1kyy",
+      "resolution": 2.4,
+      "waters": 5,
+      "residues": 759,
+      "waters_per_100_residues": 0.66
+    },
+    {
+      "entry": "1kz6",
+      "resolution": 2.7,
+      "waters": 2,
+      "residues": 747,
+      "waters_per_100_residues": 0.27
+    },
+    {
+      "entry": "1kzj",
+      "resolution": 2.6,
+      "waters": 292,
+      "residues": 1593,
+      "waters_per_100_residues": 18.33
+    },
+    {
+      "entry": "1l1f",
+      "resolution": 2.7,
+      "waters": 0,
+      "residues": 2976,
+      "waters_per_100_residues": 0.0
+    },
+    {
+      "entry": "1l1y",
+      "resolution": 2.4,
+      "waters": 1595,
+      "residues": 3864,
+      "waters_per_100_residues": 41.28
+    },
+    {
+      "entry": "1l2a",
+      "resolution": 2.5,
+      "waters": 1150,
+      "residues": 3900,
+      "waters_per_100_residues": 29.49
+    }
+  ],
+  "what_this_establishes": "How much solvent an entry carries, against its resolution.\n\nWHY. A model at moderate resolution carrying no water is almost certainly\nincomplete, and unmodelled solvent inflates R, R-free and the per-residue\nreal-space fit across the whole structure. Nothing in this package said so,\nso a 2.01 Angstrom model with 538 residues and ZERO waters passed every\ncheck with its dominant defect unmentioned.\n\nTHIS IS CALIBRATED, NOT ASSERTED. The relationship between resolution and\nmodelled solvent is measured over the cached validation reports, each of\nwhich lists every modelled residue including waters, and each of which\nstates its own resolution. No rule of thumb is used.\n\nWHAT IT CANNOT ESTABLISH. That a model with few waters is wrong. A\nresolution-matched distribution says what entries at that resolution\nusually carry, and an entry may legitimately sit anywhere in it: a\ntightly-packed structure, a membrane protein, a low-solvent-content\ncrystal. The low end of the distribution is a question to ask, not a defect\nto assert. And these are RELEASED entries, so they are a different\npopulation from a submission in preparation.\n\n    ./.venv/bin/python -I bench/measure_solvent_cohort.py"
+}

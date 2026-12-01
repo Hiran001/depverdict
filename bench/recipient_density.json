@@ -1,0 +1,436 @@
+{
+ "better": 13,
+ "comparisons": [
+  {
+   "after": 0.3,
+   "before": 0.31,
+   "chain": "B",
+   "delta": -0.01,
+   "entry": "7URZ",
+   "outcome": "not_supported",
+   "seqid": 647
+  },
+  {
+   "after": -0.53,
+   "before": 0.02,
+   "chain": "F",
+   "delta": -0.55,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 1125
+  },
+  {
+   "after": -0.04,
+   "before": 0.51,
+   "chain": "F",
+   "delta": -0.55,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 1174
+  },
+  {
+   "after": -0.79,
+   "before": 0.42,
+   "chain": "F",
+   "delta": -1.21,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 1199
+  },
+  {
+   "after": -0.01,
+   "before": -0.28,
+   "chain": "F",
+   "delta": 0.27,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 1216
+  },
+  {
+   "after": 0.44,
+   "before": 0.19,
+   "chain": "C",
+   "delta": 0.25,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 38
+  },
+  {
+   "after": -1.14,
+   "before": -0.07,
+   "chain": "C",
+   "delta": -1.07,
+   "entry": "4ONT",
+   "outcome": "not_supported",
+   "seqid": 178
+  },
+  {
+   "after": -0.37,
+   "before": 0.43,
+   "chain": "D",
+   "delta": -0.8,
+   "entry": "1YAK",
+   "outcome": "not_supported",
+   "seqid": 104
+  },
+  {
+   "after": 0.51,
+   "before": 0.53,
+   "chain": "D",
+   "delta": -0.02,
+   "entry": "1YPO",
+   "outcome": "not_supported",
+   "seqid": 185
+  },
+  {
+   "after": -0.01,
+   "before": 0.08,
+   "chain": "G",
+   "delta": -0.09,
+   "entry": "1YPO",
+   "outcome": "not_supported",
+   "seqid": 203
+  },
+  {
+   "after": -0.96,
+   "before": -0.84,
+   "chain": "C",
+   "delta": -0.12,
+   "entry": "1YPO",
+   "outcome": "not_supported",
+   "seqid": 246
+  },
+  {
+   "after": -0.74,
+   "before": 0.21,
+   "chain": "C",
+   "delta": -0.95,
+   "entry": "4XS2",
+   "outcome": "not_supported",
+   "seqid": 201
+  },
+  {
+   "after": -0.85,
+   "before": -0.42,
+   "chain": "B",
+   "delta": -0.43,
+   "entry": "4XS2",
+   "outcome": "not_supported",
+   "seqid": 230
+  },
+  {
+   "after": -0.45,
+   "before": -0.37,
+   "chain": "B",
+   "delta": -0.08,
+   "entry": "4XS2",
+   "outcome": "not_supported",
+   "seqid": 258
+  },
+  {
+   "after": -0.43,
+   "before": 0.12,
+   "chain": "F",
+   "delta": -0.55,
+   "entry": "4ZMT",
+   "outcome": "not_supported",
+   "seqid": 163
+  },
+  {
+   "after": 0.04,
+   "before": 0.33,
+   "chain": "F",
+   "delta": -0.29,
+   "entry": "4ZMT",
+   "outcome": "not_supported",
+   "seqid": 189
+  },
+  {
+   "after": -0.2,
+   "before": 0.51,
+   "chain": "C",
+   "delta": -0.71,
+   "entry": "8KAP",
+   "outcome": "not_supported",
+   "seqid": 379
+  },
+  {
+   "after": -0.42,
+   "before": -0.51,
+   "chain": "A",
+   "delta": 0.09,
+   "entry": "2HAE",
+   "outcome": "not_supported",
+   "seqid": 23
+  },
+  {
+   "after": 0.29,
+   "before": 0.1,
+   "chain": "B",
+   "delta": 0.19,
+   "entry": "2HAE",
+   "outcome": "not_supported",
+   "seqid": 27
+  },
+  {
+   "after": -0.27,
+   "before": -0.12,
+   "chain": "A",
+   "delta": -0.15,
+   "entry": "2HAE",
+   "outcome": "not_supported",
+   "seqid": 28
+  },
+  {
+   "after": 0.29,
+   "before": 0.28,
+   "chain": "A",
+   "delta": 0.01,
+   "entry": "1AGN",
+   "outcome": "not_supported",
+   "seqid": 36
+  },
+  {
+   "after": -0.32,
+   "before": -0.01,
+   "chain": "A",
+   "delta": -0.31,
+   "entry": "1AGN",
+   "outcome": "not_supported",
+   "seqid": 207
+  },
+  {
+   "after": -0.09,
+   "before": -0.32,
+   "chain": "C",
+   "delta": 0.23,
+   "entry": "1ECQ",
+   "outcome": "not_supported",
+   "seqid": 110
+  },
+  {
+   "after": 0.31,
+   "before": -0.0,
+   "chain": "B",
+   "delta": 0.31,
+   "entry": "1ECQ",
+   "outcome": "not_supported",
+   "seqid": 311
+  },
+  {
+   "after": -1.31,
+   "before": -0.13,
+   "chain": "D",
+   "delta": -1.18,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 51
+  },
+  {
+   "after": -0.99,
+   "before": -0.88,
+   "chain": "W",
+   "delta": -0.11,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 51
+  },
+  {
+   "after": -1.22,
+   "before": 0.34,
+   "chain": "X",
+   "delta": -1.56,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 125
+  },
+  {
+   "after": -0.34,
+   "before": -0.1,
+   "chain": "B",
+   "delta": -0.24,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 170
+  },
+  {
+   "after": -0.1,
+   "before": -0.35,
+   "chain": "Y",
+   "delta": 0.25,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 170
+  },
+  {
+   "after": -0.59,
+   "before": -0.05,
+   "chain": "Z",
+   "delta": -0.54,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 198
+  },
+  {
+   "after": -0.26,
+   "before": -0.13,
+   "chain": "X",
+   "delta": -0.13,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 233
+  },
+  {
+   "after": -0.35,
+   "before": 0.01,
+   "chain": "Y",
+   "delta": -0.36,
+   "entry": "1XDL",
+   "outcome": "not_supported",
+   "seqid": 343
+  },
+  {
+   "after": -0.42,
+   "before": 0.29,
+   "chain": "G",
+   "delta": -0.71,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 85
+  },
+  {
+   "after": -1.28,
+   "before": 0.24,
+   "chain": "A",
+   "delta": -1.52,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 152
+  },
+  {
+   "after": -0.85,
+   "before": 0.33,
+   "chain": "F",
+   "delta": -1.18,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 157
+  },
+  {
+   "after": -0.63,
+   "before": 0.23,
+   "chain": "G",
+   "delta": -0.86,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 157
+  },
+  {
+   "after": -1.53,
+   "before": 0.26,
+   "chain": "I",
+   "delta": -1.79,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 157
+  },
+  {
+   "after": 0.32,
+   "before": 0.29,
+   "chain": "C",
+   "delta": 0.03,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 162
+  },
+  {
+   "after": 0.26,
+   "before": 0.15,
+   "chain": "J",
+   "delta": 0.11,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 162
+  },
+  {
+   "after": -0.11,
+   "before": -0.06,
+   "chain": "B",
+   "delta": -0.05,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 163
+  },
+  {
+   "after": 0.65,
+   "before": 0.31,
+   "chain": "C",
+   "delta": 0.34,
+   "entry": "2J4L",
+   "outcome": "needs_review",
+   "seqid": 163
+  },
+  {
+   "after": 0.5,
+   "before": -0.0,
+   "chain": "D",
+   "delta": 0.5,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 163
+  },
+  {
+   "after": 0.02,
+   "before": -0.14,
+   "chain": "L",
+   "delta": 0.16,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 163
+  },
+  {
+   "after": -1.45,
+   "before": -1.04,
+   "chain": "J",
+   "delta": -0.41,
+   "entry": "2J4L",
+   "outcome": "not_supported",
+   "seqid": 169
+  }
+ ],
+ "delta_max": 0.5,
+ "delta_median": -0.15,
+ "delta_min": -1.79,
+ "entries_measured": [
+  "1AGN",
+  "1ECQ",
+  "1XDL",
+  "1YAK",
+  "1YPO",
+  "2HAE",
+  "2J4L",
+  "4ONT",
+  "4XS2",
+  "4ZMT",
+  "7URZ",
+  "8KAP"
+ ],
+ "entries_not_measured": [
+  {
+   "entry": "5JOF",
+   "why": "RefmacFailed: refmac5 exited 1. See /tmp/recip_5JOF_rpsjhme0/maps/refmac.log. Last lines:\n 1001      E   \n rdaniso_cif: auth auth_seq_id mismatch\n From atom record  : 120    "
+  },
+  {
+   "entry": "8YSW",
+   "why": "RefmacFailed: refmac5 exited 1. See /tmp/recip_8YSW_whdyp9uv/maps/refmac.log. Last lines:\n 1001      D   \n rdaniso_cif: auth auth_seq_id mismatch\n From atom record  : 124    "
+  },
+  {
+   "entry": "4V8K",
+   "why": "RefmacFailed: refmac5 exited 1. See /tmp/recip_4V8K_t__7hqst/maps/refmac.log. Last lines:\n 1000      AD  \n rdaniso_cif: auth auth_seq_id mismatch\n From atom record  : 146    "
+  }
+ ],
+ "unchanged": 0,
+ "what_this_does_not_establish": "that a better-supported conformation is the right one, or that a worse-supported one is wrong. At a site whose density is near zero either way a fraction of a sigma is within the map's noise.",
+ "what_this_is": "the density at the atoms each conformation puts at the recipient site, before and after the proposed move, on the map the proposal was made from",
+ "worse": 31
+}

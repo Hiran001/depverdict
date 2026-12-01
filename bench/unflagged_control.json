@@ -1,0 +1,56 @@
+{
+ "threshold": {
+  "rscc_lt": 0.7,
+  "rsrz_gt": 2.0
+ },
+ "entries": 220,
+ "entries_parsed": 220,
+ "entries_supplying_a_fit_value": 122,
+ "entries_supplying_no_fit_value": 98,
+ "entries_supplying_no_fit_value_examples": [
+  "1a2v",
+  "1a49",
+  "1a5u",
+  "1aei",
+  "1afc",
+  "1afr",
+  "1am9",
+  "1aqf"
+ ],
+ "denominator": "every rate here is over the residues of the 122 entries that supply at least one residue with RSCC or RSRZ. The other 98 parsed and contributed nothing: their validation run did not attempt the electron-density step, which the report records in `attemptedValidationSteps`, and they carry no `DCC_R` either. They are therefore not a random subset, and `entries` below is the number of reports read rather than the number compared.",
+ "unflagged": {
+  "poor": 6623,
+  "n": 149513,
+  "rate": 0.04429715141827132,
+  "ci": [
+   0.043265851792271784,
+   0.04535186817968355
+  ]
+ },
+ "flagged_any": {
+  "poor": 4151,
+  "n": 48614,
+  "rate": 0.08538692557699429
+ },
+ "by_flag": {
+  "ramachandran": {
+   "poor": 536,
+   "n": 1607,
+   "rate": 0.33354075917859366,
+   "enrichment_vs_unflagged": 7.529620946258353
+  },
+  "rotamer": {
+   "poor": 744,
+   "n": 8041,
+   "rate": 0.09252580524810347,
+   "enrichment_vs_unflagged": 2.088752939764411
+  },
+  "clash": {
+   "poor": 3624,
+   "n": 44261,
+   "rate": 0.08187795124375861,
+   "enrichment_vs_unflagged": 1.848379605059351
+  }
+ },
+ "declared": "post-hoc control; threshold unchanged from pre-registration"
+}

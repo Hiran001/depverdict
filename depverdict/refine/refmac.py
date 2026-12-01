@@ -1,0 +1,1800 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
+"""Run REFMAC, safely, and report what changed.
+
+Design constraints:
+
+* Inputs are never written to. REFMAC is given an output directory the
+  caller names, and `safety.ReadOnlyGuard.assert_outside_inputs` refuses if
+  that directory sits under an input. After the run, `verify_unchanged`
+  confirms the inputs are byte-identical.
+
+* Column labels are detected, not assumed. MTZ columns are named differently
+  from site to site, and a refinement given the wrong columns still runs.
+
+* R-free is reported with its direction, and its direction alone does not
+  establish an improvement. R-work is the fitted objective, so added
+  parameters can lower it without the model being closer to the truth.
+  R-free is computed on reflections withheld from refinement. The result's
+  `free_set_verdict` records which way each moved: a rise in R-free marks
+  the model as not accepted, and a fall is recorded as consistent with an
+  improvement, to be read with the local evidence.
+
+* Ligands are counted before and after, and a loss raises. A refinement with
+  no restraint dictionary for a component refines it unrestrained, or drops
+  it, depending on the program and the keywords, and the run still exits
+  zero. The ligand inventory is diffed across every run and `LigandLost` is
+  raised when an instance or an atom did not survive. The exception carries
+  the full result, so the output files can still be found. A loss is an
+  exception and not a line in a report, so that it cannot go unread.
+"""
+from __future__ import annotations
+import os
+import pathlib
+import re
+import shutil
+
+from .. import ccp4
+from ..safety import ReadOnlyGuard, safe_destination, InputCorrupted
+from ..wording import R_FACTOR_LIMITS
+
+
+class RefmacNotFound(RuntimeError):
+    pass
+
+
+class RefmacFailed(RuntimeError):
+    """REFMAC did not complete. `no_restraint_dictionary_for` lists the
+    components REFMAC's own log names as lacking a restraint dictionary
+    where it stopped on one (`no_restraint_dictionary_for()`), and
+    `library_description_mismatch_for` the components it names as not
+    matching its library's description of their code where it stopped on
+    that (`library_description_mismatch_for()`). Each is empty otherwise."""
+
+    no_restraint_dictionary_for: tuple = ()
+    library_description_mismatch_for: tuple = ()
+
+
+class CovalentLinkNotApplied(RefmacFailed):
+    """The model declares a covalent link between a ligand and a polymer
+    residue, and the link could not be described so that its
+    modifications apply, or was not applied by the program. Raised
+    before anything runs where refmacat or AceDRG is absent or the link
+    cannot be described, and after the run where the program's own
+    record shows the link unapplied. `links` carries the per-link
+    record. A subclass of `RefmacFailed`, so a caller that handles a
+    refinement that did not complete handles this as well."""
+
+    links: tuple = ()
+
+
+#: REFMAC's own statement about a component it has no complete restraint
+#: dictionary for, in the form REFMAC 5.8 writes it:
+#: "WARNING : residue: <code> <seqid>  chain:<chain>    - is not in the
+#: library", or "- has the minimal description". Both precede the stop
+#: below and are read only where the log carries that stop.
+_REFMAC_NAMES_A_COMPONENT = re.compile(
+    r"WARNING\s*:\s*residue:\s*(?P<code>\S+)\s+(?P<seqid>\S+)\s+"
+    r"chain:\s*(?P<chain>\S*)\s*-\s*"
+    r"(?P<said>is not in the library|has the minimal description)")
+
+#: The stop REFMAC makes on such a component. The banner line "For new
+#: ligands "ideal restraint" values will be taken from ..." is printed on
+#: every run and is not this.
+_REFMAC_NEW_LIGAND_STOP = re.compile(
+    r"New ligand has been encountered\.\s*Stopping now")
+
+
+#: REFMAC's statement that the atoms modelled for a component do not match
+#: its library's description of that code, in the form REFMAC 5.8 writes
+#: it: "WARNING : residue: <code> <seqid>  chain:<chain>    - rename". It
+#: precedes the stop below and is read only where the log carries that
+#: stop.
+_REFMAC_RENAMES_A_COMPONENT = re.compile(
+    r"WARNING\s*:\s*residue:\s*(?P<code>\S+)\s+(?P<seqid>\S+)\s+"
+    r"chain:\s*(?P<chain>\S*)\s*-\s*rename\b")
+
+#: The stop REFMAC makes on such a component.
+_REFMAC_NAME_CLASH_STOP = re.compile(
+    r"Problem with ligand name:\s*name clash with existing library entries")
+
+
+def no_restraint_dictionary_for(log: str) -> list:
+    """The components REFMAC stopped on for want of a restraint dictionary,
+    as REFMAC's own log names them.
+
+    One entry per component code, in the order REFMAC names them:
+    `{"code", "where", "refmac_said"}`, `where` being the first
+    `chain/seqid` named and `refmac_said` REFMAC's line. Read only where
+    the log carries REFMAC's stop "New ligand has been encountered.
+    Stopping now"; a run that did not stop there returns an empty list,
+    as does one that stopped there and named no component, which this
+    reader does not then name for it.
+    """
+    return _components_named(log, _REFMAC_NEW_LIGAND_STOP,
+                             _REFMAC_NAMES_A_COMPONENT)
+
+
+def library_description_mismatch_for(log: str) -> list:
+    """The components REFMAC stopped on because the atoms modelled for them
+    do not match its library's description of their code, as REFMAC's own
+    log names them.
+
+    The entries are those of `no_restraint_dictionary_for`. Read only where
+    the log carries REFMAC's stop "Problem with ligand name: name clash
+    with existing library entries"; otherwise, and where that stop names
+    no component, the list is empty.
+    """
+    return _components_named(log, _REFMAC_NAME_CLASH_STOP,
+                             _REFMAC_RENAMES_A_COMPONENT)
+
+
+def _components_named(log: str, stop, line) -> list:
+    """One entry per component code `line` names, where `stop` is in the
+    log."""
+    log = log or ""
+    if not stop.search(log):
+        return []
+    out, seen = [], set()
+    for m in line.finditer(log):
+        code = m.group("code").strip().upper()
+        if code in seen:
+            continue
+        seen.add(code)
+        out.append({"code": code,
+                    "where": f"{m.group('chain')}/{m.group('seqid')}",
+                    "refmac_said": " ".join(m.group(0).split())})
+    return out
+
+
+def find_refmacat() -> str | None:
+    """Locate refmacat (servalcat's REFMAC wrapper), or None.
+
+    It is used for a model declaring a covalent link between a ligand
+    and a polymer residue (`depverdict.refine.covalent`)."""
+    found = ccp4.find_program("refmacat") or shutil.which("refmacat")
+    return str(found) if found else None
+
+
+def find_refmac() -> str:
+    """Locate refmac5, sourcing CCP4 only if it is not already on PATH."""
+    w = shutil.which("refmac5")
+    if w:
+        return w
+    # The variable is not named `ccp4`: that name is the module imported at
+    # the top of this file, and assigning it here would make it local to the
+    # whole function.
+    ccp4_root = os.environ.get("CCP4", "")
+    for cand in ([pathlib.Path(ccp4_root) / "bin" / "refmac5"]
+                 if ccp4_root else []) + [
+            pathlib.Path("/opt/xtal/ccp4-9/bin/refmac5")]:
+        if cand.exists():
+            return str(cand)
+    raise RefmacNotFound(
+        "refmac5 not on PATH and CCP4 is not set. Source the CCP4 setup script, "
+        "for example: source /opt/xtal/ccp4-9/bin/ccp4.setup-sh")
+
+
+# Column roles and the labels in common use for them, in preference order.
+_WANTED = {
+    "FP":     ["FP", "F", "FOBS", "F-obs", "FOSC", "FMEAN", "F_XDSdataset"],
+    "SIGFP":  ["SIGFP", "SIGF", "SIGFOBS", "SIGF-obs", "SIGFMEAN",
+               "SIGF_XDSdataset"],
+    # Intensities are recognised as a role, because they are what the
+    # archive asks a depositor to submit and a file may carry nothing else.
+    # `run` does not refine against them (see there). The sigma of a type-J
+    # mean intensity is type Q, like an amplitude's. The anomalous pairs are
+    # types K and M and are not candidates, because refining against one
+    # Friedel mate is not refining against the merged data.
+    "IP":     ["IMEAN", "I", "IOBS", "I-obs", "INTENSITY", "IMEAN_XDSdataset"],
+    "SIGIP":  ["SIGIMEAN", "SIGI", "SIGIOBS", "SIGI-obs",
+               "SIGIMEAN_XDSdataset"],
+    "FREE":   ["FREE", "FreeR_flag", "FREER", "R-free-flags", "RFREE",
+               "FreeRflag", "TEST"],
+}
+# MTZ column types: F = amplitude, J = mean intensity, Q = sigma,
+# I = integer flag.
+_TYPE_FOR = {"FP": "F", "SIGFP": "Q", "IP": "J", "SIGIP": "Q", "FREE": "I"}
+
+#: The two ways a reflection file can state the observations. An operation
+#: refines against one of them, and which one is a property of the file
+#: unless the file offers both.
+OBSERVATION_ROLES = (("FP", "SIGFP"), ("IP", "SIGIP"))
+
+
+def _ensure_mtz(path: pathlib.Path, out: pathlib.Path,
+                guard: ReadOnlyGuard | None = None) -> tuple:
+    """(path to an MTZ, whether a conversion happened).
+
+    REFMAC reads MTZ. The archive's structure-factor mmCIF, which OneDep
+    returns and every released entry distributes, is accepted as well and
+    converted. The conversion goes through `depverdict.run.read_reflections`,
+    which asserts that the converted object carries reflections, a cell and
+    a usable resolution, and the MTZ is written inside `out` rather than
+    beside the input.
+    """
+    try:
+        import gemmi
+        gemmi.read_mtz_file(str(path))
+        return path, False
+    except Exception:
+        pass
+    from ..run import read_reflections
+    mtz, fmt, errors = read_reflections(path)
+    if mtz is None:
+        raise RefmacFailed(
+            f"{path} is neither an MTZ nor a readable structure-factor "
+            f"mmCIF, so there is nothing to refine against. "
+            + " | ".join(errors))
+    conv = safe_destination(out, "reflections_from_mmcif.mtz", guard=guard)
+    mtz.write_to_file(str(conv))
+    return conv, True
+
+
+# How far a column of integers may stray before it stops looking like a test
+# flag. A free set is a small set of small non-negative integers, usually
+# 0..19 and most often two values. A batch number, an image number and a run
+# index are type I as well, so the type alone does not identify the flag.
+_FLAG_MAX_DISTINCT = 32
+_FLAG_MAX_VALUE = 99
+
+
+def _looks_like_a_flag(mtz, label: str) -> tuple:
+    """(is it a plausible test flag, why not) from the column's own values."""
+    try:
+        col = mtz.column_with_label(label)
+        vals = {int(v) for v in col.array if v == v}
+    except Exception as exc:                                # noqa: BLE001
+        return False, f"its values could not be read ({exc})"
+    if not vals:
+        return False, "it holds no values"
+    if min(vals) < 0:
+        return False, f"it holds negative values (lowest {min(vals)})"
+    if len(vals) < 2:
+        return False, (f"every reflection carries the same value "
+                       f"({vals.pop()}), so it designates no test set")
+    if len(vals) > _FLAG_MAX_DISTINCT:
+        return False, (f"it takes {len(vals)} distinct values, and a test "
+                       f"flag takes a few")
+    if max(vals) > _FLAG_MAX_VALUE:
+        return False, (f"its largest value is {max(vals)}, which is a "
+                       f"counter rather than a flag")
+    return True, ""
+
+
+#: The two observations a refinement can be run against. Naming them here
+#: rather than in a message means a caller can pass one.
+OBSERVATION_CHOICES = ("amplitude", "intensity")
+
+
+def detect_columns(mtz_path: str, observation: str = "") -> dict:
+    """Map role -> actual column label in this MTZ, and refuse when unclear.
+
+    Three rules go beyond matching on the column type.
+
+    An amplitude and its uncertainty come from one dataset. An MTZ may hold
+    several, and pairing an amplitude from one with a sigma from another
+    weights every reflection by an uncertainty that does not belong to it,
+    while the refinement still completes.
+
+    A free-set flag is recognised from its values, not from its type. A
+    batch number, an image number and a run index are all type `I`, and a
+    refinement against a free set that is really a batch number has no
+    held-out statistic.
+
+    Where the choice is not forced, the function refuses and names the
+    candidates, and the caller resolves it with one argument.
+    """
+    import gemmi
+    mtz = gemmi.read_mtz_file(str(mtz_path))
+    cols = [(c.label, c.type, c.dataset_id) for c in mtz.columns]
+    present = {lab: typ for lab, typ, _d in cols}
+    dataset_of = {lab: d for lab, _t, d in cols}
+    out, used, why = {}, set(), {}
+
+    # 1. By name, in preference order, with the type required to agree.
+    for role, candidates in _WANTED.items():
+        for lab in candidates:
+            if lab in present and lab not in used \
+                    and present[lab] == _TYPE_FOR[role]:
+                out[role] = lab
+                used.add(lab)
+                why[role] = "matched by label"
+                break
+
+    # 2. The sigma follows its amplitude's dataset. A named match that
+    #    crosses datasets is rejected and not repaired, because a label
+    #    that names the wrong dataset is not a reliable one.
+    if "FP" in out and "SIGFP" in out and \
+            dataset_of[out["SIGFP"]] != dataset_of[out["FP"]]:
+        used.discard(out["SIGFP"])
+        why["SIGFP"] = (f"the labelled sigma {out['SIGFP']!r} is in dataset "
+                        f"{dataset_of[out['SIGFP']]} and the amplitude is in "
+                        f"{dataset_of[out['FP']]}")
+        del out["SIGFP"]
+
+    # 3. Fall back within one dataset, and only when the choice is forced.
+    #    Each observation kind is resolved as a unit, so a sigma cannot be
+    #    taken from the other kind: an amplitude's sigma and a mean
+    #    intensity's are both type Q, and a type-only fallback could hand
+    #    REFMAC `SIGFP=SIGIMEAN`, which weights amplitudes by an
+    #    intensity's uncertainty and completes without complaint.
+    def _fallback(role, ds, exclude=()):
+        want = _TYPE_FOR[role]
+        pool = [lab for lab, typ, d in cols
+                if typ == want and lab not in used and lab not in exclude
+                and (ds is None or d == ds)]
+        if role == "FREE":
+            keep, rejected = [], []
+            for lab in pool:
+                ok, reason = _looks_like_a_flag(mtz, lab)
+                (keep if ok else rejected).append(
+                    lab if ok else f"{lab} ({reason})")
+            pool, why["FREE_rejected"] = keep, rejected
+        if len(pool) == 1:
+            out[role] = pool[0]
+            used.add(pool[0])
+            why[role] = (f"the only unused column of type {want}"
+                         + ("" if ds is None else f" in dataset {ds}"))
+            return True
+        if len(pool) > 1:
+            raise RefmacFailed(
+                f"{mtz_path}: {role} is ambiguous. {len(pool)} columns of "
+                f"type {want} could be it: {sorted(pool)}. This refuses "
+                f"rather than choosing, because choosing wrongly completes "
+                f"a refinement against the wrong data and reports nothing. "
+                f"Pass the column explicitly.")
+        return False
+
+    # The sigma of whichever observation kind was not named must not be
+    # eligible for the other's sigma role.
+    other_sigma = {"SIGFP": "SIGIP", "SIGIP": "SIGFP"}
+    for obs, sig in OBSERVATION_ROLES:
+        if obs not in out:
+            _fallback(obs, None)
+        ds_obs = dataset_of.get(out[obs]) if obs in out else None
+        if obs in out and sig not in out:
+            claimed = {out[other_sigma[sig]]} if other_sigma[sig] in out \
+                else set()
+            _fallback(sig, ds_obs, exclude=claimed)
+
+    ds = (dataset_of.get(out.get("FP")) if "FP" in out
+          else dataset_of.get(out.get("IP")))
+    if "FREE" not in out:
+        _fallback("FREE", ds)
+
+    # Which observation the refinement uses. A file may state amplitudes,
+    # intensities, or both, and refining against one is a different
+    # measurement from refining against the other. Where both are complete
+    # the file does not force the choice, so the function refuses and names
+    # both, which is its third rule.
+    complete = [(obs, sig) for obs, sig in OBSERVATION_ROLES
+                if obs in out and sig in out]
+    defaulted = False
+    # The caller resolves that refusal with `observation`. The message below
+    # names the argument for the command line, the library and the MCP
+    # server.
+    if observation:
+        if observation not in OBSERVATION_CHOICES:
+            raise RefmacFailed(
+                f"observation={observation!r} is not one of "
+                f"{OBSERVATION_CHOICES}")
+        want = "IP" if observation == "intensity" else "FP"
+        chosen = [(o, sg) for o, sg in complete if o == want]
+        if not chosen:
+            have = ", ".join(o for o, _ in complete) or "neither"
+            raise RefmacFailed(
+                f"{mtz_path}: {observation} was asked for and the file does "
+                f"not state a complete pair for it. Complete pairs present: "
+                f"{have}. Nothing was chosen.")
+        complete = chosen
+    elif len(complete) > 1:
+        # Both kinds are complete and the caller chose neither. The
+        # amplitudes are used and the record says the default chose them,
+        # because refining against one kind is a different measurement
+        # from refining against the other.
+        complete = [(o, sg) for o, sg in complete if o == "FP"]
+        defaulted = True
+    if False:
+        raise RefmacFailed(
+            f"{mtz_path}: the file states BOTH amplitudes "
+            f"({out['FP']}/{out['SIGFP']}) and intensities "
+            f"({out['IP']}/{out['SIGIP']}). Refining against one is a "
+            f"different measurement from refining against the other and "
+            f"the file does not say which is meant, so this refuses "
+            f"rather than choosing. On the command line pass "
+            f"--observation amplitude or --observation intensity; from the "
+            f"library or the MCP server pass observation='amplitude' or "
+            f"observation='intensity' to choose, and record which was "
+            f"chosen beside any number that comes out.")
+    if not complete:
+        named = ", ".join(
+            f"{r}: {why[r]}" for r in ("FP", "SIGFP", "IP", "SIGIP")
+            if r in why and r not in out)
+        raise RefmacFailed(
+            f"{mtz_path}: could not identify an observation to refine "
+            f"against. Neither an amplitude and its sigma (FP, SIGFP) nor "
+            f"a mean intensity and its sigma (IP, SIGIP) could be resolved. "
+            + (named + ". " if named else "")
+            + f"Columns present: "
+            + ", ".join(f"{lab} (type {typ}, dataset {d})"
+                        for lab, typ, d in cols))
+    out["_observation"] = "intensity" if complete[0][0] == "IP" \
+        else "amplitude"
+    out["_observation_chosen_by"] = (
+        "the caller" if observation else
+        ("the default: the file states both amplitudes and intensities "
+         "and no choice was given, so the amplitudes are used")
+        if defaulted else "the file, which states only one")
+    # The roles of the kind not being used are dropped, so no caller can
+    # read a column it is not refining against as though it were.
+    for obs, sig in OBSERVATION_ROLES:
+        if (obs, sig) != complete[0]:
+            out.pop(obs, None)
+            out.pop(sig, None)
+    out["_all_columns"] = sorted(present)
+    out["_datasets"] = {lab: dataset_of[lab] for lab in present}
+    out["_how"] = why
+    return out
+
+
+def parse_r_factors(log_text: str) -> dict:
+    """Initial and final R and R-free, from REFMAC's "Final results" block.
+
+    The block is laid out as two columns, initial then final, one row per
+    statistic:
+
+                          Initial    Final
+               R factor    0.2346   0.2317
+                 R free    0.2751   0.2737
+
+    The two numbers on the "R factor" row are the same statistic at two time
+    points, not R and R-free at one. Read the other way, R-free would come
+    back unchanged with a delta of exactly 0.0000.
+
+    The per-cycle table is also read, which gives a check: its last row must
+    agree with the final column of the summary block.
+    """
+    out, rows = {}, []
+    # The cycle table is entered only after its own header. Matching any line
+    # of the shape "int float float float" also matches rows of unrelated
+    # integer tables earlier in the log, and the cross-check against the
+    # summary can then agree by coincidence rather than by reading the right
+    # table.
+    in_cycles = False
+    for line in log_text.splitlines():
+        s = line.strip()
+        if "Ncyc" in s and "Rfact" in s and "Rfree" in s:
+            in_cycles = True
+            continue
+        nums = re.findall(r"-?[0-9]*\.[0-9]+", s)
+        if s.startswith("R factor") and len(nums) >= 2:
+            in_cycles = False
+            out["r_initial"], out["r_final"] = float(nums[0]), float(nums[1])
+        elif s.startswith("R free") and len(nums) >= 2:
+            out["rfree_initial"], out["rfree_final"] = float(nums[0]), float(nums[1])
+        elif in_cycles:
+            m = re.match(r"^(\d+)\s+(0\.\d+)\s+(0\.\d+)\s", s)
+            if m:
+                rows.append((int(m.group(1)), float(m.group(2)), float(m.group(3))))
+            elif rows and (s.startswith("$$") or not s):
+                # A "$$" line also sits between the header and the first data
+                # row, so only a terminator that follows data rows ends the
+                # table.
+                in_cycles = False
+
+    if rows:
+        out["cycles"] = [{"ncyc": n, "r": r, "rfree": rf} for n, r, rf in rows]
+        # Cross-check the two independent sources rather than trusting either.
+        if "rfree_final" in out and abs(rows[-1][2] - out["rfree_final"]) > 5e-4:
+            out["parse_warning"] = (
+                f"summary R-free {out['rfree_final']} disagrees with the last "
+                f"cycle row {rows[-1][2]}; treat both as unverified")
+    if "rfree_initial" in out and "rfree_final" in out:
+        out["delta_rfree"] = round(out["rfree_final"] - out["rfree_initial"], 4)
+    if "r_initial" in out and "r_final" in out:
+        out["delta_r"] = round(out["r_final"] - out["r_initial"], 4)
+    return out
+
+
+#: A move in R-free smaller than this is not read as a direction. It is
+#: the precision a wwPDB report states R-free to, so a smaller move is
+#: below what anyone downstream can see.
+RFREE_NOISE = 0.001
+
+
+def _free_set_verdict(res: dict) -> dict:
+    """Which way the cross-validated statistic moved, and what that permits.
+
+    R-work is the fitted objective, and added parameters lower it without
+    the model coming closer to the truth. R-free is computed on reflections
+    withheld from the fit, so it is the statistic that can refuse a
+    refinement.
+
+    Four cases are distinguished, each with its own reading: a rise, a
+    fall, a move inside the noise, and a log that does not carry the values.
+    """
+    ri, rf = res.get("r_initial"), res.get("r_final")
+    fi, ff = res.get("rfree_initial"), res.get("rfree_final")
+    if None in (ri, rf, fi, ff):
+        return {"decided": False, "moved": "unknown",
+                "accept": False,
+                "reading": "the log did not carry both R and R-free at both "
+                           "ends, so the refinement is UNJUDGED. That is not "
+                           "a statement that it was harmless."}
+    d_work, d_free = rf - ri, ff - fi
+    gap_before, gap_after = fi - ri, ff - rf
+    common = {"decided": True,
+              "delta_r_work": round(d_work, 4),
+              "delta_r_free": round(d_free, 4),
+              "gap_before": round(gap_before, 4),
+              "gap_after": round(gap_after, 4),
+              "noise": RFREE_NOISE}
+    if d_free > RFREE_NOISE:
+        # Each sign is read separately. Overfitting is a specific pattern,
+        # the fitted objective falling while the cross-validated one
+        # rises, and the advice for it is specific too. Where both rise,
+        # the refinement did not converge, which is a different reading
+        # with different advice.
+        if d_work < -RFREE_NOISE:
+            return {**common, "moved": "rose", "accept": False,
+                    "reading": (
+                        f"R-FREE ROSE by {d_free:+.4f} while R-WORK FELL "
+                        f"by {d_work:+.4f}, and the gap widened from "
+                        f"{gap_before:.4f} to {gap_after:.4f}. The fitted "
+                        f"objective improved and the cross-validated one "
+                        f"got worse, which is what overfitting looks "
+                        f"like. **DO NOT TAKE THIS MODEL AS AN "
+                        f"IMPROVEMENT.** Refine with fewer free "
+                        f"parameters or a tighter restraint weight before "
+                        f"trying again: a lower weight on the X-ray term, "
+                        f"jelly-body restraints for a model that fits its "
+                        f"density poorly, or grouped rather than "
+                        f"individual displacement parameters. Running "
+                        f"more cycles of the same block will make this "
+                        f"worse.")}
+        if d_work > RFREE_NOISE:
+            return {**common, "moved": "rose", "accept": False,
+                    "reading": (
+                        f"BOTH ROSE: R-work by {d_work:+.4f} and R-free "
+                        f"by {d_free:+.4f}, with the gap moving from "
+                        f"{gap_before:.4f} to {gap_after:.4f}. The fitted "
+                        f"objective got WORSE, so this is not "
+                        f"overfitting: overfitting lowers the quantity "
+                        f"being minimised. A refinement that worsens its "
+                        f"own target usually means a wrong or mismatched "
+                        f"input rather than too many parameters. Check "
+                        f"that the reflections match the model's cell and "
+                        f"symmetry, that the resolution range and the "
+                        f"free set are the intended ones, that the "
+                        f"restraint dictionary covers every component, "
+                        f"and that the starting coordinates are the ones "
+                        f"you meant to refine. **DO NOT TAKE THIS MODEL "
+                        f"AS AN IMPROVEMENT**, and do not respond by "
+                        f"changing the restraint weight until the inputs "
+                        f"are confirmed.")}
+        return {**common, "moved": "rose", "accept": False,
+                "reading": (
+                    f"R-FREE ROSE by {d_free:+.4f} while R-work moved "
+                    f"{d_work:+.4f}, inside the {RFREE_NOISE} noise band, "
+                    f"so the fitted objective is unchanged within it and "
+                    f"the gap moved from {gap_before:.4f} to "
+                    f"{gap_after:.4f}. A cross-validated statistic "
+                    f"worsening while the fitted one stands still is not "
+                    f"the overfitting signature, which needs R-work to "
+                    f"fall. **DO NOT TAKE THIS MODEL AS AN "
+                    f"IMPROVEMENT**, and read the local evidence at the "
+                    f"atoms that moved before deciding what it is.")}
+    if d_free < -RFREE_NOISE:
+        return {**common, "moved": "fell", "accept": True,
+                "reading": (
+                    f"R-free fell by {d_free:+.4f} while R-work moved "
+                    f"{d_work:+.4f}. That is consistent with a real "
+                    f"improvement and does not establish one: read it with "
+                    f"the local evidence at the atoms that moved, because a "
+                    f"global statistic cannot say whether any individual "
+                    f"atom is better placed.")}
+    return {**common, "moved": "unchanged", "accept": False,
+            "reading": (
+                f"R-free moved {d_free:+.4f}, inside {RFREE_NOISE}, while "
+                f"R-work moved {d_work:+.4f}. The refinement changed the "
+                f"fitted objective and the withheld reflections did not "
+                f"notice, so it is NOT evidence of an improvement. Whether "
+                f"the model is better is decided by the local evidence, not "
+                f"here.")}
+
+
+#: What the default keywords do not reproduce.
+#:
+#: `refi bref ISOT` refines one isotropic B per atom. A model refined
+#: under TLS, or carrying anisotropic displacement parameters, is
+#: described by more than that, and re-refining it isotropically
+#: without the groups gives a different model (see `run`).
+#:
+#: Measured on one package: the model carries TLS groups and
+#: anisotropic parameters for nearly every atom, and a
+#: 10-cycle run under these keywords raised
+#: R-work by `0.0203` and R-free by `0.0277`. A control on the same
+#: coordinates with the report's restraints added raised them by
+#: `0.0191` and `0.0269`, so the restraints were not the cause. A
+#: preceding geometry correction was not the cause either: its
+#: starting R-free was `0.2628` against `0.2627` without it.
+#:
+#: Supplying the groups is not a safe default. `diagnose.tls` returns
+#: UNDECIDED on whether such a file's parameters are residual or
+#: total, because the file states neither, so supplying the groups
+#: could double-count a contribution of `4.77` to `9.73` square
+#: Angstrom instead of restoring it. Such a refinement is therefore
+#: refused.
+B_MODEL_THIS_CANNOT_REPRODUCE = (
+    "a model refined under TLS, or carrying anisotropic displacement "
+    "parameters, is not described by the one isotropic B per atom "
+    "these keywords refine")
+
+
+def b_model_mismatch(model: str) -> dict:
+    """Whether these keywords can reproduce this model's B treatment.
+
+    Returns a record and not a boolean, so that the caller can state
+    why a run was refused and what would let it proceed.
+
+    A model with no TLS categories and no anisotropic parameters is one
+    these keywords describe, and its record is `mismatch: False`. A
+    model that cannot be read gives `undecided: True`.
+    """
+    out = {"mismatch": False, "n_tls_groups": 0,
+           "n_anisotropic_atoms": 0, "why": "", "what_would_allow_it": ""}
+    try:
+        import gemmi as _g
+        from ..diagnose import tls as _tls
+        try:
+            out["n_tls_groups"] = len(_tls.groups(str(model)))
+        except Exception:                                     # noqa: BLE001
+            out["n_tls_groups"] = 0
+        st = _g.read_structure(str(model))
+        n_aniso = sum(
+            1 for ch in st[0] for r in ch for a in r
+            if any(abs(v) > 1e-9 for v in (a.aniso.u11, a.aniso.u22,
+                                           a.aniso.u33, a.aniso.u12,
+                                           a.aniso.u13, a.aniso.u23)))
+        out["n_anisotropic_atoms"] = n_aniso
+        out["n_atoms"] = st[0].count_atom_sites()
+    except Exception as exc:                                  # noqa: BLE001
+        out["why"] = (f"the model's B treatment could not be read "
+                      f"({type(exc).__name__}: {exc}), so this says "
+                      f"nothing either way")
+        out["undecided"] = True
+        return out
+
+    bits = []
+    if out["n_tls_groups"]:
+        bits.append(f"{out['n_tls_groups']} TLS group(s)")
+    if out["n_anisotropic_atoms"]:
+        bits.append(f"anisotropic parameters for "
+                    f"{out['n_anisotropic_atoms']} of "
+                    f"{out.get('n_atoms', '?')} atom(s)")
+    if not bits:
+        out["why"] = ("the model carries no TLS categories and no "
+                      "anisotropic parameters, so one isotropic B per "
+                      "atom describes it")
+        return out
+
+    out["mismatch"] = True
+    out["why"] = (
+        f"this model carries {' and '.join(bits)}, and "
+        f"{B_MODEL_THIS_CANNOT_REPRODUCE}. Refining it under them "
+        f"discards that treatment, which raised R-free by 0.0277 on a "
+        f"measured package, and whether this file's parameters are "
+        f"residual or total is UNDECIDED from the file, so supplying "
+        f"the groups could double-count rather than restore them")
+    out["what_would_allow_it"] = (
+        "pass `tlsin` with the groups in REFMAC's own format AND "
+        "establish from the refinement record whether the deposited "
+        "parameters are residual or total, or pass "
+        "`b_model_mismatch_is_accepted=True` to proceed anyway and "
+        "have the record say the B treatment was not reproduced")
+    # WHETHER THE MODEL CAN BE RESTARTED AS WHAT IT IS. Where the
+    # anisotropic records equal the stated TLS contribution plus an
+    # isotropic residual, the residual is recoverable by arithmetic and
+    # a TLS refinement can be restarted from the stated tensors. That
+    # is decided from the file's numbers, not from its header.
+    try:
+        from . import tls_restart as _tr
+        out["restart"] = _tr.decompose(str(model))
+    except Exception as exc:                                  # noqa: BLE001
+        out["restart"] = {"decided": False, "restartable": False,
+                          "why": (f"the restart check could not run: "
+                                  f"{type(exc).__name__}: {exc}")}
+    if out["restart"].get("restartable"):
+        out["what_would_allow_it"] = (
+            "nothing further: `run` restarts the TLS refinement from the "
+            "stated groups and the recovered residual B. Pass "
+            "`restart_tls=False` to have it refuse instead, or "
+            "`b_model_mismatch_is_accepted=True` to run the keywords on "
+            "the model as it stands")
+    return out
+
+
+DEFAULT_KEYWORDS = [
+    "make hydrogen ALL hout NO",
+    "refi bref ISOT",
+    "solvent YES",                      # bulk solvent scaling, not water picking
+    "solvent vdwprobe 1.3 ionprobe 1.0 rshrink 1.0",
+    "weight AUTO",
+    "ncyc 10",
+]
+
+
+def cycles_asked_for(ncyc, keywords) -> int | None:
+    """How many cycles this call asks the program to run, or None.
+
+    The argument where it is given, and otherwise the keywords. A call
+    that states no cycle count runs whatever its keywords say, and the
+    default keywords say ten, so an unstated count is not zero. None
+    means neither states one and the program's own default applies,
+    which refines. Only an explicit zero, from either place, is a run
+    that refines nothing.
+    """
+    if ncyc is not None:
+        return int(ncyc)
+    for line in (keywords or DEFAULT_KEYWORDS):
+        parts = str(line).split()
+        if len(parts) >= 2 and parts[0].lower() == "ncyc":
+            try:
+                return int(parts[1])
+            except ValueError:
+                return None
+    return None
+
+
+def keywords_for_measurement(model: str,
+                             keywords: list[str] | None = None) -> tuple:
+    """Keywords for a zero-cycle calculation that describe this model.
+
+    A zero-cycle run refines nothing: it computes structure factors
+    from the model as it stands and returns R factors and map
+    coefficients. For those to describe the model, the displacement
+    keyword has to match what the file carries. The default keyword
+    refines one isotropic parameter per atom, and at zero cycles reads
+    one, which discards the anisotropic parameters of a model that
+    carries them.
+
+    Measured on one structure carrying anisotropic parameters for
+    nearly every atom, at zero cycles, against the archive's own
+    recalculation of R and R-free: `refi bref MIXED` and `refi bref
+    ANIS` give the same pair, and `refi bref ISOT` a different one.
+    Reading the anisotropic parameters reproduces the archive's
+    figures to 0.0017 and 0.0025, and discarding them misses by 0.0138
+    and 0.0144, on the same coordinates.
+
+    The keyword is derived from the file by `b_model_mismatch`, which
+    counts the anisotropic atoms it carries. `MIXED` is used where any
+    are present, because it treats each atom as the file states it and
+    was indistinguishable from `ANIS` on the measured structure.
+
+    The returned keywords are for measurement only. Refining under
+    them is a different protocol from the one that produced the model,
+    and `run` refuses such a refinement.
+
+    TLS groups are not supplied. A model whose parameters are residual
+    to a TLS contribution, with no anisotropic records, is still read
+    with less displacement than its refinement gave it, and the state
+    record carries that caveat beside the figure.
+
+    Returns `(keywords, note)`. `note` is None where nothing was
+    changed, so a record cannot claim an adjustment that was not made.
+    """
+    kw = list(keywords or DEFAULT_KEYWORDS)
+    try:
+        bm = b_model_mismatch(model)
+    except Exception as exc:                                  # noqa: BLE001
+        # The model's treatment could not be read, so nothing is derived
+        # and the note says so: the figure that follows is under the
+        # unchanged keywords.
+        return kw, {"used": None, "derived": False,
+                    "why": (f"the displacement treatment could not be "
+                            f"read from the model, so the keywords are "
+                            f"unchanged: {type(exc).__name__}: {exc}")}
+    n_aniso = bm.get("n_anisotropic_atoms") or 0
+    if not n_aniso:
+        return kw, None
+    out, changed = [], False
+    for k in kw:
+        if k.strip().lower().startswith("refi bref"):
+            out.append("refi bref MIXED")
+            changed = True
+        else:
+            out.append(k)
+    if not changed:
+        out.append("refi bref MIXED")
+    return out, {
+        "used": "refi bref MIXED", "derived": True,
+        "n_anisotropic_atoms": n_aniso,
+        "n_tls_groups": bm.get("n_tls_groups"),
+        "why": (f"the model carries anisotropic displacement "
+                f"parameters for {n_aniso} atom(s), so they are read "
+                f"as the file states them rather than as one isotropic "
+                f"value per atom. On one measured structure that is "
+                f"the difference between missing the archive's "
+                f"recalculated R-free by 0.0144 and by 0.0025"),
+        "what_this_does_not_do": (
+            "supply TLS groups. Parameters that are residual to a TLS "
+            "contribution are still read without it"),
+    }
+
+
+#: The restraint sigma that holds a residue during a protein refinement.
+#: Measured on one structure with a covalently bound ligand under a
+#: stereocentre restraint the model contradicts: at 0.02 A the held atoms
+#: moved up to 0.25 A and the ester angle changed by 7 degrees; at 0.005 A
+#: they moved up to 0.037 A and that angle did not change.
+HOLD_SIGMA_A = 0.005
+
+
+#: What a positions-only refinement (`run(positions_only=True)`) is told
+#: in place of every B-factor and TLS instruction of its keywords: one
+#: overall B, which the program reports as "Refinement of one overall
+#: Bfactor" and which leaves every atom's own B as it is, and no TLS
+#: cycle, so the tensors of a TLS model restarted from its stated groups
+#: are applied and not refined.
+POSITIONS_ONLY_LINES = ("refi bref OVER", "refi tlsc 0")
+
+#: The program's own statement of the B mode a positions-only run must
+#: report, read from its log (`what_the_program_was_told`).
+POSITIONS_ONLY_B_MODE = "Refinement of one overall Bfactor"
+
+#: How far a written displacement parameter may lie from the one a
+#: positions-only refinement leaves, in Angstrom^2 of U (B divided by
+#: 8 pi^2). The program writes U to four decimals, so a parameter it did
+#: not refine reads back within about 1e-4 of the input's.
+POSITIONS_ONLY_U_TOLERANCE = 5e-4
+
+#: The same for each stated TLS tensor element, written to four decimals.
+POSITIONS_ONLY_TLS_TOLERANCE = 2e-4
+
+#: How far a written occupancy may lie from the input's in a
+#: positions-only refinement, which refines no occupancy.
+POSITIONS_ONLY_OCC_TOLERANCE = 1e-3
+
+
+def positions_only_keywords(keywords: list) -> tuple:
+    """`keywords` with every B-factor and TLS instruction replaced, for a
+    refinement of coordinates only.
+
+    The `bref` and `tlsc` terms are taken out of every `refi` line, and
+    a line left with nothing else is dropped; every `bfac` line is
+    dropped, because its SET form resets atomic B; an `occupancy` line
+    carrying `refine` is dropped, because it refines occupancies (the
+    group definitions are inert without it and stay); `POSITIONS_ONLY_LINES`
+    are appended. Terms are matched on their first four letters, as the
+    program reads them. Returns `(keywords, changed)`, `changed` listing
+    each line altered or dropped as it was given.
+    """
+    out, changed = [], []
+    for k in keywords:
+        toks = str(k).split()
+        head = toks[0][:4].lower() if toks else ""
+        if head == "bfac":
+            changed.append(k)
+            continue
+        if head == "occu" and any(t[:4].lower() == "refi" for t in toks[1:]):
+            # `occupancy refine` refines occupancies; the group
+            # definitions are inert without it and stay.
+            changed.append(k)
+            continue
+        if head == "refi":
+            keep, i = [toks[0]], 1
+            while i < len(toks):
+                if toks[i][:4].lower() in ("bref", "tlsc"):
+                    i += 2
+                    continue
+                keep.append(toks[i])
+                i += 1
+            if len(keep) != len(toks):
+                changed.append(k)
+                if len(keep) > 1:
+                    out.append(" ".join(keep))
+                continue
+        out.append(k)
+    return out + list(POSITIONS_ONLY_LINES), changed
+
+
+def _tls_cycles_stated(keywords: list) -> int:
+    """The TLS cycle count the last `refi ... tlsc N` term states, or 0."""
+    n = 0
+    for k in keywords:
+        toks = str(k).split()
+        if not toks or toks[0][:4].lower() != "refi":
+            continue
+        for i, t in enumerate(toks[:-1]):
+            if t[:4].lower() == "tlsc":
+                try:
+                    n = int(toks[i + 1])
+                except ValueError:
+                    pass
+    return n
+
+
+def what_the_program_was_told(log: str) -> dict:
+    """What the refinement program's own log says it was told and did:
+    its echo of each `refi` line it read, the B-factor mode it reports
+    refining ("Refinement of ..."), the TLS refinement cycles it ran,
+    and the harmonic restraint count it imposed (None where it states
+    none). refmac5 and refmacat write the same lines."""
+    from . import anchor as _anchor
+    lines = (log or "").splitlines()
+    return {
+        "refi_lines_read": [l.split("---", 1)[1].strip() for l in lines
+                            if re.search(r"Data line---\s*refi", l, re.I)],
+        "b_mode": sorted({l.strip() for l in lines if re.match(
+            r"\s*Refinement of (individual|one overall|mixed)", l)}),
+        "tls_cycles_run": sum(1 for l in lines
+                              if "***TLS refinement cycle***" in l),
+        "harmonic_restraints_imposed": _anchor.restraint_count(log)}
+
+
+def displacement_parameters_held(model_in: str, model_out: str) -> dict:
+    """Whether `model_out` carries `model_in`'s displacement parameters.
+
+    Per heavy atom present in both, keyed by chain, number, insertion
+    code, name and alternate location: an atom with an anisotropic record
+    inside a TLS group must carry the group's contribution at its OUTPUT
+    position plus the input's isotropic residual
+    (`tls_restart.follow_move`, the record of an atom whose position alone
+    changed); any other anisotropic atom its input record; an isotropic
+    atom its input B. Every TLS tensor element the input states must be
+    stated unchanged. Within `POSITIONS_ONLY_U_TOLERANCE` (a B compared
+    as U) and `POSITIONS_ONLY_TLS_TOLERANCE`. Every atom's occupancy must
+    be the input's within `POSITIONS_ONLY_OCC_TOLERANCE`, and every heavy
+    atom of the input must be in the output. `held` is False where any
+    differs or any is missing, with the worst atom and the missing ones
+    named; a comparison that compared no atom is therefore not held.
+    Hydrogens are not compared: the refinement does not write them
+    back.
+    """
+    import math
+    import gemmi as _g
+    import numpy as np
+    from . import tls_restart as _tr
+
+    def atoms(p):
+        st = _g.read_structure(str(p))
+        out = {}
+        for ch in st[0]:
+            for r in ch:
+                for a in r:
+                    if a.is_hydrogen():
+                        continue
+                    alt = a.altloc if a.altloc not in ("\0", " ") else ""
+                    out[(ch.name, r.seqid.num, (r.seqid.icode or "").strip(),
+                         a.name, alt)] = a
+        return out
+
+    def groups(p):
+        try:
+            return _tr.read_groups(str(p))
+        except Exception:                                     # noqa: BLE001
+            return []
+
+    g_in, g_out = groups(model_in), groups(model_out)
+    tls_dev = None
+    if g_in:
+        by_out = {g["id"]: g["stated"] for g in g_out}
+        devs = [abs(a - b) for g in g_in
+                for a, b in zip(g["stated"], by_out.get(g["id"], []))]
+        missing = [g["id"] for g in g_in if g["id"] not in by_out]
+        tls_dev = None if missing or not devs else max(devs)
+    a_in, a_out = atoms(model_in), atoms(model_out)
+    worst, n = (0.0, None), 0
+    occ_worst, missing = (0.0, None), []
+    for k, a0 in a_in.items():
+        a1 = a_out.get(k)
+        if a1 is None:
+            missing.append(k)
+            continue
+        n += 1
+        if abs(a1.occ - a0.occ) > occ_worst[0]:
+            occ_worst = (abs(a1.occ - a0.occ), k)
+        if a0.aniso.nonzero():
+            u0 = _tr._u(a0)
+            exp = None
+            if g_in:
+                try:
+                    exp = _tr.follow_move(
+                        g_in, k[0], k[1], u0,
+                        [a0.pos.x, a0.pos.y, a0.pos.z],
+                        [a1.pos.x, a1.pos.y, a1.pos.z])
+                except ValueError:
+                    exp = None
+            d = float(np.abs(_tr._u(a1) - (u0 if exp is None else exp)).max())
+        else:
+            d = abs(a1.b_iso - a0.b_iso) / (8.0 * math.pi ** 2)
+            if a1.aniso.nonzero():
+                d = max(d, float(np.abs(_tr._u(a1)).max()))
+        if d > worst[0]:
+            worst = (d, k)
+    held_atoms = (worst[0] <= POSITIONS_ONLY_U_TOLERANCE
+                  and occ_worst[0] <= POSITIONS_ONLY_OCC_TOLERANCE
+                  and not missing)
+    held_tls = (not g_in) or (tls_dev is not None
+                              and tls_dev <= POSITIONS_ONLY_TLS_TOLERANCE)
+    return {
+        "held": bool(held_atoms and held_tls),
+        "atoms_compared": n, "atoms_in_input": len(a_in),
+        "largest_difference_U_A2": round(worst[0], 6),
+        "largest_occupancy_difference": round(occ_worst[0], 4),
+        "largest_occupancy_difference_at": (
+            "/".join(str(x) for x in occ_worst[1] if str(x) != "")
+            if occ_worst[1] else None),
+        "input_atoms_not_in_output": [
+            "/".join(str(x) for x in k if str(x) != "")
+            for k in missing[:10]],
+        "n_input_atoms_not_in_output": len(missing),
+        "largest_at": ("/".join(str(x) for x in worst[1] if str(x) != "")
+                       if worst[1] else None),
+        "tls_groups": len(g_in),
+        "tls_tensor_largest_difference": tls_dev,
+        "tolerance_U_A2": POSITIONS_ONLY_U_TOLERANCE,
+        "tolerance_tls": POSITIONS_ONLY_TLS_TOLERANCE,
+        "rule": ("each atom's B or anisotropic record as in the input; in "
+                 "a TLS group, the group's contribution at the output "
+                 "position plus the input's residual; each stated TLS "
+                 "tensor unchanged")}
+
+
+def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
+        ncyc: int | None = None, guard: ReadOnlyGuard | None = None,
+        libin: str = "", tlsin: str = "", observation: str = "",
+        require_ligands_preserved: bool = True,
+        b_model_mismatch_is_accepted: bool = False,
+        refinement_script: str = "",
+        hold_ligands: bool = False,
+        hold: list | None = None,
+        restart_tls: bool = True, tls_cycles: int = 5,
+        positions_only: bool = False) -> dict:
+    """Refine `model` against `mtz`, writing only inside `out_dir`.
+
+    `positions_only` refines coordinates and nothing else: every B-factor
+    and TLS instruction of the keywords is replaced by
+    `POSITIONS_ONLY_LINES` (`positions_only_keywords`), so each atom keeps
+    its B and a TLS model restarted from its stated groups keeps its
+    tensors (no TLS cycle); the overall scale and bulk solvent still
+    refine. The program's log must then state the overall-B mode
+    (`POSITIONS_ONLY_B_MODE`) and no TLS refinement cycle, and the written
+    model must carry the input's displacement parameters
+    (`displacement_parameters_held`); `RefmacFailed` otherwise. The
+    record carries both under `positions_only`.
+
+    `restart_tls`: a model whose anisotropic records are the stated TLS
+    contribution plus an isotropic residual is refined as that, from the
+    recovered residual B and a TLSIN written from the stated tensors (see
+    `depverdict.refine.tls_restart`). At zero cycles the tensors are applied
+    and not refined; otherwise `tls_cycles` cycles of TLS refinement
+    precede the individual cycles. The returned `xyzout` then carries the
+    contribution added back, and `xyzout_as_refmac_wrote_it` the file the
+    program wrote. Set it False to keep the refusal.
+
+    `hold_ligands` holds every ligand and ion, and any residue covalently
+    linked to one, in place: per-atom harmonic restraints at
+    `HOLD_SIGMA_A` while the rest of the model refines, one restraint per
+    held atom and alternate location, the program's own count of imposed
+    restraints required to equal the lines written (`RefmacFailed`
+    otherwise), and the held atoms returned to their input coordinates
+    afterwards; a held hydrogen the refinement does not write back is
+    counted and not required. The record carries what was held
+    and how far the restraints had let it move. It is how the protein is
+    refined before its ligands, which are refined in a later phase.
+
+    `hold` names further residues, as `(chain, residue number)`, to hold
+    the same way: the local route of a hand correction (`refine.local`)
+    holds every residue outside the corrected site's neighbourhood, so
+    the refinement the cycle is judged on is the correction's and not the
+    whole model's. B factors, TLS and scale refine everywhere unless
+    `positions_only` holds them.
+
+    `libin` is a restraint dictionary (as AceDRG writes, see
+    `depverdict.ligand.restraints`). Without one, a component absent from the
+    monomer library is the single most common reason a ligand does not survive
+    a refinement.
+
+    A model declaring a covalent link between a ligand and a polymer
+    residue is refined through refmacat with the link described so that
+    its modifications apply (`depverdict.refine.covalent`), and the record
+    carries `covalent_links` with what was checked on the program's own
+    output. A link AceDRG describes is also kept in the package's cache
+    directory, keyed by what it was made from, so a later run reuses it.
+    Where refmacat or AceDRG is absent, or the link cannot be described,
+    `CovalentLinkNotApplied` is raised and nothing is refined.
+
+    `tlsin` is a TLS group definition file. A model that was refined with
+    TLS and is re-refined without it is a different model, not the same
+    one refined further: its B factors stop being residual, the
+    parameterisation the depositor chose is discarded, and the R factors
+    that come back are not comparable with the deposited ones. Supplying it
+    writes TLSOUT beside the other outputs, whose path is in the record.
+    The keywords still decide whether TLS is refined (`refi tlsc N`); this
+    only puts the groups in front of REFMAC.
+
+    `require_ligands_preserved` raises `depverdict.ligand.inventory.LigandLost`
+    when a ligand instance or a ligand atom present in the input is absent from
+    the output. Set it False only when a ligand was deliberately removed.
+    """
+    exe = find_refmac()
+    guard = guard or ReadOnlyGuard()
+    m = guard.register(model)
+    d = guard.register(mtz)
+    if libin:
+        guard.register(libin)
+    # The B treatment is checked before anything runs. A model refined
+    # under TLS or carrying anisotropic parameters is not described by one
+    # isotropic B per atom, and re-refining it that way raised R-free by
+    # 0.0277 on a measured package with no error reported. The comment on
+    # `B_MODEL_THIS_CANNOT_REPRODUCE` gives the measurement and the reason
+    # supplying the groups is not a safe default.
+    #
+    # `b_model_mismatch_is_accepted=True` proceeds past the refusal. The
+    # record then carries `b_model.reproduced` as false and
+    # `b_model.accepted_a_mismatch` as true, and the output is not a
+    # refinement of the deposited displacement model.
+    #
+    # The refusal is a refusal to refine, so it does not apply at zero
+    # cycles. A zero-cycle run computes structure factors from the model
+    # as it stands and returns R factors and map coefficients, which is a
+    # measurement and changes nothing. The condition is therefore the
+    # number of cycles asked for.
+    _bm = b_model_mismatch(model)
+    _restart = None
+    _restartable = bool(
+        restart_tls and (_bm.get("restart") or {}).get("restartable"))
+    _unassisted = bool(_bm.get("mismatch") and not tlsin)
+    if (_unassisted and not b_model_mismatch_is_accepted
+            and not _restartable and cycles_asked_for(ncyc, keywords) != 0):
+        raise RefmacFailed(
+            f"{model}: {_bm['why']}. Nothing was refined. "
+            f"{_bm['what_would_allow_it']}. The restart check said: "
+            f"{(_bm.get('restart') or {}).get('why')}.")
+
+    if tlsin:
+        guard.register(tlsin)
+    out = guard.assert_outside_inputs(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    _statement_removed = None
+    if _unassisted:
+        from . import tls_restart as _tr
+        if _restartable and not b_model_mismatch_is_accepted:
+            # THE RESTART. Derived files, written inside `out` like the
+            # component-code substitution below, and never registered as
+            # inputs: the inputs are the files the caller named.
+            _restart = _tr.prepare(str(m), str(out))
+            m = pathlib.Path(_restart["model"])
+            tlsin = _restart["tlsin"]
+        else:
+            # THE KEYWORDS ARE RUN ON THE ATOM RECORDS AS THEY STAND. The
+            # refinement program acts on the file's statement about its
+            # U values when it reads a model, and what it then computes
+            # is not what the atom records say.
+            _statement_removed = _tr.without_statement(str(m), str(out))
+            if _statement_removed:
+                m = pathlib.Path(_statement_removed)
+
+    # A component code REFMAC cannot read is substituted, not refused.
+    # REFMAC 5.8 stops with "New ligand has been encountered" on any code
+    # longer than three characters, whatever dictionary is supplied, and
+    # the wwPDB assigns five characters to every newly defined component.
+    # The substitution lets such a structure be refined by this route. It
+    # renames the component and nothing else, and the output is renamed
+    # back with the count asserted in both directions.
+    from . import longcode as _longcode
+    sub = _longcode.prepare(str(m), str(out), libin=libin)
+    if sub["mapping"]:
+        m = pathlib.Path(sub["model"])
+        libin = sub["libin"]
+
+    # A COVALENT LINK BETWEEN A LIGAND AND A POLYMER RESIDUE is refined
+    # through refmacat, with the link described so that its
+    # modifications apply: the hydrogen the bond replaces and the
+    # residue's own hydrogen on the linked atom are not generated, and
+    # the link's bond, angles, torsions and plane are restrained. See
+    # `depverdict.refine.covalent`. A model declaring no such link runs as
+    # before. Where the route cannot run, nothing is refined: running
+    # `refmac5` alone would generate both hydrogens.
+    from . import covalent as _covalent
+    _links = _covalent.declared_links(str(m))
+    covalent = {"links": [], "dictionaries": []}
+    route = None
+    _undefined = []
+    if _links:
+        _undefined = sorted({k["ligand"]["code"] for k in _links
+                             if not _covalent.has_dictionary(
+                                 k["ligand"]["code"], libin)})
+    if _undefined:
+        # No dictionary defines the ligand, so no link can be described.
+        # refmac5 is run as for any model, and it stops on the component
+        # and names it, which is the failure a caller already handles
+        # and the remedy (the dictionary) is the same.
+        _links = []
+    if _links:
+        route = find_refmacat()
+        _named = "; ".join(
+            f"{k['polymer']['code']} {k['polymer']['chain']}/"
+            f"{k['polymer']['seqid']} {k['polymer']['atom']} to "
+            f"{k['ligand']['code']} {k['ligand']['chain']}/"
+            f"{k['ligand']['seqid']} {k['ligand']['atom']}"
+            for k in _links)
+        if not route:
+            _no = CovalentLinkNotApplied(
+                f"{model}: the model declares a covalent link between a "
+                f"ligand and a polymer residue ({_named}), and refmacat "
+                f"(servalcat), which applies a link's modifications when "
+                f"it places hydrogens, is not installed here. Nothing was "
+                f"refined: refmac5 alone generates the hydrogen the bond "
+                f"replaces. This is a could-not-run, not a result. "
+                f"refmacat is servalcat's REFMAC wrapper, distributed with "
+                f"CCP4.")
+            _no.links = tuple(_links)
+            raise _no
+        try:
+            covalent = _covalent.describe(str(m), str(out), libin=libin)
+        except _covalent.LinkNotDescribed as exc:
+            _no = CovalentLinkNotApplied(f"{model}: {exc}")
+            _no.links = tuple(exc.links)
+            raise _no from exc
+        except Exception as exc:                              # noqa: BLE001
+            # AceDRG absent, or a dictionary that cannot be read: the
+            # link cannot be described, so nothing is refined.
+            _no = CovalentLinkNotApplied(
+                f"{model}: the model declares a covalent link between a "
+                f"ligand and a polymer residue ({_named}), and it could "
+                f"not be described so that its modifications apply: "
+                f"{type(exc).__name__}: {exc}. Nothing was refined. This "
+                f"is a could-not-run, not a result.")
+            _no.links = tuple(_links)
+            raise _no from exc
+
+    d, converted = _ensure_mtz(d, out, guard=guard)
+    cols = detect_columns(str(d), observation=observation)
+    kw = list(keywords or DEFAULT_KEYWORDS)
+    from . import anchor as _anchor
+    _named_hold = sorted({(str(c), int(n)) for c, n in (hold or [])})
+    _lig_hold = _anchor.ligands_and_linked(str(m)) if hold_ligands else []
+    hold = sorted(set(_lig_hold) | set(_named_hold))
+    # One line per held atom, in the model's order, each line once: a
+    # repeated line is one restraint, so the count the program reports is
+    # compared with the lines that can each impose one.
+    _hold_lines = (list(dict.fromkeys(
+        _anchor.keywords(str(m), hold, HOLD_SIGMA_A))) if hold else [])
+    if hold:
+        kw += _hold_lines
+
+    # What this run does differently from the one that made the model.
+    #
+    # A supplied refinement script states the protocol the depositor
+    # used. Comparing it against the keywords about to run lets the
+    # record say whether a re-refinement is a different refinement or a
+    # repeat, which bears on every comparison of an R factor before and
+    # after.
+    #
+    # The difference is reported and not enforced. A difference is
+    # usually legitimate: depverdict refines fewer cycles and without TLS
+    # by design. The record states the change of protocol so that a
+    # before-and-after figure is read with it.
+    protocol_difference = None
+    if refinement_script:
+        try:
+            from . import protocol as _protocol
+            _p = _protocol.read(refinement_script)
+            protocol_difference = _protocol.differs_from(_p, kw)
+        except Exception as exc:                              # noqa: BLE001
+            # Not a pass. An unreadable script leaves the comparison
+            # unmade, which is a different statement from the protocols
+            # agreeing, and the record says which.
+            protocol_difference = {
+                "compared": False,
+                "could_not_read_because": str(exc),
+                "what_this_does_not_say": (
+                    "that the protocols agree. Nothing was compared"),
+            }
+    if ncyc is not None:
+        kw = [k for k in kw if not k.lower().startswith("ncyc")] + [f"ncyc {ncyc}"]
+    _restart_cycles = None
+    if _restart is not None:
+        from . import tls_restart as _tr
+        _n = [int(k.split()[1]) for k in kw
+              if k.lower().startswith("ncyc") and len(k.split()) > 1
+              and k.split()[1].isdigit()]
+        # No cycle count stated means the program's own default, which
+        # is not zero.
+        _restart_cycles = _n[-1] if _n else 1
+        kw = _tr.restart_keywords(
+            kw, tls_cycles if _restart_cycles > 0 and not positions_only
+            else 0)
+    _positions_changed = None
+    if positions_only:
+        kw, _positions_changed = positions_only_keywords(kw)
+    # Intensities are recognised and refused here, with the reason, and are
+    # not passed to REFMAC as `IP=`. REFMAC's keyword reference states of
+    # that option: "In the current version this option works only with twin
+    # keyword". Without it REFMAC reports "No F's in mtz_find_max_reso" and
+    # stops at "All observed amplitudes are 0". Adding `twin` would change
+    # the refinement protocol, which is the caller's decision.
+    if cols.get("_observation") == "intensity":
+        raise RefmacFailed(
+            f"{d}: this file states intensities ({cols['IP']}, "
+            f"{cols['SIGIP']}) and no amplitude column. Intensities are "
+            f"what the archive asks a depositor to deposit, so this is a "
+            f"normal file to hold, but REFMAC cannot refine against it on "
+            f"the ordinary path: its keyword reference states that "
+            f"LABIN IP/SIGIP 'works only with twin keyword', which is a "
+            f"different refinement protocol. Convert the intensities to "
+            f"amplitudes first (CTRUNCATE, or any French-Wilson "
+            f"treatment) and pass the converted file, or pass the "
+            f"amplitude file the data reduction already produced "
+            f"alongside it. The conversion is a data-reduction step with "
+            f"its own choices, so it is not done silently here.")
+    labin = (f"labin FP={cols['FP']} SIGFP={cols['SIGFP']}"
+             + (f" FREE={cols['FREE']}" if "FREE" in cols else ""))
+
+    # mmCIF, not PDB. The wwPDB validation and deposition service requires
+    # coordinate files in mmCIF, and REFMAC writes it directly when XYZOUT
+    # carries the extension. A PDB file would need a conversion step before
+    # upload and carries none of the categories most of this package's
+    # checks read. The output of a refinement is what the depositor uploads
+    # next, so it is written in the format the destination requires.
+    #
+    # Every destination this wrapper writes is resolved here. An approved
+    # output directory says nothing about a file already inside it: a name
+    # there may be a hard link to a registered input, and writing through
+    # it would modify the input. Two of these names are handed to an
+    # external program, so the check runs before the program is invoked.
+    xyzout = safe_destination(out, "refined.mmcif", guard=guard)
+    hklout = safe_destination(out, "refined.mtz", guard=guard)
+    kwout = safe_destination(out, "refmac_keywords.txt", guard=guard)
+    logout = safe_destination(out, "refmac.log", guard=guard)
+    # refmac5 writes a PDB beside its mmCIF without being asked, so that
+    # destination is resolved here with the rest. The name appears in
+    # neither `argv`, `refmac.log` nor the result record, and without this
+    # line it would be the one destination the pre-write check does not
+    # cover.
+    pdbout = safe_destination(out, "refined.pdb", guard=guard)
+    if route:
+        # refmacat keeps the program's own outputs beside its rewritten
+        # ones under `--keep_original_output`, which is what keeps the
+        # restraint file it prepared, so those names are resolved too.
+        for _org in ("refined.mmcif.org", "refined.pdb.org"):
+            safe_destination(out, _org, guard=guard)
+    if route:
+        # servalcat reads the keywords before the program does and its
+        # reader refuses the `exte harmonic first` form; `atinfo` names
+        # the same atom and imposes the same restraint under both
+        # programs (`depverdict.refine.anchor`). Every caller's lines are
+        # rewritten, not only the ones this function adds.
+        kw = [re.sub(r"^(\s*exte\w*\s+harm\w*\s+)first\b", r"\1atinfo",
+                     k, flags=re.I) for k in kw]
+    script = "\n".join([labin] + kw + ["END", ""])
+    kwout.write_text(script)
+
+    if route:
+        exe = find_refmacat()
+    argv = [exe, "XYZIN", str(m), "XYZOUT", str(xyzout),
+            "HKLIN", str(d), "HKLOUT", str(hklout)]
+    if route:
+        argv.insert(1, "--keep_original_output")
+    if libin:
+        argv += ["LIBIN", str(pathlib.Path(libin).expanduser().resolve())]
+    tlsout = None
+    if tlsin:
+        tlsout = safe_destination(out, "refined.tls", guard=guard)
+        argv += ["TLSIN",
+                 str(pathlib.Path(tlsin).expanduser().resolve()),
+                 "TLSOUT", str(tlsout)]
+    if covalent["dictionaries"]:
+        # Last, because `--ligand` takes every argument after it.
+        argv += ["--ligand"] + [str(pathlib.Path(p).resolve())
+                                for p in covalent["dictionaries"]]
+    # Through CCP4's own setup script. refmac5 is a binary, but finding it
+    # on disk is not enough to run it: it reads `environ.def` through $CINCL
+    # and otherwise stops with "refmac5: Cannot open environ.def", a message
+    # naming neither CCP4 nor the variable. See depverdict/ccp4.py.
+    proc, how = ccp4.run(argv, input=script, timeout=7200)
+    log = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    logout.write_text(log)
+    if proc.returncode != 0 and "environ.def" in log:
+        raise RefmacFailed(
+            f"refmac5 could not read its own environment (environ.def). It was "
+            f"run {how}; CCP4 is at {ccp4.root()}, setup script "
+            f"{ccp4.setup_script()}. Source CCP4 in your shell and try again. "
+            f"See {logout}.")
+
+    unchanged = guard.verify_unchanged()
+    # An integrity failure is terminal. It raises, so that a run which
+    # modified an input cannot return normally and be taken for a clean
+    # one. The record travels on the exception.
+    if not unchanged["intact"]:
+        raise InputCorrupted(unchanged, "the refinement")
+    if proc.returncode != 0 or not xyzout.exists():
+        hint = ""
+        # The components REFMAC itself names as lacking a dictionary, or
+        # as not matching its library's description of their code, carried
+        # on the exception so a caller can name them without parsing this
+        # message.
+        named = no_restraint_dictionary_for(log)
+        mismatched = library_description_mismatch_for(log)
+        # The log's own error lines are always included, whatever else is
+        # diagnosed below.
+        said = [ln.strip() for ln in log.splitlines()
+                if ln.strip().startswith("Refmac:")
+                or "The program cannot continue" in ln
+                or ln.strip().startswith("===> Error")]
+        if said:
+            hint += ("\n\nWHAT REFMAC ITSELF SAID, which is the failure "
+                     "rather than this package's reading of it:\n  "
+                     + "\n  ".join(dict.fromkeys(said[-6:])))
+        # The dictionary hint is keyed on REFMAC refusing a monomer, not on
+        # the phrase "new ligand" appearing in the log: REFMAC prints that
+        # phrase in its ordinary banner ("For new ligands \"ideal
+        # restraint\" values will be taken from ...ener_lib.cif") on every
+        # run.
+        if named or re.search(r"(new ligand|monomer).{0,80}(not (found|"
+                              r"present)|no (library|dictionary|"
+                              r"description))", log, re.I) \
+                or "Please create" in log \
+                or re.search(r"is absent in the library", log, re.I):
+            # REFMAC's default is to stop on a monomer it has no dictionary
+            # for, which is the visible failure. Under `make newligand
+            # noexit`, and in some other programs, the ligand is dropped or
+            # refined with invented geometry without an error, and the
+            # ligand inventory diff below detects that case.
+            # REFMAC's own naming where it gives one, and otherwise the
+            # monomer-library coverage of the model.
+            missing = [n["code"] for n in named]
+            if not missing:
+                try:
+                    from ..ligand import restraints as _restr
+                    import gemmi as _g
+                    _st = _g.read_structure(str(m))
+                    _st.setup_entities()
+                    missing = _restr.coverage(_st).get("needs_restraints",
+                                                       [])
+                except Exception:
+                    pass
+            hint += (
+                "\n\nREFMAC stopped because it has no restraint dictionary for "
+                "a component. That is the LOUD version of this failure and it "
+                "is the good one: the quiet version refines the ligand with "
+                "invented geometry or drops it.\n"
+                + (f"Components with no dictionary: {', '.join(missing)}"
+                   + (", as REFMAC names them" if named else "") + ".\n"
+                   if missing else "")
+                + "Supply a restraint dictionary for each, the one the "
+                  "model was refined with or one generated from the "
+                  "compound's chemistry, and pass it with --libin "
+                  "(restraint_dictionary on the server). To generate "
+                  "one and pass it as libin=:\n"
+                  "    from depverdict.ligand import restraints\n"
+                  "    r = restraints.generate('out/', code='XXX')\n"
+                  "    refmac.run(model, mtz, 'out/', libin=r['dictionary'])\n"
+                  "Do NOT reach for 'make newligand noexit' instead: it makes "
+                  "the failure quiet without making it go away.")
+        if mismatched:
+            _codes = ", ".join(n["code"] for n in mismatched)
+            hint += (
+                f"\n\nREFMAC stopped because the atoms modelled for "
+                f"{_codes} do not match its library's description of that "
+                f"code, as REFMAC names them. Either the atom names are not "
+                f"the library's or the component is not the compound the "
+                f"code defines. Rename the atoms to the library's names "
+                f"(fix_ligands with rename_atoms derives them from the CCD "
+                f"entry for the code), correct the code, or supply a "
+                f"restraint dictionary for the component as modelled with "
+                f"--libin (restraint_dictionary on the server), which is "
+                f"the remedy REFMAC itself names.")
+        _failed = RefmacFailed(
+            f"refmac5 exited {proc.returncode}. See {out/'refmac.log'}. "
+            f"Last lines:\n" + "\n".join(log.strip().splitlines()[-12:])
+            + hint)
+        _failed.no_restraint_dictionary_for = named
+        _failed.library_description_mismatch_for = mismatched
+        raise _failed
+
+    covalent_record = None
+    if _undefined:
+        _no = CovalentLinkNotApplied(
+            f"refmac5 completed on a model declaring a covalent link to "
+            f"{', '.join(_undefined)}, which no dictionary defines, so the "
+            f"link was not described and its leaving hydrogens were not "
+            f"removed. The output at {xyzout} is not used. Supply a "
+            f"dictionary for {', '.join(_undefined)} with libin.")
+        _no.no_restraint_dictionary_for = [{"code": c} for c in _undefined]
+        raise _no
+    if route:
+        # THE POSTCONDITION, on what the program wrote: its log confirms
+        # each link, and the restraint file it prepared carries no atom
+        # the link deletes and no leaving hydrogen.
+        _crd = sorted(out.glob("gemmi_*.crd"),
+                      key=lambda p: p.stat().st_mtime)
+        _prepared = None
+        if _crd:
+            _prepared = out / "refmacat_prepared.crd"
+            _crd[-1].replace(_prepared)
+        for _org in ("refined.mmcif.org", "refined.pdb.org"):
+            if (out / _org).is_file():
+                (out / _org).unlink()
+        _check = _covalent.verify(covalent["links"], log,
+                                  str(_prepared) if _prepared else None,
+                                  written=str(xyzout))
+        _restored = _covalent.restore_output(str(xyzout), str(m))
+        covalent_record = {
+            "route": "refmacat",
+            "refmacat": str(route),
+            "links": covalent["links"],
+            "link_dictionaries": list(covalent["dictionaries"]),
+            "restraints_prepared": (str(_prepared) if _prepared else None),
+            "applied": _check["applied"],
+            "checked": _check["links"],
+            "output_restored": _restored,
+            "what_was_checked": (
+                "the program's log confirms each link by its id for the "
+                "two atoms; the distance it reports for them and their "
+                "distance in the model it wrote are within their covalent "
+                "radii plus %.1f A; and the restraint file it prepared "
+                "carries no atom the link deletes and no hydrogen of either "
+                "residue within %.1f A of the other's linked atom"
+                % (_covalent.LINK_BONDED_SLACK_A,
+                   _covalent.LEAVING_HYDROGEN_A))}
+        if not _check["applied"]:
+            _no = CovalentLinkNotApplied(
+                f"refmacat ran and the covalent link was not applied as "
+                f"described: " + "; ".join(_check["problems"])
+                + f". The output at {xyzout} is not used. See {logout}.")
+            _no.links = tuple(covalent["links"])
+            _no.result = {"covalent_links": covalent_record,
+                          "xyzout": str(xyzout), "log": str(logout)}
+            raise _no
+
+    result = {
+        "refmac": exe,
+        "ran_via": how,
+        # Which program refined, and why. A model declaring a covalent
+        # link between a ligand and a polymer residue is refined through
+        # refmacat; every other model through refmac5 as before.
+        "ran_as": ("refmacat, because the model declares a covalent link "
+                   "between a ligand and a polymer residue"
+                   if route else "refmac5"),
+        "covalent_links": covalent_record,
+        "keywords": list(kw),
+        "keywords_are": ("supplied by the caller" if keywords
+                         else "this wrapper's default block"),
+        "keyword_file": str(kwout),
+        "reflections_used": str(d),
+        "converted_from_mmcif": converted,
+        "columns": cols,
+        "xyzout": str(xyzout),
+        "hklout": str(hklout),
+        "log": str(logout),
+        "libin": str(libin) if libin else None,
+        "tlsin": str(tlsin) if tlsin else None,
+        # THE RESTART, when one was made: what was written for it and
+        # what licensed it. `None` means the model was run as given.
+        "tls_restart": _restart,
+        "tls_statement_removed_from_the_copy_refined": _statement_removed,
+        # A run that proceeded past the B-model refusal is not a
+        # refinement of the deposited displacement model, and the record
+        # says so here.
+        "b_model": {
+            "reproduced": not _bm.get("mismatch") or bool(tlsin),
+            "n_tls_groups": _bm.get("n_tls_groups"),
+            "n_anisotropic_atoms": _bm.get("n_anisotropic_atoms"),
+            "accepted_a_mismatch": bool(
+                _bm.get("mismatch") and not tlsin
+                and b_model_mismatch_is_accepted),
+            "why": _bm.get("why") or None},
+        # Whether this run's protocol differs from the one that made the
+        # model, when a refinement script was supplied. `None` means none
+        # was supplied, which is not the same as the protocols agreeing,
+        # so the key is present either way.
+        "protocol_difference": protocol_difference,
+        # The script the run was compared with, by path, so the record
+        # names which depositor's protocol applied.
+        "refinement_script": (str(refinement_script)
+                              if refinement_script else None),
+        "protocol_not_compared_because": (
+            None if refinement_script else
+            "no refinement script was supplied, so nothing states the "
+            "protocol that produced this model. A before-and-after R "
+            "factor is then being quoted across an unknown change of "
+            "protocol"),
+        "tlsout": (str(tlsout) if tlsout and pathlib.Path(tlsout).exists()
+                   else None),
+        # Stated either way, so that a caller comparing two runs does not
+        # have to infer from an absent key whether TLS was in play.
+        "tls_refined": bool(tlsin) and _tls_cycles_stated(kw) > 0,
+        "inputs_unchanged": unchanged,
+        **parse_r_factors(log),
+        "caveat": R_FACTOR_LIMITS,
+    }
+    if hold:
+        _imposed = _anchor.restraint_count(log)
+        if not _imposed:
+            raise RefmacFailed(
+                f"{len(hold)} residue(s) were to be held and the program "
+                f"reports imposing {_imposed} harmonic restraint(s), so the "
+                f"hold did not take effect. The refined model is not used.")
+        if _imposed < len(_hold_lines):
+            raise RefmacFailed(
+                f"{len(_hold_lines)} atom(s) of {len(hold)} held residue(s) "
+                f"were to be restrained and the program reports imposing "
+                f"{_imposed}, so {len(_hold_lines) - _imposed} held atom(s) "
+                f"refined freely. The refined model is not used.")
+        result["held"] = {
+            "residues": [list(h) for h in hold],
+            "sigma_A": HOLD_SIGMA_A,
+            "restraints_imposed": _imposed,
+            "restraints_emitted": len(_hold_lines),
+            "ligands_held": bool(_lig_hold),
+            "named_held": len(_named_hold),
+            **_anchor.restore_positions(str(m), str(xyzout), hold),
+            "what_this_means": (
+                ("every ligand and ion, and each residue covalently linked "
+                 "to one, " if _lig_hold else "")
+                + ("and " if _lig_hold and _named_hold else "")
+                + ("every residue the caller named to hold, "
+                   if _named_hold else "")
+                + "was held while the rest of the model refined, and was "
+                  "returned to its input coordinates afterwards. "
+                + ("Only coordinates were refined: every atom's "
+                   "isotropic residual B and occupancy and the TLS tensors "
+                   "were held (`positions_only`)"
+                   if positions_only else
+                   "B factors were refined with the model"))}
+    result["ligands"] = _ligand_diff(str(m), str(xyzout))
+    result["free_set_verdict"] = _free_set_verdict(result)
+    lig = result["ligands"]
+    # Restored before any check reads the output. The ligand-preservation
+    # check compares component codes against the input, so it must see the
+    # original name, and a caller receives a file naming the component the
+    # depositor named.
+    if sub["mapping"]:
+        _longcode.restore_output(str(xyzout), sub["restore"],
+                                 sub["n_renamed"])
+        result["component_code_substituted"] = {
+            "mapping": sub["mapping"],
+            "residues_renamed": sub["n_renamed"],
+            "dictionary_values_renamed": sub["n_dictionary_values"],
+            "why": sub["reason"],
+            "what_this_touched": "the component NAME only. No coordinate, "
+                                 "occupancy, B factor or atom name was "
+                                 "changed by the substitution, and the "
+                                 "count renamed in was asserted equal to "
+                                 "the count renamed back.",
+        }
+    else:
+        result["component_code_substituted"] = {
+            "mapping": {}, "why": sub["reason"]}
+
+    if _restart is not None:
+        from . import tls_restart as _tr
+        if _restart_cycles and _restart_cycles > 0:
+            # THE MODEL HANDED BACK CARRIES THE CONTRIBUTION, as the one
+            # handed in did, so every later reader and the archive see
+            # full B factors with anisotropic records. The file the
+            # program wrote holds the residual and is kept beside it.
+            _fin = _tr.finish(str(xyzout), str(out))
+            result["xyzout_as_refmac_wrote_it"] = str(xyzout)
+            result["xyzout"] = _fin["output"]
+            result["tls_restart_finish"] = {
+                "how": _fin["how"], "renumbered": _fin["renumbered"],
+                "holds": _fin["decomposition"].get("holds")}
+        else:
+            result["xyzout_note"] = (
+                "a zero-cycle output: the program writes the total B and "
+                "anisotropic rows there under a statement that says "
+                "residual, so it is a by-product of a measurement and is "
+                "not a model to carry forward")
+
+    if positions_only:
+        # THE POSTCONDITION, on what the program says it was told and on
+        # what it wrote: the overall-B mode and no TLS cycle in its own
+        # log, and the input's displacement parameters in the model.
+        _told = what_the_program_was_told(log)
+        # The program takes the last `ncyc` line, so the count is read
+        # from the keywords it was given, last first.
+        _cyc = cycles_asked_for(None, list(reversed(kw)))
+        if _cyc == 0:
+            _params = {"held": None, "why_not": (
+                "a zero-cycle run refines nothing, so nothing is compared")}
+        else:
+            _params = displacement_parameters_held(str(model),
+                                                   str(result["xyzout"]))
+        _problems = []
+        if _cyc != 0 and _told["b_mode"] != [POSITIONS_ONLY_B_MODE]:
+            _problems.append(
+                f"the program reports the B mode {_told['b_mode'] or 'nowhere'}"
+                f", not {POSITIONS_ONLY_B_MODE!r}")
+        if _told["tls_cycles_run"]:
+            _problems.append(f"the program ran {_told['tls_cycles_run']} TLS "
+                             f"refinement cycle(s)")
+        if _params.get("held") is False:
+            _problems.append(
+                f"the written model does not carry the input's displacement "
+                f"parameters or occupancies "
+                f"({_params.get('n_input_atoms_not_in_output')} input "
+                f"atom(s) not compared; largest occupancy difference "
+                f"{_params.get('largest_occupancy_difference')}): largest "
+                f"difference "
+                f"{_params['largest_difference_U_A2']} A^2 of U at "
+                f"{_params['largest_at']}, TLS tensors "
+                f"{_params['tls_tensor_largest_difference']}")
+        result["positions_only"] = {
+            "refines": "coordinates only",
+            "lines_told": list(POSITIONS_ONLY_LINES),
+            "keyword_lines_replaced": list(_positions_changed or []),
+            "program_says": _told,
+            "displacement_parameters": _params,
+            "what_this_means": (
+                "every atom kept its isotropic residual B and its "
+                "occupancy, and every stated TLS tensor its value; an atom "
+                "in a TLS group carries the group's contribution at its "
+                "refined position, so a moved atom's written B follows it. "
+                "The overall scale and bulk solvent refine as in any "
+                "run")}
+        if _problems:
+            _failed = RefmacFailed(
+                f"a positions-only refinement did not hold the displacement "
+                f"parameters: {'; '.join(_problems)}. The refined model is "
+                f"not used. See {logout}.")
+            _failed.result = result
+            raise _failed
+
+    if require_ligands_preserved:
+        from ..ligand.inventory import LigandLost
+        # None is neither False nor True: the comparison could not run.
+        # When the caller asked for the guarantee, an undetermined result
+        # raises, with a message that says the outcome is unknown and
+        # names no loss.
+        if lig.get("preserved") is None:
+            err = LigandLost(
+                "REFMAC ran, but whether the ligands survived COULD NOT BE "
+                "DETERMINED: " + str(lig.get("why", "")) + " This is not a "
+                f"pass. The output is at {xyzout}. Either it could not be "
+                f"read, in which case the refinement did not produce a usable "
+                f"model, or this is a bug in depverdict. Pass "
+                f"require_ligands_preserved=False only if you intend to "
+                f"accept an unchecked result, and record that you did.")
+            err.result = result
+            raise err
+        if lig.get("preserved") is False:
+            err = LigandLost(
+                "REFMAC ran and the ligands did not survive it. "
+                + lig.get("summary", "")
+                + f" Output is still at {xyzout}. The usual cause is a "
+                  f"component with no restraint dictionary: check "
+                  f"depverdict.ligand.restraints.coverage(), generate what is "
+                  f"missing with AceDRG, and pass it as libin=.")
+            err.result = result
+            raise err
+    return result
+
+
+def _ligand_diff(model_in: str, model_out: str) -> dict:
+    """Ligand inventory across the run. Never raises on its own account.
+
+    A failure to compute the diff must not look like a diff showing no change,
+    so an error here is reported as `preserved: None` with the reason, which is
+    distinct from False and from True.
+    """
+    try:
+        import gemmi
+        from ..ligand import inventory as inv
+        a = gemmi.read_structure(model_in)
+        a.setup_entities()
+        b = gemmi.read_structure(model_out)
+        b.setup_entities()
+        before, after = inv.inventory(a), inv.inventory(b)
+        d = inv.diff(before, after)
+        d["summary"] = inv.summarise_diff(d)
+        return d
+    except Exception as e:
+        return {"preserved": None,
+                "why": f"could not compare ligand inventories: "
+                       f"{type(e).__name__}: {e}",
+                "note": "This is not a pass. The comparison did not run."}

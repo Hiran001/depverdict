@@ -1,0 +1,8 @@
+# Findings authorised to stand in this repository, each with its reason.
+# The credential scanner prints them with their count, and they do not
+# change its exit status. A line with no reason is refused.
+personal email @ LICENSE: the copyright holder's own address in the licence's Required Notice lines, named there as the contact for the copyright and for commercial licensing.
+personal email @ NOTICE: the copyright holder's own address as the contact for commercial licensing.
+personal email @ README.md: the copyright holder's own address in the README's licence section, the contact for commercial licensing.
+personal email @ COMMERCIAL.md: the copyright holder's own address as the contact for a commercial licence.
+REQUIRE personal email: ^hiranmalinda001@gmail\.com$

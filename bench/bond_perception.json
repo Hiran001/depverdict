@@ -1,0 +1,451 @@
+{
+  "seed": 20261007,
+  "ccd_path": "/opt/xtal/ccp4-9/share/libcifpp/components.cif",
+  "ccd_components_total": 49897,
+  "ideal_arm": {
+    "components_sampled": 2500,
+    "components_available": 49897,
+    "sampled_fraction": 0.0501,
+    "seconds": 4.8,
+    "declared_bonds_excluded_as_metal": 330,
+    "settings": {
+      "tol0.3_maxcoordno": {
+        "n": 2475,
+        "exact": 2474,
+        "spurious": 0,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.96
+      },
+      "tol0.3_maxcoordyes": {
+        "n": 2475,
+        "exact": 2474,
+        "spurious": 0,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.96
+      },
+      "tol0.35_maxcoordno": {
+        "n": 2475,
+        "exact": 2474,
+        "spurious": 0,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.96
+      },
+      "tol0.35_maxcoordyes": {
+        "n": 2475,
+        "exact": 2474,
+        "spurious": 0,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.96
+      },
+      "tol0.4_maxcoordno": {
+        "n": 2475,
+        "exact": 2472,
+        "spurious": 3,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "2OZ",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.88
+      },
+      "tol0.4_maxcoordyes": {
+        "n": 2475,
+        "exact": 2472,
+        "spurious": 3,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "2OZ",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.88
+      },
+      "tol0.45_maxcoordno": {
+        "n": 2475,
+        "exact": 2458,
+        "spurious": 25,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "5FA",
+            "spurious": 4,
+            "missed": 0
+          },
+          {
+            "code": "AP5",
+            "spurious": 4,
+            "missed": 0
+          },
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NJH",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NAQ",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NAE",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "SLN",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "GP3",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "A1BIW",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "3HC",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "3PO",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "GKD",
+            "spurious": 1,
+            "missed": 0
+          }
+        ],
+        "pct_exact": 99.31
+      },
+      "tol0.45_maxcoordyes": {
+        "n": 2475,
+        "exact": 2470,
+        "spurious": 5,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NJH",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "A1BIW",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "2OZ",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.8
+      },
+      "tol0.5_maxcoordno": {
+        "n": 2475,
+        "exact": 2456,
+        "spurious": 27,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "5FA",
+            "spurious": 4,
+            "missed": 0
+          },
+          {
+            "code": "AP5",
+            "spurious": 4,
+            "missed": 0
+          },
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NJH",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NAQ",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NAE",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "SLN",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "GP3",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "8T5",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "A1BIW",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "D6Y",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "3HC",
+            "spurious": 1,
+            "missed": 0
+          }
+        ],
+        "pct_exact": 99.23
+      },
+      "tol0.5_maxcoordyes": {
+        "n": 2475,
+        "exact": 2468,
+        "spurious": 7,
+        "missed": 1,
+        "worst": [
+          {
+            "code": "RUD",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "NJH",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "8T5",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "A1BIW",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "D6Y",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "code": "2OZ",
+            "spurious": 2,
+            "missed": 0
+          },
+          {
+            "code": "3JI",
+            "spurious": 0,
+            "missed": 1
+          }
+        ],
+        "pct_exact": 99.72
+      }
+    }
+  },
+  "real_arm": {
+    "entries_read": 100,
+    "entries_requested": 100,
+    "entries_available": 220,
+    "seconds": 2.1,
+    "declared_bonds_excluded_as_metal": 104,
+    "settings": {
+      "tol0.3_maxcoordno": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.3_maxcoordyes": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.35_maxcoordno": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.35_maxcoordyes": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.4_maxcoordno": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.4_maxcoordyes": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.45_maxcoordno": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.45_maxcoordyes": {
+        "n": 600,
+        "exact": 600,
+        "spurious": 0,
+        "missed": 0,
+        "worst": [],
+        "pct_exact": 100.0
+      },
+      "tol0.5_maxcoordno": {
+        "n": 600,
+        "exact": 598,
+        "spurious": 2,
+        "missed": 0,
+        "worst": [
+          {
+            "entry": "1BHN",
+            "ligand": "F/35G160",
+            "spurious": 1,
+            "missed": 0
+          },
+          {
+            "entry": "1BVR",
+            "ligand": "E/NAD1308",
+            "spurious": 1,
+            "missed": 0
+          }
+        ],
+        "pct_exact": 99.67
+      },
+      "tol0.5_maxcoordyes": {
+        "n": 600,
+        "exact": 599,
+        "spurious": 1,
+        "missed": 0,
+        "worst": [
+          {
+            "entry": "1BVR",
+            "ligand": "E/NAD1308",
+            "spurious": 1,
+            "missed": 0
+          }
+        ],
+        "pct_exact": 99.83
+      }
+    }
+  },
+  "current_setting_in_code": {
+    "BOND_TOLERANCE": 0.35,
+    "COVALENT_LINK_TOLERANCE": 0.25,
+    "maxcoord_applied_by_shipped_code": false,
+    "maxcoord_note": "The shipped perception applies no coordination cap: the sweep below measures one as an OPTION and it was not needed at the chosen tolerance, where no spurious bond appears in either arm. The cap only helps at 0.45 and above.",
+    "settings_swept": 10,
+    "settings_shown_in_LIVE_and_README": "the five maxcoord=no rows; the other five are in this file"
+  }
+}

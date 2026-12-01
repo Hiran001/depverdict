@@ -1,0 +1,19 @@
+# LINE ENDINGS ARE DECIDED HERE, NOT BY THE CHECKOUT.
+#
+# Git on Windows converts text files to CRLF on checkout by default. The
+# mutation-coverage record carries a content hash per control file, and a
+# checkout that changes the bytes makes every one of those hashes differ
+# from the recorded value, so the control that reads them reports every
+# suite as changed on Windows and nowhere else. The hash itself is now
+# computed independently of line endings, and this keeps the working tree
+# consistent as well, which is the other half of the same problem.
+* text=auto eol=lf
+
+# Binary, so never converted whatever the detection says.
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.mtz   binary
+*.gz    binary
+*.zip   binary
+*.pickle binary

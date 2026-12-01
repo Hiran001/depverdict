@@ -1,0 +1,15 @@
+{
+ "copies_crossing_weak": 0,
+ "copies_crossing_weak_named": [],
+ "entry": "4ON0",
+ "max_abs_change_sigma": 0.01,
+ "median_abs_change_sigma": 0.0,
+ "model": "bench/cohort_files/4ON0.cif",
+ "model_sha256_16": "3a779c920a28c57f",
+ "p90_abs_change_sigma": 0.0,
+ "side_chains_compared": 368,
+ "structure_factors_sha256_16": "1160b550850ef1dc",
+ "weak_sigma": 0.6,
+ "what_this_establishes": "the size of the change in the quantity the decision reads, on one entry whose anisotropic loop REFMAC accepts, with the reflections and the protocol held fixed. It does not establish the effect on the entries whose loops REFMAC refuses: those have no with-anisotropic arm, which is why they were stripped.",
+ "what_was_claimed_and_is_withdrawn": "that removing the anisotropic records changes no reported quantity because the map comes from the amplitudes at zero cycles. Anisotropic displacement parameters enter the calculated structure factors and therefore the map."
+}

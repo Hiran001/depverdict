@@ -1,0 +1,375 @@
+{
+ "inputs": {
+  "cohort": "bench/cohort.json",
+  "false_positives": "bench/false_positives.json",
+  "density_vs_geometry": "bench/density_vs_geometry.json"
+ },
+ "released": {
+  "what": "the false-positive cohort: released X-ray entries, 20 in each of 10 resolution-by-era cells",
+  "denominator": 200,
+  "capped": false,
+  "notes": [],
+  "metadata_required_fields": {
+   "counts_are": "EXACT",
+   "method": "the check run over every one of the cohort entries",
+   "denominator": 200,
+   "entries_examined": 200,
+   "entries_lacking_at_least_one": 29,
+   "actionable_findings_recorded": 68,
+   "entries_lacking_each_annotation": {
+    "crystallisation conditions": 16,
+    "collection temperature": 16,
+    "expression host": 7,
+    "wavelength": 13,
+    "detector": 13,
+    "source organism": 3
+   },
+   "annotation_not_applicable": {
+    "expression host": 22,
+    "beamline": 32
+   },
+   "applicable_and_recorded": {
+    "crystallisation conditions": 184,
+    "collection temperature": 184,
+    "expression host": 193,
+    "wavelength": 187,
+    "detector": 187,
+    "source organism": 197
+   },
+   "entries_with_every_applicable_annotation": 171,
+   "actionable_findings_attributed_to_an_annotation": 29,
+   "actionable_findings_not_attributed": 39,
+   "why_lower_bound": "per_file records one finding per check per entry, so an entry lacking several annotations is attributed to the first of them only. The attributed and unattributed totals are both above.",
+   "lower_bounds_from_the_artefact": {
+    "crystallisation conditions": 9,
+    "expression host": 7,
+    "source organism": 3,
+    "detector": 4,
+    "collection temperature": 3,
+    "wavelength": 3
+   }
+  },
+  "per_check": {
+   "consistency.numbers_across_files": {
+    "could_run": 0,
+    "not_run": 200,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": null,
+    "severities": {}
+   },
+   "consistency.ligand_provenance": {
+    "could_run": 0,
+    "not_run": 200,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": null,
+    "severities": {}
+   },
+   "data.structure_factors_supplied": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 26,
+    "entries_with_an_actionable_finding": 26,
+    "actionable_rate": 0.13,
+    "severities": {
+     "BLOCKER": 26
+    }
+   },
+   "data.cell_and_symmetry": {
+    "could_run": 174,
+    "not_run": 26,
+    "entries_with_any_finding": 174,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 174
+    }
+   },
+   "data.free_set": {
+    "could_run": 174,
+    "not_run": 26,
+    "entries_with_any_finding": 174,
+    "entries_with_an_actionable_finding": 68,
+    "actionable_rate": 0.39080459770114945,
+    "severities": {
+     "INFO": 158,
+     "BLOCKER": 16,
+     "WARNING": 52
+    }
+   },
+   "data.resolution_supported": {
+    "could_run": 174,
+    "not_run": 26,
+    "entries_with_any_finding": 174,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 166,
+     "UPSTREAM": 8
+    }
+   },
+   "data.resolution": {
+    "could_run": 174,
+    "not_run": 26,
+    "entries_with_any_finding": 174,
+    "entries_with_an_actionable_finding": 18,
+    "actionable_rate": 0.10344827586206896,
+    "severities": {
+     "INFO": 156,
+     "WARNING": 18
+    }
+   },
+   "data.completeness": {
+    "could_run": 174,
+    "not_run": 26,
+    "entries_with_any_finding": 173,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "UPSTREAM": 103,
+     "INFO": 70,
+     "CRASH": 1
+    }
+   },
+   "entity.chains_grouped": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 86,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 86
+    }
+   },
+   "entity.seqres_present": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {}
+   },
+   "entity.seqres_vs_modelled": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 200,
+    "entries_with_an_actionable_finding": 3,
+    "actionable_rate": 0.015,
+    "severities": {
+     "INFO": 293,
+     "WARNING": 3
+    }
+   },
+   "entity.tag_declared": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 38,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 38
+    }
+   },
+   "entity.reference_sequence": {
+    "could_run": 0,
+    "not_run": 200,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": null,
+    "severities": {}
+   },
+   "entity.atom_connectivity": {
+    "could_run": 0,
+    "not_run": 200,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": null,
+    "severities": {}
+   },
+   "entity.chain_connectivity": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 13,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "UNCHECKED": 13
+    }
+   },
+   "format.duplicate_category": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {}
+   },
+   "format.entry_id": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {}
+   },
+   "format.parses": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 200,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 200
+    }
+   },
+   "format.archival_entry": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 200,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {
+     "INFO": 200
+    }
+   },
+   "format.tls_needs_anisou": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 5,
+    "entries_with_an_actionable_finding": 5,
+    "actionable_rate": 0.025,
+    "severities": {
+     "BLOCKER": 5
+    }
+   },
+   "metadata.method_scope": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {}
+   },
+   "metadata.required_fields": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 200,
+    "entries_with_an_actionable_finding": 29,
+    "actionable_rate": 0.145,
+    "severities": {
+     "INFO": 200,
+     "WARNING": 65,
+     "REQUIRED": 3
+    }
+   },
+   "metadata.ion_provenance": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 176,
+    "entries_with_an_actionable_finding": 69,
+    "actionable_rate": 0.345,
+    "severities": {
+     "INFO": 314,
+     "WARNING": 92
+    }
+   },
+   "numbers.r_factors": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 200,
+    "entries_with_an_actionable_finding": 31,
+    "actionable_rate": 0.155,
+    "severities": {
+     "INFO": 184,
+     "WARNING": 31
+    }
+   },
+   "numbers.header_freshness": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 0,
+    "entries_with_an_actionable_finding": 0,
+    "actionable_rate": 0.0,
+    "severities": {}
+   },
+   "numbers.atom_counts": {
+    "could_run": 200,
+    "not_run": 0,
+    "entries_with_any_finding": 12,
+    "entries_with_an_actionable_finding": 12,
+    "actionable_rate": 0.06,
+    "severities": {
+     "WARNING": 12
+    }
+   }
+  }
+ },
+ "deposited": {
+  "denominator": 220,
+  "flagged_residues": 48614,
+  "flagged_residues_in_poor_density": 4151,
+  "poor_fraction_of_flagged": 0.08538692557699429,
+  "by_flag": {
+   "clash": {
+    "poor": 3624,
+    "flagged": 44261,
+    "poor_fraction": 0.08187795124375861
+   },
+   "rotamer": {
+    "poor": 744,
+    "flagged": 8041,
+    "poor_fraction": 0.09252580524810347
+   },
+   "ramachandran": {
+    "poor": 536,
+    "flagged": 1607,
+    "poor_fraction": 0.33354075917859366
+   }
+  },
+  "what": "the validation-report cohort: deposited entries with a wwPDB validation report"
+ },
+ "quotable_values": {
+  "released": [
+   0,
+   3,
+   5,
+   7,
+   12,
+   13,
+   16,
+   18,
+   22,
+   26,
+   29,
+   31,
+   32,
+   38,
+   39,
+   68,
+   69,
+   86,
+   171,
+   173,
+   174,
+   176,
+   184,
+   187,
+   193,
+   197,
+   200
+  ],
+  "deposited": [
+   0,
+   220,
+   536,
+   744,
+   1607,
+   3624,
+   4151,
+   8041,
+   44261,
+   48614
+  ]
+ }
+}

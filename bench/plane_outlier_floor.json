@@ -1,0 +1,724 @@
+{
+ "generator": "bench/measure_plane_outlier_floor.py",
+ "cohort_directory_name": "valreports_cohort",
+ "reports_found": 200,
+ "reports_read": 200,
+ "reports_unreadable": {},
+ "duplicate_copies_collapsed": {},
+ "report_digests_sha256_16": {
+  "1o93_validation.xml": "00a428402223c5fd",
+  "4baj_validation.xml": "00e8265430ff67fa",
+  "4lk2_validation.xml": "024f1897681b7b20",
+  "1a0l_validation.xml": "0267080f82dafb0c",
+  "1cku_validation.xml": "04b608a58b22411e",
+  "8uf5_validation.xml": "04f4ca4101b42399",
+  "1k2e_validation.xml": "04f9c19642fa1052",
+  "5uho_validation.xml": "07094b481e0927e3",
+  "2h5x_validation.xml": "0a088a1273c16939",
+  "1xsz_validation.xml": "0a4d112d81a80f99",
+  "1bhx_validation.xml": "0a7c1d7d596ecd00",
+  "7ebx_validation.xml": "0b3357e63b0527ca",
+  "1rzd_validation.xml": "101d34a79aa1e22e",
+  "7zfv_validation.xml": "114258510472bedb",
+  "1foc_validation.xml": "118406ae760efcac",
+  "8p1f_validation.xml": "137aa531821023ae",
+  "4bf3_validation.xml": "13d9066bb915daf0",
+  "2v35_validation.xml": "15408d2b91ab8862",
+  "1zzm_validation.xml": "16292d0198555b5d",
+  "6kl5_validation.xml": "1821491407bc47f6",
+  "2iar_validation.xml": "1a0e927bb588f8ef",
+  "1l7n_validation.xml": "1c46750bdc14dc97",
+  "1ldp_validation.xml": "1cadedb5a3faea61",
+  "8pq9_validation.xml": "1d19b4bbd7527d7a",
+  "3nrk_validation.xml": "2010ebc651dd8900",
+  "8vh8_validation.xml": "21e76fa15ee82b85",
+  "1bo5_validation.xml": "251e29eb639ca50d",
+  "1afq_validation.xml": "25e8ac4d9b53f681",
+  "2v1u_validation.xml": "27f68003b41e29c5",
+  "1h61_validation.xml": "2bbb772c7e7792e6",
+  "1ecq_validation.xml": "2d15103ea3f753d7",
+  "7lxi_validation.xml": "2f3b2a0e888978e0",
+  "9ife_validation.xml": "2f9c590c50466386",
+  "4evb_validation.xml": "3011ac57698302ae",
+  "3nqo_validation.xml": "3041a57547c59c46",
+  "1nnx_validation.xml": "30751f0c6de796be",
+  "6unv_validation.xml": "30f947948704104d",
+  "4gqq_validation.xml": "32bb75d9adbbed83",
+  "1hlp_validation.xml": "34c6b8efbb21288f",
+  "8bzg_validation.xml": "357899daaa4a9649",
+  "4on0_validation.xml": "35be892be44d0afd",
+  "8q2u_validation.xml": "35bfa8c8a8528eee",
+  "3gbp_validation.xml": "363ddc4cf1e2d839",
+  "7mog_validation.xml": "37053dbda5676ec1",
+  "3bdq_validation.xml": "3751d8f48cb8ffeb",
+  "1fsl_validation.xml": "395693aef54ec4d0",
+  "1l2j_validation.xml": "39dbc6b6779ec7c9",
+  "6an0_validation.xml": "3ab09e09a02edea7",
+  "5ji3_validation.xml": "3bb5f758336d4ed1",
+  "6s3z_validation.xml": "3c86c1f5fa8987c7",
+  "3gt7_validation.xml": "3e4609a7f1e0fda0",
+  "1b16_validation.xml": "3ea1e083b127a042",
+  "5vzn_validation.xml": "3ed8092e62ea57c3",
+  "1yy9_validation.xml": "3f4f0e0cb11b5c90",
+  "5x2j_validation.xml": "3fb7f6495ca385a1",
+  "1z6i_validation.xml": "3ffb789af8a99092",
+  "2rfr_validation.xml": "405b91c8a3ef661e",
+  "5vro_validation.xml": "40738f67254c8eb1",
+  "2ce4_validation.xml": "41838437354d8489",
+  "1xim_validation.xml": "424f8664a205509a",
+  "6h0m_validation.xml": "425331df5365b70a",
+  "2a1o_validation.xml": "440d18b002c9aea5",
+  "1nr7_validation.xml": "459e95998a56ab1e",
+  "4nhk_validation.xml": "478181bae7c3439a",
+  "1dcg_validation.xml": "47876e7bad7d41cd",
+  "1fb7_validation.xml": "4caac138848a498b",
+  "2axi_validation.xml": "4cc3b0b6da8e808a",
+  "6dls_validation.xml": "4d3d62d9237bb354",
+  "1a1q_validation.xml": "4de78157ddf8e5a9",
+  "4uo8_validation.xml": "4f3a40043ba95803",
+  "2ivj_validation.xml": "50193755c3253a49",
+  "2bck_validation.xml": "5081999f0b8ec3d1",
+  "6zp8_validation.xml": "52a766dea5cbb388",
+  "1thw_validation.xml": "55819bf333c03e41",
+  "6n5o_validation.xml": "579adf939f09ed48",
+  "2j4l_validation.xml": "57e9c57d2ab49cfe",
+  "5t4a_validation.xml": "5aefe0aefde561ab",
+  "2w3m_validation.xml": "5eaa43327c1fa84f",
+  "9ljv_validation.xml": "6314c34e0bd92144",
+  "6ci5_validation.xml": "63be8cd76a2cd248",
+  "2eng_validation.xml": "63d2492bf478673d",
+  "1nkw_validation.xml": "6409212178b3683a",
+  "2hae_validation.xml": "64b0bd8ed58950e1",
+  "1yak_validation.xml": "66781aff598b5917",
+  "1duh_validation.xml": "66d7868886db9467",
+  "7vre_validation.xml": "6790ac15bf2fcc45",
+  "9d9y_validation.xml": "69ab53f2a34223ed",
+  "2i04_validation.xml": "6a0b19320d39dccb",
+  "1z3q_validation.xml": "6ed6565f8daff23e",
+  "1yul_validation.xml": "7058f91ed32e29fc",
+  "9qol_validation.xml": "710176ecb4c28af7",
+  "5fdp_validation.xml": "71f29173d1ef3df8",
+  "1pk5_validation.xml": "720a32278e1e5ee8",
+  "1efm_validation.xml": "7281232efe4205ab",
+  "4xs2_validation.xml": "73eaf7d534e6403b",
+  "2olj_validation.xml": "746e91cc52c61a7b",
+  "1e8c_validation.xml": "75995bfaf9385bbd",
+  "8kap_validation.xml": "75ed4874bdf84942",
+  "4z60_validation.xml": "7665a4877b56b184",
+  "1xqs_validation.xml": "76aacd33e12df126",
+  "1tuc_validation.xml": "78be3ba2a1e6a87a",
+  "1rue_validation.xml": "78cd253959d21081",
+  "2tdx_validation.xml": "7c127f706560947a",
+  "1zmx_validation.xml": "7da0b324eeb2b439",
+  "2p45_validation.xml": "7eda8ba00bacb8e3",
+  "1waw_validation.xml": "7f4b336dc9b0bf68",
+  "3lv9_validation.xml": "845e4c51cce5e0cc",
+  "2pbh_validation.xml": "8481dc970511f2c3",
+  "2boq_validation.xml": "85a3712ec85a4679",
+  "1ztp_validation.xml": "874908863c4864ea",
+  "6oz1_validation.xml": "899f91c977556475",
+  "2j7n_validation.xml": "8eb80efca7074b90",
+  "8ssx_validation.xml": "9095c84c0d2dcd5b",
+  "1qjf_validation.xml": "9304a70e4b27c4c2",
+  "5mbb_validation.xml": "935c7c205d4c41d4",
+  "8ank_validation.xml": "94fb9d78f8e04fa2",
+  "4v8k_validation.xml": "980d3b7a6f806751",
+  "5dkx_validation.xml": "9883505e962aa460",
+  "7kyt_validation.xml": "990f63b75ff5fe44",
+  "2pal_validation.xml": "9a7759ff49feb2d1",
+  "7jus_validation.xml": "9ab07c4dbed4e32e",
+  "2jid_validation.xml": "9c09e1aead1b8f72",
+  "8w1n_validation.xml": "9d0e1ef6d2787298",
+  "4kmo_validation.xml": "9e6d41cec0badd0c",
+  "6s7l_validation.xml": "9f47a3668e75efcb",
+  "2c1h_validation.xml": "a27ba5f5d8b07861",
+  "2znb_validation.xml": "a2a7c230aca67ee4",
+  "4fa6_validation.xml": "a36c4fd9b246e361",
+  "1agn_validation.xml": "a50ceeadb620310e",
+  "5bv3_validation.xml": "a7389f37c2257bbf",
+  "1z6n_validation.xml": "a801d61daa517820",
+  "1ayb_validation.xml": "a868c7209ed0d08c",
+  "4hqs_validation.xml": "a8b3ea7b09a61148",
+  "1q44_validation.xml": "ad0f374e75bf5c1c",
+  "1lj2_validation.xml": "ad8531012ee786a1",
+  "31lc_validation.xml": "b05ff304e4ba068b",
+  "2af3_validation.xml": "b080386d3883d0c4",
+  "2dy2_validation.xml": "b38f1708d450fab3",
+  "8ysw_validation.xml": "b42d7b81a790a5f3",
+  "3ulo_validation.xml": "b4937c1439619e66",
+  "8xar_validation.xml": "b7265241689bf96e",
+  "2ft7_validation.xml": "b78d22197cbe222b",
+  "3k13_validation.xml": "b8297eaee90b5b78",
+  "1kxm_validation.xml": "b94be7d97dc390a2",
+  "6fnm_validation.xml": "b9943333bfa4e52d",
+  "6nh7_validation.xml": "ba2dfa9916855113",
+  "3av5_validation.xml": "ba73ddf9f2b730b8",
+  "5psk_validation.xml": "bbc04ddb9eb3c7c5",
+  "7xio_validation.xml": "bdb8c84f20474817",
+  "7urz_validation.xml": "be982fe84964d6a2",
+  "7q1r_validation.xml": "bf79052be9fa6a1f",
+  "2qpa_validation.xml": "c24095925c4a30b0",
+  "5jof_validation.xml": "c4133ad40e9c529f",
+  "4ont_validation.xml": "c77598e183fce554",
+  "8vg7_validation.xml": "c8c5e9b9bab48ad0",
+  "8t0n_validation.xml": "cbe8447b550987d2",
+  "5z1t_validation.xml": "cec5fa63b927f688",
+  "2o7o_validation.xml": "cf707512f31004cd",
+  "1qua_validation.xml": "d1c06ccdd7d1fc12",
+  "6m14_validation.xml": "d226775e66e4faf9",
+  "4jmi_validation.xml": "d2a9dfdd9e95357f",
+  "6zb8_validation.xml": "d4baae09cf6815bb",
+  "7gov_validation.xml": "d57a787c7ce18b8c",
+  "9iye_validation.xml": "d6bd3066addc3927",
+  "3bhy_validation.xml": "d7c19ee4f4089c02",
+  "4i7b_validation.xml": "d96570e930752025",
+  "7qem_validation.xml": "dac0cfc50328e65a",
+  "5aoi_validation.xml": "db7f51eac2acd7ce",
+  "8ov5_validation.xml": "dc3ea1216dfe5968",
+  "5tzy_validation.xml": "dc940948b57ccf69",
+  "2oka_validation.xml": "dd6a0e6254596d85",
+  "2rta_validation.xml": "de3040ff0918024b",
+  "1zqo_validation.xml": "de7a1971076ff362",
+  "9psv_validation.xml": "e01290098a24b2df",
+  "6ied_validation.xml": "e11ba76e5310e360",
+  "1qyd_validation.xml": "e4989aef2ae4d8d6",
+  "4l7v_validation.xml": "e4e0ec7165343f4f",
+  "1rmt_validation.xml": "e50d7a86e2636515",
+  "2zcm_validation.xml": "e56c39eba770ffe7",
+  "9dk2_validation.xml": "e63363a1ea63fedb",
+  "3vub_validation.xml": "e6e1d11c59e602af",
+  "2bix_validation.xml": "e828d0a060dca2fe",
+  "1hx1_validation.xml": "e8c27c1a8613fbc4",
+  "4uv9_validation.xml": "e9a5d44e40dbff57",
+  "5mpn_validation.xml": "e9c23b912c4f46bf",
+  "4zmt_validation.xml": "edad56fa4d4f3ab7",
+  "6v8q_validation.xml": "f35cd6bbf24534ba",
+  "1ypo_validation.xml": "f3a15a81e93f6cca",
+  "2gf3_validation.xml": "f3ae67359f9de9c0",
+  "8h5l_validation.xml": "f3b49fce496300ae",
+  "6jtu_validation.xml": "f5274a671a2b493a",
+  "1w60_validation.xml": "f60f0a0675c7a59b",
+  "7luo_validation.xml": "f6b216ee8e76a91d",
+  "1jyf_validation.xml": "f9be405bac4fdf9f",
+  "1bz0_validation.xml": "f9fc0bbda7292fce",
+  "2a9f_validation.xml": "fa1c78b73a0a242c",
+  "2asn_validation.xml": "fb69d50d93a4ea34",
+  "8f5g_validation.xml": "fb836ef711a13fa8",
+  "1xdl_validation.xml": "fbe4121241455b81",
+  "2as2_validation.xml": "ff913b1950697f18"
+ },
+ "plane_outliers_by_type": {
+  "mainchain": 22,
+  "peptide": 82,
+  "sidechain": 65
+ },
+ "n_sidechain_rows": 65,
+ "lowest_plane_rmsd_A": 0.06,
+ "highest_plane_rmsd_A": 0.26,
+ "n_rows_at_the_lowest": 4,
+ "by_resname": {
+  "ARG": {
+   "n": 41,
+   "min": 0.07,
+   "max": 0.26
+  },
+  "ASP": {
+   "n": 2,
+   "min": 0.1,
+   "max": 0.1
+  },
+  "C": {
+   "n": 1,
+   "min": 0.08,
+   "max": 0.08
+  },
+  "G": {
+   "n": 1,
+   "min": 0.06,
+   "max": 0.06
+  },
+  "GLU": {
+   "n": 1,
+   "min": 0.11,
+   "max": 0.11
+  },
+  "HIS": {
+   "n": 1,
+   "min": 0.07,
+   "max": 0.07
+  },
+  "PHE": {
+   "n": 1,
+   "min": 0.1,
+   "max": 0.1
+  },
+  "TYR": {
+   "n": 14,
+   "min": 0.06,
+   "max": 0.09
+  },
+  "U": {
+   "n": 3,
+   "min": 0.07,
+   "max": 0.09
+  }
+ },
+ "rows": [
+  {
+   "report": "1bz0_validation.xml",
+   "chain": "B",
+   "resnum": "104",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.14
+  },
+  {
+   "report": "1foc_validation.xml",
+   "chain": "B",
+   "resnum": "65",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1nkw_validation.xml",
+   "chain": "0",
+   "resnum": "788",
+   "resname": "G",
+   "plane_rmsd_A": 0.06
+  },
+  {
+   "report": "1nkw_validation.xml",
+   "chain": "0",
+   "resnum": "1264",
+   "resname": "C",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "1nkw_validation.xml",
+   "chain": "0",
+   "resnum": "1342",
+   "resname": "U",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "1nkw_validation.xml",
+   "chain": "0",
+   "resnum": "2251",
+   "resname": "U",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1nkw_validation.xml",
+   "chain": "0",
+   "resnum": "2668",
+   "resname": "U",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1qyd_validation.xml",
+   "chain": "A",
+   "resnum": "51",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1qyd_validation.xml",
+   "chain": "C",
+   "resnum": "248",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1qyd_validation.xml",
+   "chain": "D",
+   "resnum": "185",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1qyd_validation.xml",
+   "chain": "D",
+   "resnum": "297",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1rue_validation.xml",
+   "chain": "1",
+   "resnum": "259",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.12
+  },
+  {
+   "report": "1rue_validation.xml",
+   "chain": "1",
+   "resnum": "268",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.12
+  },
+  {
+   "report": "1rue_validation.xml",
+   "chain": "2",
+   "resnum": "12",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "1rue_validation.xml",
+   "chain": "2",
+   "resnum": "255",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "1xdl_validation.xml",
+   "chain": "B",
+   "resnum": "213",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1xdl_validation.xml",
+   "chain": "C",
+   "resnum": "84",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.06
+  },
+  {
+   "report": "1xdl_validation.xml",
+   "chain": "C",
+   "resnum": "213",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.06
+  },
+  {
+   "report": "1xdl_validation.xml",
+   "chain": "W",
+   "resnum": "213",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.06
+  },
+  {
+   "report": "1xdl_validation.xml",
+   "chain": "Y",
+   "resnum": "213",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "A",
+   "resnum": "23",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.19
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "A",
+   "resnum": "172",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.12
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "B",
+   "resnum": "172",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.23
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "B",
+   "resnum": "177",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.17
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "C",
+   "resnum": "172",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.2
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "C",
+   "resnum": "177",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.17
+  },
+  {
+   "report": "1xim_validation.xml",
+   "chain": "D",
+   "resnum": "208",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.19
+  },
+  {
+   "report": "2eng_validation.xml",
+   "chain": "A",
+   "resnum": "121",
+   "resname": "ASP",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "2eng_validation.xml",
+   "chain": "A",
+   "resnum": "121",
+   "resname": "ASP",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "2rta_validation.xml",
+   "chain": "A",
+   "resnum": "84",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.24
+  },
+  {
+   "report": "2znb_validation.xml",
+   "chain": "A",
+   "resnum": "156",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "3gbp_validation.xml",
+   "chain": "A",
+   "resnum": "161",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "4gqq_validation.xml",
+   "chain": "A",
+   "resnum": "55",
+   "resname": "PHE",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "4gqq_validation.xml",
+   "chain": "A",
+   "resnum": "62",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "4gqq_validation.xml",
+   "chain": "A",
+   "resnum": "468",
+   "resname": "TYR",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "7qem_validation.xml",
+   "chain": "A",
+   "resnum": "419",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "7qem_validation.xml",
+   "chain": "C",
+   "resnum": "3",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.17
+  },
+  {
+   "report": "7xio_validation.xml",
+   "chain": "C",
+   "resnum": "328",
+   "resname": "HIS",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "A",
+   "resnum": "59",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.11
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "A",
+   "resnum": "90",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "A",
+   "resnum": "123",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "B",
+   "resnum": "59",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "B",
+   "resnum": "123",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.11
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "B",
+   "resnum": "285",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.07
+  },
+  {
+   "report": "8h5l_validation.xml",
+   "chain": "E",
+   "resnum": "123",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "8vg7_validation.xml",
+   "chain": "A",
+   "resnum": "4",
+   "resname": "GLU",
+   "plane_rmsd_A": 0.11
+  },
+  {
+   "report": "8xar_validation.xml",
+   "chain": "A",
+   "resnum": "264",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "32",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "49",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.17
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "211",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.16
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "223",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "229",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.15
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "297",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "A",
+   "resnum": "308",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.2
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "B",
+   "resnum": "47",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.17
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "B",
+   "resnum": "162",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "9dk2_validation.xml",
+   "chain": "B",
+   "resnum": "355",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "A",
+   "resnum": "79",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.12
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "A",
+   "resnum": "88",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.26
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "C",
+   "resnum": "88",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "E",
+   "resnum": "79",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.09
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "E",
+   "resnum": "88",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.25
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "E",
+   "resnum": "91",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.13
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "E",
+   "resnum": "107",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.1
+  },
+  {
+   "report": "9iye_validation.xml",
+   "chain": "F",
+   "resnum": "91",
+   "resname": "ARG",
+   "plane_rmsd_A": 0.08
+  }
+ ],
+ "what_this_is": "the planeRMSD of every side-chain plane-outlier in the reports read, and the lowest of them, which is where the archive's side-chain planarity flags begin on this set. It is not the archive's rule, which is per atom against expected distances the schema does not publish, and the reports list only groups that were flagged, so how many groups above this figure the archive did NOT flag is not measured here"
+}

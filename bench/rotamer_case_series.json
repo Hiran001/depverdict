@@ -1,0 +1,1284 @@
+{
+ "candidates": 33,
+ "capped": false,
+ "complete": true,
+ "decision_cases": {
+  "flagged_copy_at_least_as_well_supported": 22,
+  "flagged_copy_is_supported": 54,
+  "no_accepted_majority": 1974,
+  "no_modelled_residue": 4,
+  "proposed": 81
+ },
+ "entries_carried_from_a_previous_run": 0,
+ "entries_not_reached": [],
+ "entries_processed": 33,
+ "entries_recomputed_because_the_code_changed": 33,
+ "entries_skipped_for_size": [],
+ "every_row_from_this_code": true,
+ "limit": null,
+ "max_residues": null,
+ "order": "ascending by residues scored",
+ "process_digest": "4104664f86e36f11",
+ "rows": [
+  {
+   "accounting_complete": true,
+   "accounting_entries": 26,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "flagged_copy_is_supported": 1,
+    "no_accepted_majority": 24
+   },
+   "entry": "2OKA",
+   "flags_considered": 26,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 26,
+   "residues_scored": 276,
+   "resolution": 2.5,
+   "seconds": 13,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 12,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "no_accepted_majority": 12
+   },
+   "entry": "4ON0",
+   "flags_considered": 12,
+   "n_proposed": 0,
+   "polymer_chains": 8,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 12,
+   "residues_scored": 320,
+   "resolution": 3.0,
+   "seconds": 15,
+   "state": "nothing_proposed"
+  },
+  {
+   "entry": "8F5G",
+   "error": "RefmacFailed: /tmp/rcs_8F5G_ia_wr_fm/maps/reflections_from_mmcif.mtz: could not identify FP.  Columns present: H (type H, dataset 0), K (type H, dataset 0), L (type H, dataset 0), FreeR_flag (type I, ",
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 8,
+   "residues_scored": 353,
+   "resolution": 2.7,
+   "stage": "refmac",
+   "state": "map_failed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 9,
+   "cases": {
+    "no_accepted_majority": 8,
+    "proposed": 1
+   },
+   "declines": [
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 647,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.30 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    }
+   ],
+   "entry": "7URZ",
+   "flags_considered": 9,
+   "n_applied": 0,
+   "n_declined": 1,
+   "n_proposed": 1,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 9,
+   "residues_scored": 387,
+   "resolution": 3.45,
+   "seconds": 14,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 36,
+   "cases": {
+    "no_accepted_majority": 36
+   },
+   "entry": "1BZ0",
+   "flags_considered": 36,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 36,
+   "residues_scored": 462,
+   "resolution": 1.5,
+   "seconds": 17,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 54,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 2,
+    "flagged_copy_is_supported": 3,
+    "no_accepted_majority": 49
+   },
+   "entry": "2H5X",
+   "flags_considered": 54,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 54,
+   "residues_scored": 529,
+   "resolution": 2.7,
+   "seconds": 18,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 18,
+   "cases": {
+    "no_accepted_majority": 18
+   },
+   "entry": "2BCK",
+   "flags_considered": 18,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 18,
+   "residues_scored": 680,
+   "resolution": 2.8,
+   "seconds": 19,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 11,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "no_accepted_majority": 11
+   },
+   "entry": "1RMT",
+   "flags_considered": 11,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 11,
+   "residues_scored": 710,
+   "resolution": 1.4,
+   "seconds": 26,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 47,
+   "cases": {
+    "flagged_copy_is_supported": 4,
+    "no_accepted_majority": 37,
+    "proposed": 6
+   },
+   "declines": [
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 1125,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.53 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 1174,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.04 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 1199,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.79 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 1216,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.01 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 38,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.44 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 178,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.14 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "4ONT",
+   "flags_considered": 47,
+   "n_applied": 0,
+   "n_declined": 6,
+   "n_proposed": 6,
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 28,
+   "residues_scored": 721,
+   "resolution": 2.15,
+   "seconds": 28,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 63,
+   "cases": {
+    "no_accepted_majority": 63
+   },
+   "entry": "1XQS",
+   "flags_considered": 63,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 63,
+   "residues_scored": 721,
+   "resolution": 2.9,
+   "seconds": 18,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 23,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "no_accepted_majority": 21,
+    "proposed": 1
+   },
+   "declines": [
+    {
+     "chain": "D",
+     "op": "rotamer",
+     "seqid": 104,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.37 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "1YAK",
+   "flags_considered": 23,
+   "n_applied": 0,
+   "n_declined": 1,
+   "n_proposed": 1,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 23,
+   "residues_scored": 730,
+   "resolution": 2.5,
+   "seconds": 21,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 76,
+   "cases": {
+    "no_accepted_majority": 76
+   },
+   "entry": "5UHO",
+   "flags_considered": 76,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 76,
+   "residues_scored": 744,
+   "resolution": 3.21,
+   "seconds": 19,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 3,
+   "cases": {
+    "no_modelled_residue": 3
+   },
+   "entry": "9IYE",
+   "flags_considered": 3,
+   "n_proposed": 0,
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 3,
+   "residues_scored": 831,
+   "resolution": 2.39,
+   "seconds": 23,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 19,
+   "cases": {
+    "flagged_copy_is_supported": 1,
+    "no_accepted_majority": 15,
+    "proposed": 3
+   },
+   "declines": [
+    {
+     "chain": "D",
+     "op": "rotamer",
+     "seqid": 185,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.51 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "G",
+     "op": "rotamer",
+     "seqid": 203,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.01 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 246,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.96 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "1YPO",
+   "flags_considered": 19,
+   "n_applied": 0,
+   "n_declined": 3,
+   "n_proposed": 3,
+   "polymer_chains": 8,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 19,
+   "residues_scored": 896,
+   "resolution": 3.0,
+   "seconds": 21,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 32,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "flagged_copy_is_supported": 1,
+    "no_accepted_majority": 27,
+    "proposed": 3
+   },
+   "declines": [
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 201,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.74 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 230,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.85 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 258,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.45 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "4XS2",
+   "flags_considered": 32,
+   "n_applied": 0,
+   "n_declined": 3,
+   "n_proposed": 3,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 32,
+   "residues_scored": 970,
+   "resolution": 2.73,
+   "seconds": 25,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 44,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "flagged_copy_is_supported": 2,
+    "no_accepted_majority": 40,
+    "proposed": 2
+   },
+   "declines": [
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.43 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 189,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.04 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    }
+   ],
+   "entry": "4ZMT",
+   "flags_considered": 44,
+   "n_applied": 0,
+   "n_declined": 2,
+   "n_proposed": 2,
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 44,
+   "residues_scored": 1079,
+   "resolution": 2.7,
+   "seconds": 25,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 5,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "no_accepted_majority": 5
+   },
+   "entry": "5BV3",
+   "flags_considered": 5,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 5,
+   "residues_scored": 1106,
+   "resolution": 2.25,
+   "seconds": 28,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 2,
+   "cases": {
+    "no_accepted_majority": 2
+   },
+   "entry": "5JI3",
+   "flags_considered": 2,
+   "n_proposed": 0,
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 2,
+   "residues_scored": 1154,
+   "resolution": 3.0,
+   "seconds": 32,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 29,
+   "cases": {
+    "flagged_copy_is_supported": 5,
+    "no_accepted_majority": 23,
+    "proposed": 1
+   },
+   "declines": [
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 379,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.20 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "8KAP",
+   "flags_considered": 29,
+   "n_applied": 0,
+   "n_declined": 1,
+   "n_proposed": 1,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 29,
+   "residues_scored": 1222,
+   "resolution": 2.2,
+   "seconds": 31,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 60,
+   "cases": {
+    "flagged_copy_is_supported": 2,
+    "no_accepted_majority": 55,
+    "proposed": 3
+   },
+   "declines": [
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 23,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.42 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 27,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.29 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 28,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.27 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "2HAE",
+   "flags_considered": 60,
+   "n_applied": 0,
+   "n_declined": 3,
+   "n_proposed": 3,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 60,
+   "residues_scored": 1236,
+   "resolution": 3.13,
+   "seconds": 28,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 100,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 4,
+    "flagged_copy_is_supported": 6,
+    "no_accepted_majority": 88,
+    "proposed": 2
+   },
+   "declines": [
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 36,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.29 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 207,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.32 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "1AGN",
+   "flags_considered": 100,
+   "n_applied": 0,
+   "n_declined": 2,
+   "n_proposed": 2,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 100,
+   "residues_scored": 1248,
+   "resolution": 3.0,
+   "seconds": 27,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "anisotropic_records_dropped_for_the_map": true,
+   "entry": "7QEM",
+   "error": "RefmacFailed: /tmp/rcs_7QEM_on9ud_h1/maps/reflections_from_mmcif.mtz: FP is ambiguous. 3 columns of type F could be it: ['DELFWT', 'F-model', 'FWT']. This refuses rather than choosing, because choosin",
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 2,
+   "residues_scored": 1251,
+   "resolution": 3.09,
+   "stage": "refmac",
+   "state": "map_failed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 145,
+   "cases": {
+    "no_accepted_majority": 145
+   },
+   "entry": "1ZMX",
+   "flags_considered": 145,
+   "n_proposed": 0,
+   "polymer_chains": 8,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 145,
+   "residues_scored": 1390,
+   "resolution": 3.1,
+   "seconds": 29,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 82,
+   "cases": {
+    "flagged_copy_is_supported": 3,
+    "no_accepted_majority": 77,
+    "proposed": 2
+   },
+   "declines": [
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 110,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.09 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 311,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.31 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    }
+   ],
+   "entry": "1ECQ",
+   "flags_considered": 82,
+   "n_applied": 0,
+   "n_declined": 2,
+   "n_proposed": 2,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 82,
+   "residues_scored": 1421,
+   "resolution": 2.0,
+   "seconds": 38,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 33,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 2,
+    "flagged_copy_is_supported": 3,
+    "no_accepted_majority": 26,
+    "proposed": 2
+   },
+   "declines": [
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.52 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 37,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.91 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "5JOF",
+   "flags_considered": 33,
+   "n_applied": 0,
+   "n_declined": 2,
+   "n_proposed": 2,
+   "polymer_chains": 8,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 33,
+   "residues_scored": 1470,
+   "resolution": 3.208,
+   "seconds": 31,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 23,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "no_accepted_majority": 21,
+    "no_modelled_residue": 1
+   },
+   "entry": "9IFE",
+   "flags_considered": 23,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 23,
+   "residues_scored": 1630,
+   "resolution": 1.68,
+   "seconds": 43,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 8,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "flagged_copy_is_supported": 1,
+    "no_accepted_majority": 6
+   },
+   "entry": "8VH8",
+   "flags_considered": 8,
+   "n_proposed": 0,
+   "polymer_chains": 4,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 8,
+   "residues_scored": 1756,
+   "resolution": 2.85,
+   "seconds": 44,
+   "state": "nothing_proposed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 133,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 3,
+    "flagged_copy_is_supported": 16,
+    "no_accepted_majority": 102,
+    "proposed": 12
+   },
+   "declines": [
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 208,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.12 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 209,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.29 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 210,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.79 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "E",
+     "op": "rotamer",
+     "seqid": 220,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.36 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "E",
+     "op": "rotamer",
+     "seqid": 231,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.15 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 252,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.22 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "E",
+     "op": "rotamer",
+     "seqid": 275,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.96 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 278,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.04 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 282,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.65 sigma, between weak (0.6) and ordered (1.2), so whether to move it is a person's decision (needs_revi",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 288,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.18 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 288,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.02 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 380,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.19 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    }
+   ],
+   "entry": "8YSW",
+   "flags_considered": 133,
+   "n_applied": 0,
+   "n_declined": 12,
+   "n_proposed": 12,
+   "polymer_chains": 6,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 133,
+   "residues_scored": 1942,
+   "resolution": 2.61,
+   "seconds": 43,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 173,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 1,
+    "no_accepted_majority": 164,
+    "proposed": 8
+   },
+   "declines": [
+    {
+     "chain": "D",
+     "op": "rotamer",
+     "seqid": 51,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.31 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "W",
+     "op": "rotamer",
+     "seqid": 51,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.99 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "X",
+     "op": "rotamer",
+     "seqid": 125,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.22 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 170,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.34 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "Y",
+     "op": "rotamer",
+     "seqid": 170,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.10 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "Z",
+     "op": "rotamer",
+     "seqid": 198,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.59 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "X",
+     "op": "rotamer",
+     "seqid": 233,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.26 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "Y",
+     "op": "rotamer",
+     "seqid": 343,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.35 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "1XDL",
+   "flags_considered": 173,
+   "n_applied": 0,
+   "n_declined": 8,
+   "n_proposed": 8,
+   "polymer_chains": 8,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 173,
+   "residues_scored": 1997,
+   "resolution": 3.0,
+   "seconds": 47,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 126,
+   "cases": {
+    "flagged_copy_is_supported": 1,
+    "no_accepted_majority": 113,
+    "proposed": 12
+   },
+   "declines": [
+    {
+     "chain": "G",
+     "op": "rotamer",
+     "seqid": 85,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.42 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "A",
+     "op": "rotamer",
+     "seqid": 152,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.28 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "F",
+     "op": "rotamer",
+     "seqid": 157,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.85 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "G",
+     "op": "rotamer",
+     "seqid": 157,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.63 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "I",
+     "op": "rotamer",
+     "seqid": 157,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.53 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 162,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.32 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "J",
+     "op": "rotamer",
+     "seqid": 162,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.26 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "B",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.11 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "C",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.65 sigma, between weak (0.6) and ordered (1.2), so whether to move it is a person's decision (needs_revi",
+     "why_truncated": true
+    },
+    {
+     "chain": "D",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.50 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "L",
+     "op": "rotamer",
+     "seqid": 163,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.02 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "J",
+     "op": "rotamer",
+     "seqid": 169,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.45 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "2J4L",
+   "flags_considered": 126,
+   "n_applied": 0,
+   "n_declined": 12,
+   "n_proposed": 12,
+   "polymer_chains": 12,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 126,
+   "residues_scored": 2102,
+   "resolution": 2.8,
+   "seconds": 47,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "entry": "8P1F",
+   "error": "RefmacFailed: refmac5 exited 1. See /tmp/rcs_8P1F_d6ldivq1/maps/refmac.log. Last lines:\nIt is strongly recommended that dictionary  entry should be checked carefully before using it\nIf you are happy w",
+   "polymer_chains": 20,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 48,
+   "residues_scored": 3795,
+   "resolution": 2.1,
+   "stage": "refmac",
+   "state": "map_failed"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 546,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "flagged_copy_at_least_as_well_supported": 5,
+    "flagged_copy_is_supported": 5,
+    "no_accepted_majority": 513,
+    "proposed": 23
+   },
+   "declines": [
+    {
+     "chain": "BB",
+     "op": "rotamer",
+     "seqid": 9,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.23 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AN",
+     "op": "rotamer",
+     "seqid": 10,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.07 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "BN",
+     "op": "rotamer",
+     "seqid": 24,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.53 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "AB",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.87 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AV",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.05 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "A8",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.12 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "A0",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.85 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "BB",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.59 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "B8",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.44 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "B0",
+     "op": "rotamer",
+     "seqid": 32,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.00 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AO",
+     "op": "rotamer",
+     "seqid": 13,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.67 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AY",
+     "op": "rotamer",
+     "seqid": 13,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -1.86 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AY",
+     "op": "rotamer",
+     "seqid": 16,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.82 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "A7",
+     "op": "rotamer",
+     "seqid": 24,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.42 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "B7",
+     "op": "rotamer",
+     "seqid": 24,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.45 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "BU",
+     "op": "rotamer",
+     "seqid": 35,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.24 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AF",
+     "op": "rotamer",
+     "seqid": 40,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.72 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "BA",
+     "op": "rotamer",
+     "seqid": 42,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.83 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AF",
+     "op": "rotamer",
+     "seqid": 43,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.80 sigma, between weak (0.6) and ordered (1.2), so whether to move it is a person's decision (needs_revi",
+     "why_truncated": true
+    },
+    {
+     "chain": "BO",
+     "op": "rotamer",
+     "seqid": 43,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 0.02 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that the",
+     "why_truncated": true
+    },
+    {
+     "chain": "BQ",
+     "op": "rotamer",
+     "seqid": 43,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.40 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    },
+    {
+     "chain": "AQ",
+     "op": "rotamer",
+     "seqid": 51,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at 1.18 sigma, between weak (0.6) and ordered (1.2), so whether to move it is a person's decision (needs_revi",
+     "why_truncated": true
+    },
+    {
+     "chain": "BO",
+     "op": "rotamer",
+     "seqid": 51,
+     "why": "the experimental density does not support moving these atoms: the weakest moved atom lands at -0.26 sigma, below the 0.6 sigma that counts as weak density, and a change of conformation asserts that th",
+     "why_truncated": true
+    }
+   ],
+   "entry": "4V8K",
+   "flags_considered": 546,
+   "n_applied": 0,
+   "n_declined": 23,
+   "n_proposed": 23,
+   "polymer_chains": 72,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 546,
+   "residues_scored": 4511,
+   "resolution": 3.006,
+   "seconds": 112,
+   "stage": "apply",
+   "state": "all_proposals_declined"
+  },
+  {
+   "accounting_complete": true,
+   "accounting_entries": 197,
+   "anisotropic_records_dropped_for_the_map": true,
+   "cases": {
+    "no_accepted_majority": 197
+   },
+   "entry": "6ZP8",
+   "flags_considered": 197,
+   "n_proposed": 0,
+   "polymer_chains": 28,
+   "process_digest": "4104664f86e36f11",
+   "report_free_rotamer_outliers": 197,
+   "residues_scored": 5315,
+   "resolution": 3.0,
+   "seconds": 106,
+   "state": "nothing_proposed"
+  }
+ ],
+ "states": {
+  "all_proposals_declined": 15,
+  "map_failed": 3,
+  "nothing_proposed": 15
+ },
+ "totals": {
+  "applied": 0,
+  "applied_plus_declined_equals_proposed": true,
+  "clearance_denominator_is_the_target_set": true,
+  "cleared": 0,
+  "declined": 81,
+  "entries_with_an_applied_op": 0,
+  "flags_considered": 2135,
+  "judged": 0,
+  "library_unchanged": 0,
+  "new_outliers": 0,
+  "proposed": 81,
+  "proposed_all_rows": 81,
+  "targeted": 0,
+  "targets_not_outliers_before": 0,
+  "targets_not_scored_after": 0
+ },
+ "what_this_does_not_establish": "that a validation report agrees with the evaluator run here. No report was obtained for any corrected model, and the evaluator is the same program the archive's pipeline runs on a different build. Map coefficients were computed with a zero-cycle refinement from the deposited structure factors, so they are this package's maps rather than the depositor's. Flags are not independent within an entry, the molecule being present in several copies."
+}

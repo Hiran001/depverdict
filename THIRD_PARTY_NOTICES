@@ -1,0 +1,76 @@
+THIRD-PARTY NOTICES
+DepVerdict
+
+DepVerdict is distributed under its own licence, in the file LICENSE. That
+licence covers DepVerdict's own code and documentation only. It grants no
+right in any program, library, data set or service named below, each of
+which remains under its own terms.
+
+1. Third-party material included in this distribution
+
+The DepVerdict package includes no third-party code or data. The
+repository's test fixtures under tests/ligand carry coordinates
+from the wwPDB Chemical Component Dictionary, which is distributed
+under CC0 1.0 and asks for no notice.
+
+2. Used at run time, obtained separately under its own licence
+
+The components below are not included with DepVerdict. The Python packages
+are installed from the Python Package Index when DepVerdict is installed.
+DepVerdict finds the programs and data on the user's machine and runs the
+programs as separate processes. Each is
+obtained, installed and used under its own licence, and obtaining it is the
+user's responsibility.
+
+Python packages
+  gemmi (required)              Mozilla Public License 2.0
+  numpy (required)              BSD 3-Clause License
+  rdkit (optional, "ligand")    BSD 3-Clause License
+  mcp (optional, "mcp")         MIT License
+  and the packages these depend on, each under its own licence
+
+Crystallographic programs, from a CCP4 or Phenix installation
+  REFMAC5, AceDRG               CCP4 Program Suite Licence Agreement
+  MolProbity validation tools   cctbx licence, with the licence notices of
+  (clashscore, rotalyze,        reduce and probe, and the terms of the CCP4
+  ramalyze, molprobity)         or Phenix installation they are run from
+  phenix.get_pdb_validation_report and other Phenix programs
+                                Phenix licence
+  pdb_extract                   RCSB PDB Software License Agreement
+  coot-mini-rsr (Coot)          GNU General Public License version 3
+  cif-validate (libcifpp)       libcifpp: BSD 2-Clause License
+  density-fitness, phaser, xia2, dials (version query only)
+                                each under its own licence
+
+Other programs
+  pdftotext (Poppler)           GNU General Public License
+
+Reference data
+  wwPDB Chemical Component Dictionary and other PDB archive data files
+                                CC0 1.0 Universal (wwPDB usage policy)
+  CCP4 monomer library          GNU Lesser General Public License v3
+  geostd restraint library      as stated in its LICENSE.txt
+  Richardson laboratory rotamer and Ramachandran distributions
+                                as stated by their distributor
+  PDBx/mmCIF dictionary         as stated by the wwPDB
+
+Services
+  wwPDB validation service      reached only when the user gives explicit
+                                consent, through Phenix. The wwPDB's terms
+                                apply.
+
+3. Commercial use of the toolchain
+
+CCP4 and Phenix are provided free of charge for academic or noncommercial
+use only. A commercial user of DepVerdict needs a commercial licence for CCP4
+(from CCP4, Science and Technology Facilities Council) and an industrial
+licence for Phenix (through the Phenix Industrial Consortium) for every
+route that runs their programs. A licence of DepVerdict, commercial or
+noncommercial, does not include either.
+
+4. Acknowledgement
+
+Publications that use DepVerdict's refinement, restraint or validation routes
+are asked to cite CCP4, Phenix, MolProbity and the Richardson laboratory's
+reference data as those projects request. Users of PDB data are encouraged
+by the wwPDB to attribute the original authors of the structures.

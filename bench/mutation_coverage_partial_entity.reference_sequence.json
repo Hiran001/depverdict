@@ -1,0 +1,7 @@
+{
+ "suites_that_killed_every_check": [
+  "test_reference_sequence.py"
+ ],
+ "why": "a suite failing for its own reasons credited itself with detecting every deletion, so no coverage figure from this run is meaningful",
+ "withheld": true
+}

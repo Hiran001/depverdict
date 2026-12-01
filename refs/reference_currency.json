@@ -1,0 +1,20 @@
+{
+ "ccd": {
+  "dataset": "ccd",
+  "digest": "67f59910f76c31d43e877a671a19dcd761acb0793020b2b91ace770276f1f4fe",
+  "local_mtime": "2026-11-23T16:19:17.233743+00:00",
+  "newer_available": false,
+  "upstream_last_modified": "2026-11-14T17:40:24+00:00",
+  "what": "wwPDB Chemical Component Dictionary"
+ },
+ "geostd": {
+  "dataset": "geostd",
+  "program_version": "2.2.1",
+  "what": "Phenix geometry standards (chem_data/geostd)"
+ },
+ "monomer_library": {
+  "dataset": "monomer_library",
+  "program_version": "monomer library newest component 2026-05-09",
+  "what": "CCP4 monomer library"
+ }
+}

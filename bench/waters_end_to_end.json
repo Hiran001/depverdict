@@ -1,0 +1,27 @@
+{
+  "entry": "1RMT",
+  "selection_rule": "tests/refine_fixture.json, water_rule",
+  "n_atoms": 7903,
+  "n_waters": 1233,
+  "maps_from": "refmac5 at 0 cycles, so no atom was refined",
+  "evidence_used": [
+    "model geometry",
+    "map coefficients"
+  ],
+  "density_applied": true,
+  "summary": {
+    "n_waters": 1233,
+    "keep": 1130,
+    "review": 103,
+    "remove": 0,
+    "pct_removed": 0.0,
+    "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+  },
+  "waters_removed": 0,
+  "ligands_preserved": "8 ligand instance(s), 80 heavy atoms, every component and atom present, none moved beyond 1.0 A",
+  "polymer_residues": 846,
+  "inputs_unchanged": true,
+  "controls_run": 13,
+  "controls_failed": 0,
+  "what_this_does_not_establish": "that any individual verdict is correct. There is no ground truth for whether a modelled water is real, so what is controlled here is that the criteria are applied, that the evidence for each verdict is recorded, that absent evidence is reported as absent rather than as support, and that pruning changes only waters."
+}

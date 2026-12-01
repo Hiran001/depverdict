@@ -1,0 +1,1395 @@
+{
+  "old_rule": "water B > 1.8 x model mean B",
+  "new_rule": "water B > 1.8 x median B of this structure's own waters, applied only at >= 20 waters",
+  "criteria_fixed_before_measuring": [
+    "1 not ordered by model mean B (|rho| < 0.3)",
+    "2 still a minority (median < 0.20)",
+    "3 can still fire (flags something in >= 1/3 of entries)"
+  ],
+  "n_entries": 151,
+  "n_waters": 45548,
+  "old": {
+    "median_fraction": 0.073,
+    "max_fraction": 0.697,
+    "entries_none": 52,
+    "entries_over_half": 20,
+    "spearman_vs_model_mean_b": -0.856,
+    "spearman_vs_resolution": -0.671
+  },
+  "new": {
+    "median_fraction": 0.0,
+    "max_fraction": 0.19,
+    "entries_none": 81,
+    "entries_over_half": 0,
+    "spearman_vs_model_mean_b": -0.388,
+    "spearman_vs_resolution": -0.093
+  },
+  "criteria_met": {
+    "1 not ordered by model mean B (|rho| < 0.3)": false,
+    "2 still a minority (median < 0.20)": true,
+    "3 can still fire (flags something in >= 1/3 of entries)": true
+  },
+  "verdict": "THE NEW RULE FAILS: 1 not ordered by model mean B (|rho| < 0.3)",
+  "what_this_does_not_establish": "that the new rule flags the waters that are actually wrong. There is no ground truth here. It establishes that the new rule's hit rate no longer tracks how well the structure was refined, which is a property of the rule and not of the waters.",
+  "per_entry": [
+    {
+      "entry": "1A0L",
+      "n_waters": 96,
+      "resolution": 3.0,
+      "model_mean_b": 28.21,
+      "median_water_b": 31.21,
+      "old_fraction": 0.073,
+      "new_fraction": 0.052
+    },
+    {
+      "entry": "1AFQ",
+      "n_waters": 127,
+      "resolution": 1.8,
+      "model_mean_b": 17.07,
+      "median_water_b": 26.3,
+      "old_fraction": 0.189,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1B16",
+      "n_waters": 485,
+      "resolution": 1.4,
+      "model_mean_b": 13.24,
+      "median_water_b": 21.47,
+      "old_fraction": 0.394,
+      "new_fraction": 0.029
+    },
+    {
+      "entry": "1BHX",
+      "n_waters": 201,
+      "resolution": 2.3,
+      "model_mean_b": 25.63,
+      "median_water_b": 41.86,
+      "old_fraction": 0.378,
+      "new_fraction": 0.005
+    },
+    {
+      "entry": "1BZ0",
+      "n_waters": 198,
+      "resolution": 1.5,
+      "model_mean_b": 20.01,
+      "median_water_b": 29.42,
+      "old_fraction": 0.268,
+      "new_fraction": 0.01
+    },
+    {
+      "entry": "1CKU",
+      "n_waters": 334,
+      "resolution": 1.2,
+      "model_mean_b": 11.82,
+      "median_water_b": 21.61,
+      "old_fraction": 0.515,
+      "new_fraction": 0.084
+    },
+    {
+      "entry": "1DCG",
+      "n_waters": 84,
+      "resolution": 1.0,
+      "model_mean_b": 11.85,
+      "median_water_b": 22.57,
+      "old_fraction": 0.56,
+      "new_fraction": 0.083
+    },
+    {
+      "entry": "1E8C",
+      "n_waters": 393,
+      "resolution": 2.0,
+      "model_mean_b": 34.42,
+      "median_water_b": 38.91,
+      "old_fraction": 0.003,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1ECQ",
+      "n_waters": 901,
+      "resolution": 2.0,
+      "model_mean_b": 39.77,
+      "median_water_b": 42.14,
+      "old_fraction": 0.047,
+      "new_fraction": 0.031
+    },
+    {
+      "entry": "1FB7",
+      "n_waters": 37,
+      "resolution": 2.6,
+      "model_mean_b": 29.22,
+      "median_water_b": 52.91,
+      "old_fraction": 0.541,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1FSL",
+      "n_waters": 70,
+      "resolution": 2.3,
+      "model_mean_b": 12.3,
+      "median_water_b": 14.4,
+      "old_fraction": 0.214,
+      "new_fraction": 0.143
+    },
+    {
+      "entry": "1H61",
+      "n_waters": 545,
+      "resolution": 1.4,
+      "model_mean_b": 13.98,
+      "median_water_b": 24.27,
+      "old_fraction": 0.481,
+      "new_fraction": 0.099
+    },
+    {
+      "entry": "1HX1",
+      "n_waters": 359,
+      "resolution": 1.9,
+      "model_mean_b": 49.76,
+      "median_water_b": 55.15,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1K2E",
+      "n_waters": 243,
+      "resolution": 1.8,
+      "model_mean_b": 21.29,
+      "median_water_b": 29.34,
+      "old_fraction": 0.169,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1KXM",
+      "n_waters": 347,
+      "resolution": 1.74,
+      "model_mean_b": 16.25,
+      "median_water_b": 25.37,
+      "old_fraction": 0.323,
+      "new_fraction": 0.078
+    },
+    {
+      "entry": "1L7N",
+      "n_waters": 389,
+      "resolution": 1.8,
+      "model_mean_b": 20.14,
+      "median_water_b": 28.86,
+      "old_fraction": 0.139,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1LJ2",
+      "n_waters": 196,
+      "resolution": 2.38,
+      "model_mean_b": 29.91,
+      "median_water_b": 42.38,
+      "old_fraction": 0.071,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1NNX",
+      "n_waters": 125,
+      "resolution": 1.45,
+      "model_mean_b": 25.78,
+      "median_water_b": 45.77,
+      "old_fraction": 0.48,
+      "new_fraction": 0.032
+    },
+    {
+      "entry": "1O93",
+      "n_waters": 185,
+      "resolution": 3.49,
+      "model_mean_b": 27.96,
+      "median_water_b": 37.91,
+      "old_fraction": 0.27,
+      "new_fraction": 0.086
+    },
+    {
+      "entry": "1PK5",
+      "n_waters": 158,
+      "resolution": 2.4,
+      "model_mean_b": 48.95,
+      "median_water_b": 58.56,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1Q44",
+      "n_waters": 214,
+      "resolution": 1.9,
+      "model_mean_b": 36.95,
+      "median_water_b": 41.0,
+      "old_fraction": 0.009,
+      "new_fraction": 0.009
+    },
+    {
+      "entry": "1QJF",
+      "n_waters": 410,
+      "resolution": 1.4,
+      "model_mean_b": 18.51,
+      "median_water_b": 28.95,
+      "old_fraction": 0.366,
+      "new_fraction": 0.012
+    },
+    {
+      "entry": "1QUA",
+      "n_waters": 105,
+      "resolution": 2.2,
+      "model_mean_b": 22.84,
+      "median_water_b": 38.66,
+      "old_fraction": 0.4,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1QYD",
+      "n_waters": 85,
+      "resolution": 2.5,
+      "model_mean_b": 25.36,
+      "median_water_b": 25.42,
+      "old_fraction": 0.082,
+      "new_fraction": 0.082
+    },
+    {
+      "entry": "1RMT",
+      "n_waters": 1233,
+      "resolution": 1.4,
+      "model_mean_b": 15.16,
+      "median_water_b": 28.03,
+      "old_fraction": 0.519,
+      "new_fraction": 0.003
+    },
+    {
+      "entry": "1RZD",
+      "n_waters": 216,
+      "resolution": 1.9,
+      "model_mean_b": 15.23,
+      "median_water_b": 33.96,
+      "old_fraction": 0.694,
+      "new_fraction": 0.028
+    },
+    {
+      "entry": "1THW",
+      "n_waters": 105,
+      "resolution": 1.75,
+      "model_mean_b": 17.92,
+      "median_water_b": 28.18,
+      "old_fraction": 0.314,
+      "new_fraction": 0.038
+    },
+    {
+      "entry": "1TUC",
+      "n_waters": 70,
+      "resolution": 2.02,
+      "model_mean_b": 29.86,
+      "median_water_b": 36.02,
+      "old_fraction": 0.186,
+      "new_fraction": 0.014
+    },
+    {
+      "entry": "1W60",
+      "n_waters": 58,
+      "resolution": 3.15,
+      "model_mean_b": 50.73,
+      "median_water_b": 54.39,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1WAW",
+      "n_waters": 346,
+      "resolution": 1.75,
+      "model_mean_b": 13.27,
+      "median_water_b": 23.13,
+      "old_fraction": 0.474,
+      "new_fraction": 0.012
+    },
+    {
+      "entry": "1XDL",
+      "n_waters": 21,
+      "resolution": 3.0,
+      "model_mean_b": 64.91,
+      "median_water_b": 17.76,
+      "old_fraction": 0.0,
+      "new_fraction": 0.19
+    },
+    {
+      "entry": "1XIM",
+      "n_waters": 881,
+      "resolution": 2.2,
+      "model_mean_b": 21.13,
+      "median_water_b": 32.42,
+      "old_fraction": 0.388,
+      "new_fraction": 0.042
+    },
+    {
+      "entry": "1XQS",
+      "n_waters": 49,
+      "resolution": 2.9,
+      "model_mean_b": 68.84,
+      "median_water_b": 47.43,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1XSZ",
+      "n_waters": 1094,
+      "resolution": 1.41,
+      "model_mean_b": 23.0,
+      "median_water_b": 39.94,
+      "old_fraction": 0.458,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1YAK",
+      "n_waters": 190,
+      "resolution": 2.5,
+      "model_mean_b": 62.86,
+      "median_water_b": 60.98,
+      "old_fraction": 0.068,
+      "new_fraction": 0.079
+    },
+    {
+      "entry": "1YUL",
+      "n_waters": 189,
+      "resolution": 2.0,
+      "model_mean_b": 28.73,
+      "median_water_b": 36.99,
+      "old_fraction": 0.026,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1YY9",
+      "n_waters": 56,
+      "resolution": 2.605,
+      "model_mean_b": 34.14,
+      "median_water_b": 28.7,
+      "old_fraction": 0.0,
+      "new_fraction": 0.071
+    },
+    {
+      "entry": "1Z3Q",
+      "n_waters": 247,
+      "resolution": 1.7,
+      "model_mean_b": 16.37,
+      "median_water_b": 29.59,
+      "old_fraction": 0.51,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1Z6I",
+      "n_waters": 25,
+      "resolution": 2.5,
+      "model_mean_b": 55.07,
+      "median_water_b": 55.57,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "1Z6N",
+      "n_waters": 257,
+      "resolution": 1.5,
+      "model_mean_b": 15.68,
+      "median_water_b": 28.29,
+      "old_fraction": 0.502,
+      "new_fraction": 0.097
+    },
+    {
+      "entry": "1ZQO",
+      "n_waters": 145,
+      "resolution": 3.2,
+      "model_mean_b": 39.16,
+      "median_water_b": 52.49,
+      "old_fraction": 0.248,
+      "new_fraction": 0.062
+    },
+    {
+      "entry": "1ZTP",
+      "n_waters": 217,
+      "resolution": 2.5,
+      "model_mean_b": 39.45,
+      "median_water_b": 41.49,
+      "old_fraction": 0.005,
+      "new_fraction": 0.005
+    },
+    {
+      "entry": "1ZZM",
+      "n_waters": 376,
+      "resolution": 1.8,
+      "model_mean_b": 20.75,
+      "median_water_b": 36.13,
+      "old_fraction": 0.436,
+      "new_fraction": 0.011
+    },
+    {
+      "entry": "2A1O",
+      "n_waters": 506,
+      "resolution": 1.55,
+      "model_mean_b": 19.91,
+      "median_water_b": 24.27,
+      "old_fraction": 0.026,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2A9F",
+      "n_waters": 49,
+      "resolution": 2.5,
+      "model_mean_b": 56.89,
+      "median_water_b": 46.12,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2AF3",
+      "n_waters": 47,
+      "resolution": 2.6,
+      "model_mean_b": 89.12,
+      "median_water_b": 58.39,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2AS2",
+      "n_waters": 346,
+      "resolution": 1.45,
+      "model_mean_b": 18.74,
+      "median_water_b": 31.53,
+      "old_fraction": 0.416,
+      "new_fraction": 0.006
+    },
+    {
+      "entry": "2ASN",
+      "n_waters": 163,
+      "resolution": 1.7,
+      "model_mean_b": 12.11,
+      "median_water_b": 19.17,
+      "old_fraction": 0.38,
+      "new_fraction": 0.018
+    },
+    {
+      "entry": "2AXI",
+      "n_waters": 96,
+      "resolution": 1.4,
+      "model_mean_b": 27.34,
+      "median_water_b": 42.62,
+      "old_fraction": 0.25,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2BCK",
+      "n_waters": 128,
+      "resolution": 2.8,
+      "model_mean_b": 39.18,
+      "median_water_b": 33.35,
+      "old_fraction": 0.0,
+      "new_fraction": 0.016
+    },
+    {
+      "entry": "2BIX",
+      "n_waters": 114,
+      "resolution": 2.68,
+      "model_mean_b": 53.94,
+      "median_water_b": 43.42,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2BOQ",
+      "n_waters": 384,
+      "resolution": 1.33,
+      "model_mean_b": 19.88,
+      "median_water_b": 33.97,
+      "old_fraction": 0.443,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2C1H",
+      "n_waters": 254,
+      "resolution": 2.6,
+      "model_mean_b": 34.92,
+      "median_water_b": 35.47,
+      "old_fraction": 0.083,
+      "new_fraction": 0.075
+    },
+    {
+      "entry": "2CE4",
+      "n_waters": 365,
+      "resolution": 2.2,
+      "model_mean_b": 29.73,
+      "median_water_b": 34.71,
+      "old_fraction": 0.011,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2DY2",
+      "n_waters": 72,
+      "resolution": 2.26,
+      "model_mean_b": 42.39,
+      "median_water_b": 39.16,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2ENG",
+      "n_waters": 244,
+      "resolution": 1.5,
+      "model_mean_b": 30.8,
+      "median_water_b": 53.73,
+      "old_fraction": 0.439,
+      "new_fraction": 0.008
+    },
+    {
+      "entry": "2FT7",
+      "n_waters": 164,
+      "resolution": 1.4,
+      "model_mean_b": 16.93,
+      "median_water_b": 27.38,
+      "old_fraction": 0.384,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2GF3",
+      "n_waters": 992,
+      "resolution": 1.3,
+      "model_mean_b": 17.36,
+      "median_water_b": 31.67,
+      "old_fraction": 0.511,
+      "new_fraction": 0.002
+    },
+    {
+      "entry": "2H5X",
+      "n_waters": 270,
+      "resolution": 2.7,
+      "model_mean_b": 43.85,
+      "median_water_b": 41.44,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2HAE",
+      "n_waters": 183,
+      "resolution": 3.13,
+      "model_mean_b": 53.87,
+      "median_water_b": 56.96,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2I04",
+      "n_waters": 224,
+      "resolution": 2.15,
+      "model_mean_b": 25.43,
+      "median_water_b": 35.97,
+      "old_fraction": 0.179,
+      "new_fraction": 0.009
+    },
+    {
+      "entry": "2IAR",
+      "n_waters": 305,
+      "resolution": 1.9,
+      "model_mean_b": 17.8,
+      "median_water_b": 28.67,
+      "old_fraction": 0.37,
+      "new_fraction": 0.072
+    },
+    {
+      "entry": "2IVJ",
+      "n_waters": 449,
+      "resolution": 1.46,
+      "model_mean_b": 13.92,
+      "median_water_b": 26.58,
+      "old_fraction": 0.561,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2J7N",
+      "n_waters": 920,
+      "resolution": 2.3,
+      "model_mean_b": 51.92,
+      "median_water_b": 50.17,
+      "old_fraction": 0.002,
+      "new_fraction": 0.002
+    },
+    {
+      "entry": "2JID",
+      "n_waters": 128,
+      "resolution": 2.8,
+      "model_mean_b": 37.55,
+      "median_water_b": 22.56,
+      "old_fraction": 0.0,
+      "new_fraction": 0.016
+    },
+    {
+      "entry": "2O7O",
+      "n_waters": 102,
+      "resolution": 1.89,
+      "model_mean_b": 37.37,
+      "median_water_b": 41.26,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2OKA",
+      "n_waters": 104,
+      "resolution": 2.5,
+      "model_mean_b": 47.45,
+      "median_water_b": 40.25,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2OLJ",
+      "n_waters": 333,
+      "resolution": 2.05,
+      "model_mean_b": 36.28,
+      "median_water_b": 38.02,
+      "old_fraction": 0.054,
+      "new_fraction": 0.045
+    },
+    {
+      "entry": "2P45",
+      "n_waters": 318,
+      "resolution": 1.1,
+      "model_mean_b": 17.28,
+      "median_water_b": 29.01,
+      "old_fraction": 0.396,
+      "new_fraction": 0.003
+    },
+    {
+      "entry": "2PAL",
+      "n_waters": 62,
+      "resolution": 1.8,
+      "model_mean_b": 20.68,
+      "median_water_b": 29.2,
+      "old_fraction": 0.355,
+      "new_fraction": 0.048
+    },
+    {
+      "entry": "2RFR",
+      "n_waters": 270,
+      "resolution": 1.16,
+      "model_mean_b": 14.5,
+      "median_water_b": 26.69,
+      "old_fraction": 0.522,
+      "new_fraction": 0.022
+    },
+    {
+      "entry": "2RTA",
+      "n_waters": 53,
+      "resolution": 1.39,
+      "model_mean_b": 23.74,
+      "median_water_b": 45.0,
+      "old_fraction": 0.585,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2TDX",
+      "n_waters": 26,
+      "resolution": 2.4,
+      "model_mean_b": 26.85,
+      "median_water_b": 35.07,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2V35",
+      "n_waters": 310,
+      "resolution": 1.67,
+      "model_mean_b": 12.97,
+      "median_water_b": 25.84,
+      "old_fraction": 0.577,
+      "new_fraction": 0.013
+    },
+    {
+      "entry": "2W3M",
+      "n_waters": 494,
+      "resolution": 1.6,
+      "model_mean_b": 19.57,
+      "median_water_b": 33.5,
+      "old_fraction": 0.427,
+      "new_fraction": 0.006
+    },
+    {
+      "entry": "2ZCM",
+      "n_waters": 857,
+      "resolution": 1.33,
+      "model_mean_b": 23.37,
+      "median_water_b": 43.08,
+      "old_fraction": 0.526,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "2ZNB",
+      "n_waters": 287,
+      "resolution": 2.15,
+      "model_mean_b": 21.61,
+      "median_water_b": 33.79,
+      "old_fraction": 0.348,
+      "new_fraction": 0.017
+    },
+    {
+      "entry": "3BDQ",
+      "n_waters": 68,
+      "resolution": 2.0,
+      "model_mean_b": 21.42,
+      "median_water_b": 34.55,
+      "old_fraction": 0.309,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "3BHY",
+      "n_waters": 301,
+      "resolution": 1.24,
+      "model_mean_b": 22.27,
+      "median_water_b": 34.25,
+      "old_fraction": 0.279,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "3GBP",
+      "n_waters": 106,
+      "resolution": 2.4,
+      "model_mean_b": 12.76,
+      "median_water_b": 26.49,
+      "old_fraction": 0.679,
+      "new_fraction": 0.028
+    },
+    {
+      "entry": "3GT7",
+      "n_waters": 28,
+      "resolution": 2.3,
+      "model_mean_b": 53.68,
+      "median_water_b": 50.0,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "3K13",
+      "n_waters": 684,
+      "resolution": 2.0,
+      "model_mean_b": 30.56,
+      "median_water_b": 39.68,
+      "old_fraction": 0.058,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "3NQO",
+      "n_waters": 63,
+      "resolution": 2.2,
+      "model_mean_b": 48.92,
+      "median_water_b": 46.56,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "3VUB",
+      "n_waters": 133,
+      "resolution": 1.4,
+      "model_mean_b": 24.93,
+      "median_water_b": 50.12,
+      "old_fraction": 0.564,
+      "new_fraction": 0.023
+    },
+    {
+      "entry": "4BAJ",
+      "n_waters": 122,
+      "resolution": 2.3,
+      "model_mean_b": 24.49,
+      "median_water_b": 24.23,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4BF3",
+      "n_waters": 24,
+      "resolution": 2.37,
+      "model_mean_b": 56.18,
+      "median_water_b": 48.03,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4EVB",
+      "n_waters": 76,
+      "resolution": 2.5,
+      "model_mean_b": 50.37,
+      "median_water_b": 58.28,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4GQQ",
+      "n_waters": 240,
+      "resolution": 1.35,
+      "model_mean_b": 20.06,
+      "median_water_b": 37.22,
+      "old_fraction": 0.521,
+      "new_fraction": 0.025
+    },
+    {
+      "entry": "4HQS",
+      "n_waters": 223,
+      "resolution": 1.48,
+      "model_mean_b": 20.37,
+      "median_water_b": 31.56,
+      "old_fraction": 0.3,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4JMI",
+      "n_waters": 291,
+      "resolution": 1.5,
+      "model_mean_b": 22.08,
+      "median_water_b": 33.58,
+      "old_fraction": 0.261,
+      "new_fraction": 0.021
+    },
+    {
+      "entry": "4KMO",
+      "n_waters": 147,
+      "resolution": 2.6,
+      "model_mean_b": 60.99,
+      "median_water_b": 47.35,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4L7V",
+      "n_waters": 55,
+      "resolution": 2.05,
+      "model_mean_b": 43.79,
+      "median_water_b": 43.63,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4LK2",
+      "n_waters": 237,
+      "resolution": 2.12,
+      "model_mean_b": 43.13,
+      "median_water_b": 40.23,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4NHK",
+      "n_waters": 359,
+      "resolution": 1.9,
+      "model_mean_b": 44.76,
+      "median_water_b": 46.81,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4ONT",
+      "n_waters": 489,
+      "resolution": 2.15,
+      "model_mean_b": 59.29,
+      "median_water_b": 53.33,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4V8K",
+      "n_waters": 21,
+      "resolution": 3.006,
+      "model_mean_b": 134.85,
+      "median_water_b": 54.5,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4XS2",
+      "n_waters": 33,
+      "resolution": 2.73,
+      "model_mean_b": 71.99,
+      "median_water_b": 38.61,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "4Z60",
+      "n_waters": 130,
+      "resolution": 2.5,
+      "model_mean_b": 41.31,
+      "median_water_b": 41.33,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5AOI",
+      "n_waters": 334,
+      "resolution": 1.78,
+      "model_mean_b": 31.46,
+      "median_water_b": 38.01,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5BV3",
+      "n_waters": 146,
+      "resolution": 2.25,
+      "model_mean_b": 56.29,
+      "median_water_b": 42.17,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5DKX",
+      "n_waters": 1222,
+      "resolution": 1.4,
+      "model_mean_b": 16.67,
+      "median_water_b": 27.98,
+      "old_fraction": 0.426,
+      "new_fraction": 0.001
+    },
+    {
+      "entry": "5FDP",
+      "n_waters": 271,
+      "resolution": 2.25,
+      "model_mean_b": 22.33,
+      "median_water_b": 31.79,
+      "old_fraction": 0.229,
+      "new_fraction": 0.015
+    },
+    {
+      "entry": "5JOF",
+      "n_waters": 66,
+      "resolution": 3.208,
+      "model_mean_b": 58.53,
+      "median_water_b": 32.28,
+      "old_fraction": 0.0,
+      "new_fraction": 0.015
+    },
+    {
+      "entry": "5MPN",
+      "n_waters": 204,
+      "resolution": 1.23,
+      "model_mean_b": 17.44,
+      "median_water_b": 28.09,
+      "old_fraction": 0.412,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5PSK",
+      "n_waters": 259,
+      "resolution": 1.38,
+      "model_mean_b": 21.77,
+      "median_water_b": 29.24,
+      "old_fraction": 0.104,
+      "new_fraction": 0.004
+    },
+    {
+      "entry": "5T4A",
+      "n_waters": 581,
+      "resolution": 2.1,
+      "model_mean_b": 16.75,
+      "median_water_b": 26.29,
+      "old_fraction": 0.344,
+      "new_fraction": 0.01
+    },
+    {
+      "entry": "5VRO",
+      "n_waters": 164,
+      "resolution": 2.257,
+      "model_mean_b": 39.95,
+      "median_water_b": 39.89,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5VZN",
+      "n_waters": 164,
+      "resolution": 1.7,
+      "model_mean_b": 16.01,
+      "median_water_b": 25.85,
+      "old_fraction": 0.274,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "5X2J",
+      "n_waters": 329,
+      "resolution": 1.4,
+      "model_mean_b": 20.51,
+      "median_water_b": 30.89,
+      "old_fraction": 0.271,
+      "new_fraction": 0.012
+    },
+    {
+      "entry": "5Z1T",
+      "n_waters": 69,
+      "resolution": 1.42,
+      "model_mean_b": 20.31,
+      "median_water_b": 26.69,
+      "old_fraction": 0.087,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6AN0",
+      "n_waters": 323,
+      "resolution": 1.85,
+      "model_mean_b": 33.25,
+      "median_water_b": 41.65,
+      "old_fraction": 0.028,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6CI5",
+      "n_waters": 31,
+      "resolution": 2.00003052726,
+      "model_mean_b": 68.4,
+      "median_water_b": 54.59,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6FNM",
+      "n_waters": 355,
+      "resolution": 1.157,
+      "model_mean_b": 27.0,
+      "median_water_b": 36.75,
+      "old_fraction": 0.07,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6H0M",
+      "n_waters": 211,
+      "resolution": 1.25,
+      "model_mean_b": 15.37,
+      "median_water_b": 26.35,
+      "old_fraction": 0.46,
+      "new_fraction": 0.033
+    },
+    {
+      "entry": "6JTU",
+      "n_waters": 718,
+      "resolution": 2.1,
+      "model_mean_b": 31.93,
+      "median_water_b": 32.61,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6M14",
+      "n_waters": 349,
+      "resolution": 1.88001831059,
+      "model_mean_b": 27.48,
+      "median_water_b": 35.41,
+      "old_fraction": 0.112,
+      "new_fraction": 0.003
+    },
+    {
+      "entry": "6NH7",
+      "n_waters": 271,
+      "resolution": 1.9,
+      "model_mean_b": 57.65,
+      "median_water_b": 48.66,
+      "old_fraction": 0.0,
+      "new_fraction": 0.004
+    },
+    {
+      "entry": "6OZ1",
+      "n_waters": 634,
+      "resolution": 1.97,
+      "model_mean_b": 52.8,
+      "median_water_b": 57.88,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6S3Z",
+      "n_waters": 971,
+      "resolution": 1.85,
+      "model_mean_b": 29.56,
+      "median_water_b": 35.64,
+      "old_fraction": 0.01,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6ZB8",
+      "n_waters": 624,
+      "resolution": 1.35,
+      "model_mean_b": 19.96,
+      "median_water_b": 28.79,
+      "old_fraction": 0.186,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "6ZP8",
+      "n_waters": 323,
+      "resolution": 3.0,
+      "model_mean_b": 67.5,
+      "median_water_b": 43.63,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "7GOV",
+      "n_waters": 329,
+      "resolution": 1.34,
+      "model_mean_b": 24.79,
+      "median_water_b": 34.47,
+      "old_fraction": 0.143,
+      "new_fraction": 0.003
+    },
+    {
+      "entry": "7KYT",
+      "n_waters": 653,
+      "resolution": 1.35,
+      "model_mean_b": 23.34,
+      "median_water_b": 40.93,
+      "old_fraction": 0.467,
+      "new_fraction": 0.002
+    },
+    {
+      "entry": "7LXI",
+      "n_waters": 186,
+      "resolution": 1.95,
+      "model_mean_b": 35.99,
+      "median_water_b": 39.15,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "7MOG",
+      "n_waters": 293,
+      "resolution": 1.8,
+      "model_mean_b": 32.24,
+      "median_water_b": 46.11,
+      "old_fraction": 0.276,
+      "new_fraction": 0.007
+    },
+    {
+      "entry": "7Q1R",
+      "n_waters": 93,
+      "resolution": 1.08,
+      "model_mean_b": 23.18,
+      "median_water_b": 32.9,
+      "old_fraction": 0.183,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "7XIO",
+      "n_waters": 183,
+      "resolution": 2.64,
+      "model_mean_b": 67.59,
+      "median_water_b": 61.59,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "7ZFV",
+      "n_waters": 158,
+      "resolution": 1.37,
+      "model_mean_b": 23.06,
+      "median_water_b": 35.16,
+      "old_fraction": 0.278,
+      "new_fraction": 0.013
+    },
+    {
+      "entry": "8BZG",
+      "n_waters": 283,
+      "resolution": 1.49,
+      "model_mean_b": 27.31,
+      "median_water_b": 35.66,
+      "old_fraction": 0.049,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8F5G",
+      "n_waters": 61,
+      "resolution": 2.7,
+      "model_mean_b": 58.52,
+      "median_water_b": 46.28,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8H5L",
+      "n_waters": 1038,
+      "resolution": 1.7,
+      "model_mean_b": 17.0,
+      "median_water_b": 30.76,
+      "old_fraction": 0.508,
+      "new_fraction": 0.004
+    },
+    {
+      "entry": "8KAP",
+      "n_waters": 302,
+      "resolution": 2.2,
+      "model_mean_b": 26.32,
+      "median_water_b": 18.98,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8OV5",
+      "n_waters": 1792,
+      "resolution": 1.15,
+      "model_mean_b": 18.41,
+      "median_water_b": 33.39,
+      "old_fraction": 0.506,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8P1F",
+      "n_waters": 703,
+      "resolution": 2.1,
+      "model_mean_b": 62.36,
+      "median_water_b": 50.15,
+      "old_fraction": 0.0,
+      "new_fraction": 0.001
+    },
+    {
+      "entry": "8PQ9",
+      "n_waters": 486,
+      "resolution": 1.7,
+      "model_mean_b": 41.49,
+      "median_water_b": 47.84,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8Q2U",
+      "n_waters": 294,
+      "resolution": 1.36,
+      "model_mean_b": 28.25,
+      "median_water_b": 33.64,
+      "old_fraction": 0.01,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8SSX",
+      "n_waters": 200,
+      "resolution": 1.65,
+      "model_mean_b": 30.6,
+      "median_water_b": 46.24,
+      "old_fraction": 0.26,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8T0N",
+      "n_waters": 245,
+      "resolution": 1.86,
+      "model_mean_b": 34.78,
+      "median_water_b": 31.68,
+      "old_fraction": 0.016,
+      "new_fraction": 0.033
+    },
+    {
+      "entry": "8UF5",
+      "n_waters": 387,
+      "resolution": 2.5,
+      "model_mean_b": 43.65,
+      "median_water_b": 40.6,
+      "old_fraction": 0.0,
+      "new_fraction": 0.003
+    },
+    {
+      "entry": "8VG7",
+      "n_waters": 99,
+      "resolution": 1.24,
+      "model_mean_b": 14.57,
+      "median_water_b": 31.36,
+      "old_fraction": 0.697,
+      "new_fraction": 0.01
+    },
+    {
+      "entry": "8VH8",
+      "n_waters": 22,
+      "resolution": 2.85,
+      "model_mean_b": 81.3,
+      "median_water_b": 68.11,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8W1N",
+      "n_waters": 218,
+      "resolution": 1.6,
+      "model_mean_b": 27.99,
+      "median_water_b": 36.61,
+      "old_fraction": 0.028,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "8XAR",
+      "n_waters": 534,
+      "resolution": 1.19,
+      "model_mean_b": 14.9,
+      "median_water_b": 28.93,
+      "old_fraction": 0.567,
+      "new_fraction": 0.039
+    },
+    {
+      "entry": "8YSW",
+      "n_waters": 370,
+      "resolution": 2.61,
+      "model_mean_b": 49.18,
+      "median_water_b": 43.06,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "9D9Y",
+      "n_waters": 232,
+      "resolution": 1.8,
+      "model_mean_b": 29.36,
+      "median_water_b": 39.16,
+      "old_fraction": 0.043,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "9DK2",
+      "n_waters": 71,
+      "resolution": 2.5,
+      "model_mean_b": 76.09,
+      "median_water_b": 63.43,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "9IFE",
+      "n_waters": 972,
+      "resolution": 1.68,
+      "model_mean_b": 34.45,
+      "median_water_b": 36.15,
+      "old_fraction": 0.005,
+      "new_fraction": 0.004
+    },
+    {
+      "entry": "9IYE",
+      "n_waters": 574,
+      "resolution": 2.39,
+      "model_mean_b": 45.97,
+      "median_water_b": 41.03,
+      "old_fraction": 0.012,
+      "new_fraction": 0.026
+    },
+    {
+      "entry": "9LJV",
+      "n_waters": 351,
+      "resolution": 2.25,
+      "model_mean_b": 36.31,
+      "median_water_b": 39.18,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "9PSV",
+      "n_waters": 246,
+      "resolution": 1.51,
+      "model_mean_b": 23.2,
+      "median_water_b": 30.59,
+      "old_fraction": 0.045,
+      "new_fraction": 0.0
+    },
+    {
+      "entry": "9QOL",
+      "n_waters": 43,
+      "resolution": 2.13,
+      "model_mean_b": 51.84,
+      "median_water_b": 41.46,
+      "old_fraction": 0.0,
+      "new_fraction": 0.0
+    }
+  ]
+}

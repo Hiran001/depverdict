@@ -1,0 +1,63 @@
+{
+ "entry": "1DUH",
+ "selection_rule": "tests/refine_fixture.json",
+ "ncyc": 3,
+ "keywords": [
+  "make hydrogen ALL hout NO",
+  "refi bref ISOT",
+  "solvent YES",
+  "solvent vdwprobe 1.3 ionprobe 1.0 rshrink 1.0",
+  "weight AUTO",
+  "ncyc 3"
+ ],
+ "keywords_are": "this wrapper's default block",
+ "refmac": "/opt/xtal/ccp4-9/bin/refmac5",
+ "ran_via": "subshell",
+ "columns": {
+  "FP": "FP",
+  "SIGFP": "SIGFP",
+  "FREE": "FreeR_flag",
+  "_observation": "amplitude",
+  "_observation_chosen_by": "the file, which states only one",
+  "_all_columns": [
+   "FP",
+   "FreeR_flag",
+   "H",
+   "K",
+   "L",
+   "SIGFP"
+  ],
+  "_datasets": {
+   "H": 0,
+   "K": 0,
+   "L": 0,
+   "FreeR_flag": 0,
+   "FP": 1,
+   "SIGFP": 1
+  },
+  "_how": {
+   "FP": "matched by label",
+   "SIGFP": "matched by label",
+   "FREE": "matched by label"
+  }
+ },
+ "converted_from_mmcif": true,
+ "r_initial": 0.2311,
+ "r_final": 0.2,
+ "rfree_initial": 0.2468,
+ "rfree_final": 0.237,
+ "delta_r": -0.0311,
+ "delta_rfree": -0.0098,
+ "n_cycles_in_log": 4,
+ "ligands": {
+  "preserved": true,
+  "summary": "5 ligand instance(s), 39 heavy atoms, every component and atom present, none moved beyond 1.0 A",
+  "n_instances_after": 5,
+  "n_heavy_atoms_after": 39
+ },
+ "inputs_unchanged": true,
+ "controls_run": 10,
+ "controls_failed": 0,
+ "what_this_does_not_establish": "that this refinement improved the model. R-work is the fitted objective, so added parameters can lower it without the model being closer to the truth. R-free is computed on reflections withheld from refinement, so it can move either way: a rise is consistent with overfitting and does not on its own identify it, and a fall is consistent with a real improvement and does not on its own establish one. Keep the free set intact across every cycle, and read a global statistic together with the local evidence at the atoms that changed. Three cycles is not a refinement protocol. The controls establish that the path runs, that its numbers are read from the log at two time points, and that its guarantees about inputs and ligands hold on a deposited structure.",
+ "_rerun_note": "An incidental re-run of the end-to-end refinement. Kept as EVIDENCE that refmac5 is not bit-reproducible across runs on one machine, and NOT as a replacement for the registered measurement: the registered claims were fixed against the earlier run and this record does not supersede it. The property this establishes is the one to carry forward: a repeated refinement from identical inputs does not reproduce byte for byte, so a comparison across runs is only a comparison once the build and the load are shown to match."
+}

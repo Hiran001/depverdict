@@ -1,0 +1,295 @@
+{
+  "rule": [
+    "model and structure factors both present",
+    "at least one ligand instance whose component is not a polymer-linking type, established from the CCD's _chem_comp.type or the monomer library's _chem_comp.group; a component whose class could not be established excludes the entry rather than passing",
+    "every ligand component present in the CCP4 monomer library",
+    "at least 500 atoms",
+    "fewest atoms first, then the first whose reflections the driver's own detect_columns accepts (REFMAC needs an amplitude and its sigma)"
+  ],
+  "min_atoms": 500,
+  "not_in_the_rule": "no quantity describing the fit, the resolution or the outcome of a refinement enters this choice",
+  "monomer_library": "/opt/xtal/ccp4-9/lib/data/monomers",
+  "models_examined": 200,
+  "n_candidates": 141,
+  "rejected": {
+    "no_sf": 26,
+    "no_ligand": 14,
+    "ligand_not_in_lib": 13,
+    "unreadable": 0,
+    "only_polymer_linking_ligands": 6,
+    "component_class_unknown": 0,
+    "too_small": 0,
+    "reflection_columns_unusable": 2
+  },
+  "chosen": {
+    "entry": "1DUH",
+    "model": "bench/cohort_files/1DUH.cif",
+    "sf": "bench/cohort_files/1DUH-sf.cif",
+    "n_atoms": 988,
+    "n_waters": 6,
+    "ligand_codes": [
+      "LU",
+      "MG",
+      "PGP",
+      "SO4"
+    ],
+    "component_classes": {
+      "LU": {
+        "verdict": "free-standing",
+        "source": "CCD _chem_comp.type",
+        "raw": "NON-POLYMER"
+      },
+      "MG": {
+        "verdict": "free-standing",
+        "source": "CCD _chem_comp.type",
+        "raw": "NON-POLYMER"
+      },
+      "PGP": {
+        "verdict": "polymer-linking",
+        "source": "CCD _chem_comp.type",
+        "raw": "RNA LINKING"
+      },
+      "SO4": {
+        "verdict": "free-standing",
+        "source": "CCD _chem_comp.type",
+        "raw": "NON-POLYMER"
+      }
+    },
+    "free_standing_ligands": [
+      "LU",
+      "MG",
+      "SO4"
+    ],
+    "n_ligand_instances": 5,
+    "columns": {
+      "FP": "FP",
+      "SIGFP": "SIGFP",
+      "FREE": "FreeR_flag"
+    }
+  },
+  "water_rule": [
+    "the same candidate pool as `chosen`",
+    "the most ordered waters, so the relative EDIAm floor has at least the 20 waters it requires",
+    "reflections the driver's detect_columns accepts"
+  ],
+  "chosen_for_waters": {
+    "entry": "1RMT",
+    "model": "bench/cohort_files/1RMT.cif",
+    "sf": "bench/cohort_files/1RMT-sf.cif",
+    "n_atoms": 7903,
+    "n_waters": 1233,
+    "ligand_codes": [
+      "ADN",
+      "MG"
+    ],
+    "component_classes": {
+      "ADN": {
+        "verdict": "free-standing",
+        "source": "CCD _chem_comp.type",
+        "raw": "NON-POLYMER"
+      },
+      "MG": {
+        "verdict": "free-standing",
+        "source": "CCD _chem_comp.type",
+        "raw": "NON-POLYMER"
+      }
+    },
+    "free_standing_ligands": [
+      "ADN",
+      "MG"
+    ],
+    "n_ligand_instances": 8
+  },
+  "rejected_on_columns": [
+    {
+      "entry": "2PAL",
+      "why": "RefmacFailed: /tmp/tmpbwl68o9k/reflections_from_mmcif.mtz: could not identify an observation to refine against. Neither an amplitude and its sigma (FP, SIGFP) nor a mean intensity and its sigma (IP, SIGIP) could be resolved. Columns present: H (type H, dataset 0), K (type H, dataset 0), L (type H, dataset 0), FreeR_flag (type I, dataset 0), FP (type F, dataset 1)"
+    },
+    {
+      "entry": "1NNX",
+      "why": "states intensities and no amplitude column, which refmac.run refuses: LABIN IP/SIGIP works only with the twin keyword, a different protocol. Converting is a data-reduction choice and is not made here"
+    }
+  ],
+  "n_rejected_on_columns": 2,
+  "runners_up": [
+    {
+      "entry": "2PAL",
+      "model": "bench/cohort_files/2PAL.cif",
+      "sf": "bench/cohort_files/2PAL-sf.cif",
+      "n_atoms": 870,
+      "n_waters": 62,
+      "ligand_codes": [
+        "ACE",
+        "MN"
+      ],
+      "component_classes": {
+        "ACE": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        },
+        "MN": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "ACE",
+        "MN"
+      ],
+      "n_ligand_instances": 4
+    },
+    {
+      "entry": "1NNX",
+      "model": "bench/cohort_files/1NNX.cif",
+      "sf": "bench/cohort_files/1NNX-sf.cif",
+      "n_atoms": 910,
+      "n_waters": 125,
+      "ligand_codes": [
+        "SO4"
+      ],
+      "component_classes": {
+        "SO4": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "SO4"
+      ],
+      "n_ligand_instances": 1
+    },
+    {
+      "entry": "2AXI",
+      "model": "bench/cohort_files/2AXI.cif",
+      "sf": "bench/cohort_files/2AXI-sf.cif",
+      "n_atoms": 1029,
+      "n_waters": 96,
+      "ligand_codes": [
+        "6CW",
+        "DPR",
+        "MPO",
+        "SO4"
+      ],
+      "component_classes": {
+        "6CW": {
+          "verdict": "polymer-linking",
+          "source": "CCD _chem_comp.type",
+          "raw": "L-PEPTIDE LINKING"
+        },
+        "DPR": {
+          "verdict": "polymer-linking",
+          "source": "CCD _chem_comp.type",
+          "raw": "D-PEPTIDE LINKING"
+        },
+        "MPO": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        },
+        "SO4": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "MPO",
+        "SO4"
+      ],
+      "n_ligand_instances": 5
+    },
+    {
+      "entry": "3LV9",
+      "model": "bench/cohort_files/3LV9.cif",
+      "sf": "bench/cohort_files/3LV9-sf.cif",
+      "n_atoms": 1074,
+      "n_waters": 13,
+      "ligand_codes": [
+        "MSE",
+        "PO4"
+      ],
+      "component_classes": {
+        "MSE": {
+          "verdict": "polymer-linking",
+          "source": "CCD _chem_comp.type",
+          "raw": "L-PEPTIDE LINKING"
+        },
+        "PO4": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "PO4"
+      ],
+      "n_ligand_instances": 3
+    },
+    {
+      "entry": "7Q1R",
+      "model": "bench/cohort_files/7Q1R.cif",
+      "sf": "bench/cohort_files/7Q1R-sf.cif",
+      "n_atoms": 1129,
+      "n_waters": 93,
+      "ligand_codes": [
+        "ACE",
+        "EOH",
+        "NA",
+        "NH2"
+      ],
+      "component_classes": {
+        "ACE": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        },
+        "EOH": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        },
+        "NA": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        },
+        "NH2": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "ACE",
+        "EOH",
+        "NA",
+        "NH2"
+      ],
+      "n_ligand_instances": 5
+    },
+    {
+      "entry": "2FT7",
+      "model": "bench/cohort_files/2FT7.cif",
+      "sf": "bench/cohort_files/2FT7-sf.cif",
+      "n_atoms": 1131,
+      "n_waters": 164,
+      "ligand_codes": [
+        "CU1"
+      ],
+      "component_classes": {
+        "CU1": {
+          "verdict": "free-standing",
+          "source": "CCD _chem_comp.type",
+          "raw": "NON-POLYMER"
+        }
+      },
+      "free_standing_ligands": [
+        "CU1"
+      ],
+      "n_ligand_instances": 1
+    }
+  ]
+}

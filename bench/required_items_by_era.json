@@ -1,0 +1,38 @@
+{
+ "absent_by_item_and_era": {
+  "beamline": {
+   "from_2008": 6,
+   "pre_2008": 26
+  },
+  "collection temperature": {
+   "pre_2008": 16
+  },
+  "crystallisation conditions": {
+   "from_2008": 1,
+   "pre_2008": 15
+  },
+  "detector": {
+   "pre_2008": 13
+  },
+  "expression host": {
+   "from_2008": 5,
+   "pre_2008": 24
+  },
+  "source organism": {
+   "from_2008": 1,
+   "pre_2008": 2
+  },
+  "wavelength": {
+   "from_2008": 1,
+   "pre_2008": 12
+  }
+ },
+ "directory": "bench/cohort_files",
+ "entries_by_era": {
+  "from_2008": 100,
+  "pre_2008": 100
+ },
+ "onedep_sf_mandate": "2008-02-01",
+ "undated": [],
+ "path_spelling_note": "absolute paths into a home directory were rewritten relative to the repository root on 2026-11-23. No value was re-measured: the generator and the inputs are the same files under a different spelling, and an absolute path in a provenance field is one nobody else can follow as well as a name nobody else should read."
+}

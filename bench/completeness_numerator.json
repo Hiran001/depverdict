@@ -1,0 +1,2444 @@
+{
+ "target_pct": 99.0,
+ "tie_points": 0.5,
+ "journal_overall_threshold_pct": 93.0,
+ "entries_stating_overall_completeness": 157,
+ "entries_below_the_journal_overall_threshold": 13,
+ "cohort_files": 174,
+ "measured": 171,
+ "carrying_both": 30,
+ "with_archive_figure": 49,
+ "discriminating": 12,
+ "agreement_within_0.3pts": {
+  "amplitude": 11,
+  "intensity": 0
+ },
+ "below_target_under_selector": 102,
+ "selector_denominator": 171,
+ "rows": [
+  {
+   "entry": "1AFQ",
+   "d_min": 1.8,
+   "predicted_unique": 23000,
+   "stated_overall": 98.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.47,
+    "rows": 92.47
+   },
+   "archive_reported": 92.47
+  },
+  {
+   "entry": "1AGN",
+   "d_min": 3.0,
+   "predicted_unique": 38865,
+   "stated_overall": 87.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 89.09,
+    "rows": 89.09
+   },
+   "archive_reported": 84.41
+  },
+  {
+   "entry": "1AYB",
+   "d_min": 3.0,
+   "predicted_unique": 3419,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 85.93,
+    "rows": 85.93
+   },
+   "archive_reported": 74.32
+  },
+  {
+   "entry": "1BHX",
+   "d_min": 2.3,
+   "predicted_unique": 16214,
+   "stated_overall": 95.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.54,
+    "rows": 92.54
+   },
+   "archive_reported": 92.54
+  },
+  {
+   "entry": "1BO5",
+   "d_min": 3.2,
+   "predicted_unique": 49710,
+   "stated_overall": 94.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.85,
+    "rows": 93.85
+   },
+   "archive_reported": 93.84
+  },
+  {
+   "entry": "1BZ0",
+   "d_min": 1.5,
+   "predicted_unique": 88307,
+   "stated_overall": 95.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.82,
+    "rows": 95.85
+   },
+   "archive_reported": 95.1
+  },
+  {
+   "entry": "1CKU",
+   "d_min": 1.2,
+   "predicted_unique": 53083,
+   "stated_overall": 97.4,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 96.22,
+    "rows": 97.62
+   },
+   "archive_reported": 96.22
+  },
+  {
+   "entry": "1DUH",
+   "d_min": 2.7,
+   "predicted_unique": 6821,
+   "stated_overall": 98.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 154.51,
+    "rows": 184.18
+   },
+   "archive_reported": 83.72
+  },
+  {
+   "entry": "1E8C",
+   "d_min": 2.0,
+   "predicted_unique": 74682,
+   "stated_overall": 98.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.31,
+    "rows": 97.31
+   },
+   "archive_reported": 98.07
+  },
+  {
+   "entry": "1ECQ",
+   "d_min": 2.0,
+   "predicted_unique": 136995,
+   "stated_overall": 97.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.94,
+    "rows": 92.94
+   },
+   "archive_reported": 93.77
+  },
+  {
+   "entry": "1FOC",
+   "d_min": 3.0,
+   "predicted_unique": 5381,
+   "stated_overall": 98.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.49,
+    "rows": 98.49
+   },
+   "archive_reported": 98.07
+  },
+  {
+   "entry": "1FSL",
+   "d_min": 2.3,
+   "predicted_unique": 14358,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 52.76,
+    "rows": 52.76
+   },
+   "archive_reported": 48.38
+  },
+  {
+   "entry": "1H61",
+   "d_min": 1.4,
+   "predicted_unique": 69870,
+   "stated_overall": 97.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.58,
+    "rows": 97.58
+   },
+   "archive_reported": 97.58
+  },
+  {
+   "entry": "1HLP",
+   "d_min": 3.2,
+   "predicted_unique": 15675,
+   "stated_overall": 88.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 157.19,
+    "rows": 157.19
+   },
+   "archive_reported": 73.18
+  },
+  {
+   "entry": "1HX1",
+   "d_min": 1.9,
+   "predicted_unique": 44089,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.23,
+    "rows": 99.23
+   },
+   "archive_reported": 99.2
+  },
+  {
+   "entry": "1K2E",
+   "d_min": 1.8,
+   "predicted_unique": 31008,
+   "stated_overall": 98.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.71,
+    "rows": 98.71
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1L2J",
+   "d_min": 2.95,
+   "predicted_unique": 14948,
+   "stated_overall": 99.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.63,
+    "rows": 99.63
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1L7N",
+   "d_min": 1.8,
+   "predicted_unique": 41943,
+   "stated_overall": 99.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 96.92,
+    "rows": 98.95
+   },
+   "archive_reported": 96.87
+  },
+  {
+   "entry": "1NNX",
+   "d_min": 1.45,
+   "predicted_unique": 16562,
+   "stated_overall": 92.5,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 88.9,
+    "rows": 92.51
+   },
+   "archive_reported": 88.78
+  },
+  {
+   "entry": "1PK5",
+   "d_min": 2.4,
+   "predicted_unique": 18126,
+   "stated_overall": 99.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.05,
+    "rows": 99.05
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1Q44",
+   "d_min": 1.9,
+   "predicted_unique": 32812,
+   "stated_overall": 99.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.17,
+    "rows": 99.17
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1QJF",
+   "d_min": 1.4,
+   "predicted_unique": 67351,
+   "stated_overall": 85.3,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 77.38,
+    "rows": 81.97
+   },
+   "archive_reported": 77.34
+  },
+  {
+   "entry": "1RMT",
+   "d_min": 1.4,
+   "predicted_unique": 172672,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 146.75,
+    "rows": 146.75
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1RZD",
+   "d_min": 1.9,
+   "predicted_unique": 19869,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 66.31,
+    "rows": 66.31
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1THW",
+   "d_min": 1.75,
+   "predicted_unique": 27604,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.91,
+    "rows": 93.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1W60",
+   "d_min": 3.15,
+   "predicted_unique": 9435,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.7,
+    "rows": 97.7
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1WAW",
+   "d_min": 1.75,
+   "predicted_unique": 35776,
+   "stated_overall": 99.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.98,
+    "rows": 98.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1XDL",
+   "d_min": 3.0,
+   "predicted_unique": 88737,
+   "stated_overall": 94.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 84.49,
+    "rows": 95.22
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1XQS",
+   "d_min": 2.9,
+   "predicted_unique": 24814,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.79,
+    "rows": 99.79
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1YAK",
+   "d_min": 2.5,
+   "predicted_unique": 35917,
+   "stated_overall": 93.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.04,
+    "rows": 93.04
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1YPO",
+   "d_min": 3.0,
+   "predicted_unique": 24559,
+   "stated_overall": 97.5,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 93.07,
+    "amplitude": 93.07,
+    "rows": 97.63
+   },
+   "archive_reported": 90.22
+  },
+  {
+   "entry": "1YUL",
+   "d_min": 2.0,
+   "predicted_unique": 16921,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 179.58,
+    "amplitude": 179.58,
+    "rows": 183.17
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1YY9",
+   "d_min": 2.605,
+   "predicted_unique": 48209,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.18,
+    "rows": 98.18
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1Z3Q",
+   "d_min": 1.7,
+   "predicted_unique": 20757,
+   "stated_overall": 96.9,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 96.21,
+    "amplitude": 96.68,
+    "rows": 99.86
+   },
+   "archive_reported": 96.8
+  },
+  {
+   "entry": "1Z6I",
+   "d_min": 2.5,
+   "predicted_unique": 7466,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.22,
+    "rows": 99.83
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1Z6N",
+   "d_min": 1.5,
+   "predicted_unique": 27948,
+   "stated_overall": 97.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.15,
+    "rows": 99.75
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1ZMX",
+   "d_min": 3.1,
+   "predicted_unique": 39991,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.9,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1ZQO",
+   "d_min": 3.2,
+   "predicted_unique": 8749,
+   "stated_overall": 90.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 89.83,
+    "rows": 90.06
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1ZTP",
+   "d_min": 2.5,
+   "predicted_unique": 32094,
+   "stated_overall": 98.6,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.07,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "1ZZM",
+   "d_min": 1.8,
+   "predicted_unique": 22311,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 93.25,
+    "amplitude": 99.23,
+    "rows": 100.0
+   },
+   "archive_reported": 99.16
+  },
+  {
+   "entry": "2A1O",
+   "d_min": 1.55,
+   "predicted_unique": 114050,
+   "stated_overall": 95.3,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 95.18,
+    "amplitude": 95.18,
+    "rows": 97.83
+   },
+   "archive_reported": 95.52
+  },
+  {
+   "entry": "2A9F",
+   "d_min": 2.5,
+   "predicted_unique": 28047,
+   "stated_overall": 99.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.25,
+    "rows": 94.25
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2AF3",
+   "d_min": 2.6,
+   "predicted_unique": 25328,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.75,
+    "rows": 99.75
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2AS2",
+   "d_min": 1.45,
+   "predicted_unique": 73296,
+   "stated_overall": 98.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 95.42,
+    "amplitude": 95.42,
+    "rows": 98.62
+   },
+   "archive_reported": 95.08
+  },
+  {
+   "entry": "2ASN",
+   "d_min": 1.7,
+   "predicted_unique": 18247,
+   "stated_overall": 73.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 73.89,
+    "rows": 99.8
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2AXI",
+   "d_min": 1.4,
+   "predicted_unique": 21634,
+   "stated_overall": 98.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.69,
+    "rows": 99.69
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2BCK",
+   "d_min": 2.8,
+   "predicted_unique": 28601,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.02,
+    "rows": 99.92
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2BIX",
+   "d_min": 2.68,
+   "predicted_unique": 44988,
+   "stated_overall": 98.6,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.63,
+    "rows": 98.63
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2BOQ",
+   "d_min": 1.33,
+   "predicted_unique": 87100,
+   "stated_overall": 98.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.92,
+    "rows": 98.92
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2CE4",
+   "d_min": 2.2,
+   "predicted_unique": 20632,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.68,
+    "rows": 99.68
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2DY2",
+   "d_min": 2.26,
+   "predicted_unique": 15085,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.73,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2ENG",
+   "d_min": 1.5,
+   "predicted_unique": 29343,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.19,
+    "rows": 98.19
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2FT7",
+   "d_min": 1.4,
+   "predicted_unique": 20996,
+   "stated_overall": 99.6,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.32,
+    "rows": 99.99
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2GF3",
+   "d_min": 1.3,
+   "predicted_unique": 179353,
+   "stated_overall": 95.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.43,
+    "rows": 95.06
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2H5X",
+   "d_min": 2.7,
+   "predicted_unique": 24034,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.43,
+    "rows": 99.43
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2HAE",
+   "d_min": 3.13,
+   "predicted_unique": 33855,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.9,
+    "rows": 99.23
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2I04",
+   "d_min": 2.15,
+   "predicted_unique": 8655,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.43,
+    "rows": 99.43
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2IVJ",
+   "d_min": 1.46,
+   "predicted_unique": 59123,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.94,
+    "rows": 99.94
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2J4L",
+   "d_min": 2.8,
+   "predicted_unique": 96590,
+   "stated_overall": 94.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.58,
+    "rows": 94.58
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2J7N",
+   "d_min": 2.3,
+   "predicted_unique": 117231,
+   "stated_overall": 97.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.38,
+    "rows": 99.66
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2O7O",
+   "d_min": 1.89,
+   "predicted_unique": 16308,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.28,
+    "rows": 99.75
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2OKA",
+   "d_min": 2.5,
+   "predicted_unique": 14718,
+   "stated_overall": 99.3,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 180.14,
+    "amplitude": 180.14,
+    "rows": 183.25
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2OLJ",
+   "d_min": 2.05,
+   "predicted_unique": 29833,
+   "stated_overall": 92.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.23,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2P45",
+   "d_min": 1.1,
+   "predicted_unique": 93523,
+   "stated_overall": 97.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.14,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2PAL",
+   "d_min": 1.8,
+   "predicted_unique": 8858,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 80.04,
+    "rows": 80.04
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2QPA",
+   "d_min": 3.2,
+   "predicted_unique": 24455,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 94.64,
+    "amplitude": 94.64,
+    "rows": 99.04
+   },
+   "archive_reported": 94.92
+  },
+  {
+   "entry": "2RFR",
+   "d_min": 1.16,
+   "predicted_unique": 60431,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.37,
+    "rows": 99.99
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2RTA",
+   "d_min": 1.39,
+   "predicted_unique": 30580,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 91.65,
+    "rows": 91.65
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2V1U",
+   "d_min": 3.1,
+   "predicted_unique": 13190,
+   "stated_overall": 99.3,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.12,
+    "rows": 99.12
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2V35",
+   "d_min": 1.67,
+   "predicted_unique": 25958,
+   "stated_overall": 96.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.86,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2W3M",
+   "d_min": 1.6,
+   "predicted_unique": 53595,
+   "stated_overall": 98.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.13,
+    "rows": 98.13
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "2ZCM",
+   "d_min": 1.33,
+   "predicted_unique": 89332,
+   "stated_overall": 98.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 82.5,
+    "rows": 82.5
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "31LC",
+   "d_min": 2.52,
+   "predicted_unique": 12521,
+   "stated_overall": 96.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.98,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3AV5",
+   "d_min": 3.25,
+   "predicted_unique": 27669,
+   "stated_overall": 95.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.49,
+    "rows": 95.49
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3BDQ",
+   "d_min": 2.0,
+   "predicted_unique": 15839,
+   "stated_overall": 93.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.67,
+    "rows": 99.94
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3BHY",
+   "d_min": 1.24,
+   "predicted_unique": 68815,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 94.3,
+    "rows": 99.31
+   },
+   "archive_reported": 94.52
+  },
+  {
+   "entry": "3GBP",
+   "d_min": 2.4,
+   "predicted_unique": 11857,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 81.55,
+    "rows": 81.65
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3GT7",
+   "d_min": 2.3,
+   "predicted_unique": 7237,
+   "stated_overall": 94.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.74,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3K13",
+   "d_min": 2.0,
+   "predicted_unique": 93273,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.39,
+    "rows": 99.39
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3LV9",
+   "d_min": 2.4,
+   "predicted_unique": 5967,
+   "stated_overall": 98.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.06,
+    "rows": 99.97
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3NQO",
+   "d_min": 2.2,
+   "predicted_unique": 20216,
+   "stated_overall": 98.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.2,
+    "rows": 99.68
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3NRK",
+   "d_min": 3.1,
+   "predicted_unique": 15910,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.76,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "3ULO",
+   "d_min": 3.24,
+   "predicted_unique": 242,
+   "stated_overall": 94.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.63,
+    "rows": 99.59
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4BAJ",
+   "d_min": 2.3,
+   "predicted_unique": 37159,
+   "stated_overall": 94.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.06,
+    "rows": 94.06
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4BF3",
+   "d_min": 2.37,
+   "predicted_unique": 13727,
+   "stated_overall": 99.7,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 94.16,
+    "amplitude": 99.25,
+    "rows": 99.25
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4EVB",
+   "d_min": 2.5,
+   "predicted_unique": 9989,
+   "stated_overall": 99.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.03,
+    "rows": 98.03
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4FA6",
+   "d_min": 2.7,
+   "predicted_unique": 28395,
+   "stated_overall": 96.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 91.95,
+    "amplitude": 96.57,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4GQQ",
+   "d_min": 1.35,
+   "predicted_unique": 99012,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.35,
+    "rows": 99.35
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4HQS",
+   "d_min": 1.48,
+   "predicted_unique": 30632,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 98.95,
+    "rows": 100.0
+   },
+   "archive_reported": 98.95
+  },
+  {
+   "entry": "4I7B",
+   "d_min": 3.0,
+   "predicted_unique": 8173,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.4,
+    "rows": 99.94
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4JMI",
+   "d_min": 1.5,
+   "predicted_unique": 38547,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.99,
+    "rows": 99.99
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4KMO",
+   "d_min": 2.6,
+   "predicted_unique": 32232,
+   "stated_overall": 98.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.07,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4L7V",
+   "d_min": 2.05,
+   "predicted_unique": 12050,
+   "stated_overall": 99.87,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 97.59,
+    "rows": 100.0
+   },
+   "archive_reported": 97.59
+  },
+  {
+   "entry": "4LK2",
+   "d_min": 2.12,
+   "predicted_unique": 55314,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.31,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4NHK",
+   "d_min": 1.9,
+   "predicted_unique": 60771,
+   "stated_overall": 99.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 94.16,
+    "rows": 98.53
+   },
+   "archive_reported": 94.31
+  },
+  {
+   "entry": "4ON0",
+   "d_min": 3.0,
+   "predicted_unique": 26463,
+   "stated_overall": 89.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 72.97,
+    "rows": 99.77
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4ONT",
+   "d_min": 2.15,
+   "predicted_unique": 90875,
+   "stated_overall": 97.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.0,
+    "rows": 97.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4UO8",
+   "d_min": 3.0,
+   "predicted_unique": 20602,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.29,
+    "rows": 99.29
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4UV9",
+   "d_min": 3.0,
+   "predicted_unique": 49928,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.3,
+    "rows": 99.3
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4V8K",
+   "d_min": 3.006,
+   "predicted_unique": 190031,
+   "stated_overall": 88.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 88.2,
+    "rows": 88.2
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4XS2",
+   "d_min": 2.73,
+   "predicted_unique": 37559,
+   "stated_overall": 96.1,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 87.78,
+    "amplitude": 95.51,
+    "rows": 99.98
+   },
+   "archive_reported": 86.25
+  },
+  {
+   "entry": "4Z60",
+   "d_min": 2.5,
+   "predicted_unique": 14542,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 96.82,
+    "amplitude": 97.48,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "4ZMT",
+   "d_min": 2.7,
+   "predicted_unique": 43842,
+   "stated_overall": 99.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.05,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5AOI",
+   "d_min": 1.78,
+   "predicted_unique": 47188,
+   "stated_overall": 99.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 93.07,
+    "amplitude": 99.43,
+    "rows": 99.43
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5BV3",
+   "d_min": 2.25,
+   "predicted_unique": 83804,
+   "stated_overall": 99.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.89,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5DKX",
+   "d_min": 1.4,
+   "predicted_unique": 209747,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.56,
+    "rows": 99.94
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5FDP",
+   "d_min": 2.25,
+   "predicted_unique": 15257,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 98.83,
+    "amplitude": 99.95,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5JI3",
+   "d_min": 3.0,
+   "predicted_unique": 54290,
+   "stated_overall": 85.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 85.74,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5JOF",
+   "d_min": 3.208,
+   "predicted_unique": 38191,
+   "stated_overall": 96.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.98,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5MBB",
+   "d_min": 3.1,
+   "predicted_unique": 17206,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.92,
+    "rows": 99.92
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5MPN",
+   "d_min": 1.23,
+   "predicted_unique": 35992,
+   "stated_overall": 95.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 93.94,
+    "rows": 95.22
+   },
+   "archive_reported": 93.94
+  },
+  {
+   "entry": "5PSK",
+   "d_min": 1.38,
+   "predicted_unique": 66188,
+   "stated_overall": 96.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.99,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5T4A",
+   "d_min": 2.1,
+   "predicted_unique": 48391,
+   "stated_overall": 93.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 92.49,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5TZY",
+   "d_min": 3.22,
+   "predicted_unique": 10182,
+   "stated_overall": null,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.27,
+    "rows": 93.27
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5UHO",
+   "d_min": 3.21,
+   "predicted_unique": 21328,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.84,
+    "rows": 99.84
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5VRO",
+   "d_min": 2.257,
+   "predicted_unique": 29413,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 97.77,
+    "amplitude": 99.29,
+    "rows": 99.98
+   },
+   "archive_reported": 99.29
+  },
+  {
+   "entry": "5VZN",
+   "d_min": 1.7,
+   "predicted_unique": 13946,
+   "stated_overall": 80.5,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 79.38,
+    "amplitude": 80.14,
+    "rows": 99.92
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5X2J",
+   "d_min": 1.4,
+   "predicted_unique": 40408,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.99,
+    "rows": 99.99
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "5Z1T",
+   "d_min": 1.42,
+   "predicted_unique": 25146,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 97.92,
+    "amplitude": 99.94,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6AN0",
+   "d_min": 1.85,
+   "predicted_unique": 40006,
+   "stated_overall": 99.4,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.43,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6CI5",
+   "d_min": 2.00003052726,
+   "predicted_unique": 19308,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 99.33,
+    "rows": 100.0
+   },
+   "archive_reported": 99.33
+  },
+  {
+   "entry": "6FNM",
+   "d_min": 1.157,
+   "predicted_unique": 99469,
+   "stated_overall": 97.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.53,
+    "rows": 97.53
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6H0M",
+   "d_min": 1.25,
+   "predicted_unique": 76842,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.96,
+    "rows": 99.96
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6IED",
+   "d_min": 3.0,
+   "predicted_unique": 9004,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.38,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6JTU",
+   "d_min": 2.1,
+   "predicted_unique": 197484,
+   "stated_overall": 97.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.39,
+    "rows": 99.72
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6KL5",
+   "d_min": 3.09,
+   "predicted_unique": 12700,
+   "stated_overall": 96.1,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 93.26,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6N5O",
+   "d_min": 2.708,
+   "predicted_unique": 24401,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.82,
+    "rows": 99.94
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6NH7",
+   "d_min": 1.9,
+   "predicted_unique": 75103,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 88.74,
+    "amplitude": 99.95,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6OZ1",
+   "d_min": 1.97,
+   "predicted_unique": 67596,
+   "stated_overall": 98.8,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 93.05,
+    "rows": 98.78
+   },
+   "archive_reported": 93.04
+  },
+  {
+   "entry": "6S3Z",
+   "d_min": 1.85,
+   "predicted_unique": 192070,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 96.27,
+    "amplitude": 99.97,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6S7L",
+   "d_min": 2.6,
+   "predicted_unique": 32103,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.65,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6UNV",
+   "d_min": 3.0,
+   "predicted_unique": 5138,
+   "stated_overall": 99.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.92,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6V8Q",
+   "d_min": 2.69958498172,
+   "predicted_unique": 70119,
+   "stated_overall": 97.6,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 76.72,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6ZB8",
+   "d_min": 1.35,
+   "predicted_unique": 146272,
+   "stated_overall": 95.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.17,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "6ZP8",
+   "d_min": 3.0,
+   "predicted_unique": 212667,
+   "stated_overall": 99.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.36,
+    "rows": 98.36
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7EBX",
+   "d_min": 2.89,
+   "predicted_unique": 12627,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 99.54,
+    "rows": 100.21
+   },
+   "archive_reported": 99.54
+  },
+  {
+   "entry": "7GOV",
+   "d_min": 1.34,
+   "predicted_unique": 90091,
+   "stated_overall": 96.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 94.78,
+    "rows": 99.91
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7JUS",
+   "d_min": 2.99,
+   "predicted_unique": 26461,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.94,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7KYT",
+   "d_min": 1.35,
+   "predicted_unique": 164596,
+   "stated_overall": 98.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 98.48,
+    "rows": 99.96
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7LUO",
+   "d_min": 3.17,
+   "predicted_unique": 16411,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 90.34,
+    "amplitude": 99.16,
+    "rows": 99.16
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7LXI",
+   "d_min": 1.95,
+   "predicted_unique": 22267,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.89,
+    "rows": 99.97
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7MOG",
+   "d_min": 1.8,
+   "predicted_unique": 59854,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.72,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7Q1R",
+   "d_min": 1.08,
+   "predicted_unique": 25697,
+   "stated_overall": 99.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 89.37,
+    "rows": 100.0
+   },
+   "archive_reported": 89.36
+  },
+  {
+   "entry": "7QEM",
+   "d_min": 3.09,
+   "predicted_unique": 44427,
+   "stated_overall": 98.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 93.23,
+    "rows": 99.89
+   },
+   "archive_reported": 93.27
+  },
+  {
+   "entry": "7URZ",
+   "d_min": 3.45,
+   "predicted_unique": 8524,
+   "stated_overall": 99.2,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.75,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7VRE",
+   "d_min": 2.507,
+   "predicted_unique": 18033,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 96.15,
+    "amplitude": 99.82,
+    "rows": 100.0
+   },
+   "archive_reported": 99.82
+  },
+  {
+   "entry": "7XIO",
+   "d_min": 2.64,
+   "predicted_unique": 82793,
+   "stated_overall": 99.9842,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.61,
+    "rows": 99.65
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "7ZFV",
+   "d_min": 1.37,
+   "predicted_unique": 28085,
+   "stated_overall": 84.7,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 84.78,
+    "rows": 100.21
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8ANK",
+   "d_min": 1.3,
+   "predicted_unique": 1159,
+   "stated_overall": 99.83,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 97.5,
+    "rows": 99.74
+   },
+   "archive_reported": 97.5
+  },
+  {
+   "entry": "8BZG",
+   "d_min": 1.49,
+   "predicted_unique": 47266,
+   "stated_overall": 99.9,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 95.25,
+    "amplitude": 99.88,
+    "rows": 100.0
+   },
+   "archive_reported": 99.88
+  },
+  {
+   "entry": "8F5G",
+   "d_min": 2.7,
+   "predicted_unique": 23794,
+   "stated_overall": 99.84,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 95.69,
+    "rows": 99.98
+   },
+   "archive_reported": 95.69
+  },
+  {
+   "entry": "8H5L",
+   "d_min": 1.7,
+   "predicted_unique": 98911,
+   "stated_overall": 95.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.1,
+    "rows": 99.97
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8KAP",
+   "d_min": 2.2,
+   "predicted_unique": 89725,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.94,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8OV5",
+   "d_min": 1.15,
+   "predicted_unique": 518863,
+   "stated_overall": 85.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 79.57,
+    "rows": 100.0
+   },
+   "archive_reported": 79.56
+  },
+  {
+   "entry": "8P1F",
+   "d_min": 2.1,
+   "predicted_unique": 260168,
+   "stated_overall": 99.68,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.7,
+    "rows": 99.7
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8PQ9",
+   "d_min": 1.7,
+   "predicted_unique": 75027,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.96,
+    "rows": 99.96
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8Q2U",
+   "d_min": 1.36,
+   "predicted_unique": 70963,
+   "stated_overall": 96.6,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 97.03,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8SSX",
+   "d_min": 1.65,
+   "predicted_unique": 21088,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.48,
+    "rows": 99.48
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8T0N",
+   "d_min": 1.86,
+   "predicted_unique": 42870,
+   "stated_overall": 99.5,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 96.08,
+    "amplitude": 99.43,
+    "rows": 100.0
+   },
+   "archive_reported": 99.43
+  },
+  {
+   "entry": "8UF5",
+   "d_min": 2.5,
+   "predicted_unique": 119849,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.96,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8VG7",
+   "d_min": 1.24,
+   "predicted_unique": 29148,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.76,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "8VH8",
+   "d_min": 2.85,
+   "predicted_unique": 84111,
+   "stated_overall": 98.72,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 94.85,
+    "amplitude": 98.52,
+    "rows": 99.8
+   },
+   "archive_reported": 98.72
+  },
+  {
+   "entry": "8W1N",
+   "d_min": 1.6,
+   "predicted_unique": 32301,
+   "stated_overall": 97.7,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 84.16,
+    "amplitude": 96.29,
+    "rows": 99.87
+   },
+   "archive_reported": 96.45
+  },
+  {
+   "entry": "8XAR",
+   "d_min": 1.19,
+   "predicted_unique": 120395,
+   "stated_overall": 97.6,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 92.45,
+    "amplitude": 97.39,
+    "rows": 100.0
+   },
+   "archive_reported": 97.39
+  },
+  {
+   "entry": "8YSW",
+   "d_min": 2.61,
+   "predicted_unique": 80645,
+   "stated_overall": 99.95,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 94.22,
+    "amplitude": 99.95,
+    "rows": 100.0
+   },
+   "archive_reported": 99.95
+  },
+  {
+   "entry": "9D9Y",
+   "d_min": 1.8,
+   "predicted_unique": 44388,
+   "stated_overall": 99.95,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": false,
+   "candidates": {
+    "intensity": 95.88,
+    "rows": 99.99
+   },
+   "archive_reported": 95.88
+  },
+  {
+   "entry": "9DK2",
+   "d_min": 2.5,
+   "predicted_unique": 37783,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 91.67,
+    "amplitude": 99.95,
+    "rows": 100.0
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "9IFE",
+   "d_min": 1.68,
+   "predicted_unique": 243230,
+   "stated_overall": 100.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 99.52,
+    "rows": 99.91
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "9IYE",
+   "d_min": 2.39,
+   "predicted_unique": 45438,
+   "stated_overall": 96.0,
+   "stated_outer": null,
+   "has_intensities": false,
+   "has_amplitudes": true,
+   "candidates": {
+    "amplitude": 95.4,
+    "rows": 99.98
+   },
+   "archive_reported": null
+  },
+  {
+   "entry": "9LJV",
+   "d_min": 2.25,
+   "predicted_unique": 49442,
+   "stated_overall": 99.8,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 97.21,
+    "amplitude": 99.95,
+    "rows": 100.0
+   },
+   "archive_reported": 99.94
+  },
+  {
+   "entry": "9PSV",
+   "d_min": 1.51,
+   "predicted_unique": 38619,
+   "stated_overall": 96.34,
+   "stated_outer": null,
+   "has_intensities": true,
+   "has_amplitudes": true,
+   "candidates": {
+    "intensity": 87.76,
+    "amplitude": 96.72,
+    "rows": 100.0
+   },
+   "archive_reported": 96.71
+  }
+ ]
+}

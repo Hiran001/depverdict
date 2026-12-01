@@ -1,0 +1,31 @@
+{
+ "what": "Denominators quoted in shipped source that name a SUBSET of a cohort rather than the whole of it. A subset is not enumerated by any committed artefact, so bench/recount_cohort_rates.py cannot recompute a figure quoted against one. Each subset is declared here instead, and an undeclared subset denominator is refused rather than reported as unchecked: an unresolved figure is the one form in which any value passes, and lowering a denominator by one is otherwise enough to take a figure out of every other check that gate runs.",
+ "fields": {
+  "cohort": "released or deposited, matching the phrase the figure uses",
+  "denominator": "the subset size as the source quotes it",
+  "criterion": "what defines the subset, so that a reader can say which entries are in it",
+  "provenance": "where the figure came from. Required, and where no artefact in this repository holds it, this says so in those words",
+  "artefact": "optional, repository-relative. Where given, the file must exist and must hold the denominator as a value, so the declaration is checked against something rather than only asserted",
+  "quotable_counts": "optional, the counts quotable against this subset. A figure of the form N of M is refused unless N is listed here, so declaring a denominator does not license a count"
+ },
+ "declared_counts_are_weaker_than_the_recount": "A figure resolved here is checked against a declaration, not recomputed from an artefact. The gate prints every declaration in full on each run and labels such a figure DECLARED rather than ok, so the two standards are not confused.",
+ "subsets": [
+  {
+   "cohort": "deposited",
+   "denominator": 13,
+   "criterion": "the entries of the symmetry-image water-contact measurement of 2026-10-07: deposited entries carrying waters, over which the raw asymmetric-unit distance was compared against the distance to the symmetry image the neighbour search actually used. Quoted in depverdict/refine/contacts.py beside the 3,167 waters it covered.",
+   "provenance": "NO ARTEFACT IN THIS REPOSITORY ENUMERATES THESE 13 ENTRIES OR THE 3,167 WATERS. The figure is recorded only in the source comment that quotes it, measured 2026-10-07. bench/waters_calibration.json is a different and larger set, 26 entries and 8,980 waters, and is not the source of this figure.",
+   "quotable_counts": []
+  },
+  {
+   "cohort": "released",
+   "denominator": 157,
+   "criterion": "released cohort entries that STATE a processing completeness, `_reflns.percent_possible_obs`. The journal's disclosure threshold applies to the figure a data-collection table reports, which is the depositor's processing statistic, not the archive-convention figure computed from the reflections. An entry stating no such figure cannot be in the subset, and the two quantities differ: on one worked example the stated figure is 100.0 where the computed one is 99.9.",
+   "provenance": "bench/measure_completeness_numerator.py, which builds the numerator and the denominator from gemmi directly rather than through the package's own selection, and writes both counts into bench/completeness_numerator.json.",
+   "artefact": "bench/completeness_numerator.json",
+   "quotable_counts": [
+    13
+   ]
+  }
+ ]
+}

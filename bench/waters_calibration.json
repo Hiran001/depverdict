@@ -1,0 +1,262 @@
+[
+ {
+  "pdb": "1ONH",
+  "resolution": null,
+  "n_waters": 427,
+  "keep": 378,
+  "review": 47,
+  "remove": 2,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "3NIR",
+  "resolution": null,
+  "n_waters": 116,
+  "keep": 68,
+  "review": 48,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1US0",
+  "resolution": null,
+  "n_waters": 613,
+  "keep": 397,
+  "review": 213,
+  "remove": 3,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "2VB1",
+  "resolution": null,
+  "n_waters": 170,
+  "keep": 129,
+  "review": 41,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "5D8V",
+  "resolution": null,
+  "n_waters": 185,
+  "keep": 123,
+  "review": 62,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1W0N",
+  "resolution": null,
+  "n_waters": 206,
+  "keep": 175,
+  "review": 30,
+  "remove": 1,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "4RDY",
+  "resolution": null,
+  "n_waters": 659,
+  "keep": 571,
+  "review": 79,
+  "remove": 9,
+  "pct_removed": 1.4,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1BYI",
+  "resolution": null,
+  "n_waters": 437,
+  "keep": 338,
+  "review": 97,
+  "remove": 2,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1GWE",
+  "resolution": null,
+  "n_waters": 878,
+  "keep": 533,
+  "review": 340,
+  "remove": 5,
+  "pct_removed": 0.6,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1X6Z",
+  "resolution": null,
+  "n_waters": 232,
+  "keep": 201,
+  "review": 31,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "2FMA",
+  "resolution": null,
+  "n_waters": 115,
+  "keep": 100,
+  "review": 15,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "3A0M",
+  "resolution": null,
+  "n_waters": 280,
+  "keep": 236,
+  "review": 44,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1I0T",
+  "resolution": null,
+  "n_waters": 2,
+  "keep": 2,
+  "review": 0,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "2HXS",
+  "resolution": null,
+  "n_waters": 207,
+  "keep": 182,
+  "review": 24,
+  "remove": 1,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "3B7Q",
+  "resolution": null,
+  "n_waters": 390,
+  "keep": 342,
+  "review": 46,
+  "remove": 2,
+  "pct_removed": 0.5,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "4EUL",
+  "resolution": null,
+  "n_waters": 390,
+  "keep": 336,
+  "review": 51,
+  "remove": 3,
+  "pct_removed": 0.8,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "5E5V",
+  "resolution": null,
+  "n_waters": 7,
+  "keep": 7,
+  "review": 0,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1AHO",
+  "resolution": null,
+  "n_waters": 129,
+  "keep": 92,
+  "review": 37,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "2P74",
+  "resolution": null,
+  "n_waters": 1001,
+  "keep": 837,
+  "review": 163,
+  "remove": 1,
+  "pct_removed": 0.1,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "3IP0",
+  "resolution": null,
+  "n_waters": 356,
+  "keep": 231,
+  "review": 122,
+  "remove": 3,
+  "pct_removed": 0.8,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "4LZT",
+  "resolution": null,
+  "n_waters": 139,
+  "keep": 112,
+  "review": 27,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "5NW3",
+  "resolution": null,
+  "n_waters": 206,
+  "keep": 123,
+  "review": 83,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "1MC2",
+  "resolution": null,
+  "n_waters": 228,
+  "keep": 190,
+  "review": 38,
+  "remove": 0,
+  "pct_removed": 0.0,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "2QXW",
+  "resolution": null,
+  "n_waters": 566,
+  "keep": 403,
+  "review": 161,
+  "remove": 2,
+  "pct_removed": 0.4,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "3PYP",
+  "resolution": null,
+  "n_waters": 138,
+  "keep": 122,
+  "review": 14,
+  "remove": 2,
+  "pct_removed": 1.4,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ },
+ {
+  "pdb": "4G5X",
+  "resolution": null,
+  "n_waters": 903,
+  "keep": 691,
+  "review": 209,
+  "remove": 3,
+  "pct_removed": 0.3,
+  "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."
+ }
+]

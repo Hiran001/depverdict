@@ -1,0 +1,674 @@
+{
+  "entries": 200,
+  "read": 200,
+  "unread": [],
+  "findings_by_severity": {
+    "INFO": 125,
+    "WARNING": 2
+  },
+  "entries_with_a_blocker": [],
+  "findings": [
+    {
+      "id": "1CKU",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1DCG",
+      "severity": "INFO",
+      "summary": "25 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1QJF",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1RMT",
+      "severity": "INFO",
+      "summary": "24 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2AS2",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2AXI",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2BOQ",
+      "severity": "INFO",
+      "summary": "45 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2FT7",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2GF3",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2IVJ",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2P45",
+      "severity": "INFO",
+      "summary": "16 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2RFR",
+      "severity": "INFO",
+      "summary": "5 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2ZCM",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4GQQ",
+      "severity": "INFO",
+      "summary": "15 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4HQS",
+      "severity": "INFO",
+      "summary": "16 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5PSK",
+      "severity": "INFO",
+      "summary": "5 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5X2J",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6H0M",
+      "severity": "WARNING",
+      "summary": "1 declared disulfide link(s) are stretched past bonding distance"
+    },
+    {
+      "id": "7KYT",
+      "severity": "INFO",
+      "summary": "11 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "7Q1R",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8ANK",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8BZG",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8OV5",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1AFQ",
+      "severity": "INFO",
+      "summary": "5 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1BZ0",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1HX1",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1K2E",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1KXM",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1L7N",
+      "severity": "INFO",
+      "summary": "26 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1RZD",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1THW",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1WAW",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1Z3Q",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1Z6N",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1ZZM",
+      "severity": "INFO",
+      "summary": "17 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2A1O",
+      "severity": "INFO",
+      "summary": "21 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2ASN",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2ENG",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2IAR",
+      "severity": "INFO",
+      "summary": "13 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2O7O",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2PAL",
+      "severity": "INFO",
+      "summary": "17 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2V35",
+      "severity": "INFO",
+      "summary": "10 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4NHK",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5AOI",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5VZN",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6AN0",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6NH7",
+      "severity": "INFO",
+      "summary": "44 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6S3Z",
+      "severity": "INFO",
+      "summary": "64 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8H5L",
+      "severity": "INFO",
+      "summary": "21 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8T0N",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "9IFE",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "9PSV",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1BHX",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1E8C",
+      "severity": "INFO",
+      "summary": "55 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1ECQ",
+      "severity": "INFO",
+      "summary": "24 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1FSL",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1QUA",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1XIM",
+      "severity": "INFO",
+      "summary": "47 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1YUL",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2CE4",
+      "severity": "INFO",
+      "summary": "10 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2DY2",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2I04",
+      "severity": "WARNING",
+      "summary": "1 declared disulfide link(s) are stretched past bonding distance"
+    },
+    {
+      "id": "2J7N",
+      "severity": "INFO",
+      "summary": "11 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2OLJ",
+      "severity": "INFO",
+      "summary": "12 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2TDX",
+      "severity": "INFO",
+      "summary": "9 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2ZNB",
+      "severity": "INFO",
+      "summary": "28 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "3GBP",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "3K13",
+      "severity": "INFO",
+      "summary": "65 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "3LV9",
+      "severity": "INFO",
+      "summary": "5 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "3NQO",
+      "severity": "INFO",
+      "summary": "26 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4BAJ",
+      "severity": "INFO",
+      "summary": "18 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4BF3",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4L7V",
+      "severity": "INFO",
+      "summary": "5 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4LK2",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4ONT",
+      "severity": "INFO",
+      "summary": "21 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5BV3",
+      "severity": "INFO",
+      "summary": "4 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5T4A",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5VRO",
+      "severity": "INFO",
+      "summary": "7 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6JTU",
+      "severity": "INFO",
+      "summary": "36 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8P1F",
+      "severity": "INFO",
+      "summary": "52 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "9LJV",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1DUH",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1YY9",
+      "severity": "INFO",
+      "summary": "49 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1Z6I",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1ZTP",
+      "severity": "INFO",
+      "summary": "17 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2A9F",
+      "severity": "INFO",
+      "summary": "13 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2BCK",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2C1H",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2J4L",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2JID",
+      "severity": "INFO",
+      "summary": "14 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2OKA",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "31LC",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4EVB",
+      "severity": "INFO",
+      "summary": "21 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4KMO",
+      "severity": "INFO",
+      "summary": "27 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4XS2",
+      "severity": "INFO",
+      "summary": "16 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4Z60",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4ZMT",
+      "severity": "INFO",
+      "summary": "108 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6DLS",
+      "severity": "INFO",
+      "summary": "16 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6N5O",
+      "severity": "INFO",
+      "summary": "9 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6V8Q",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "7EBX",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "7JUS",
+      "severity": "INFO",
+      "summary": "13 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8F5G",
+      "severity": "INFO",
+      "summary": "27 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8UF5",
+      "severity": "INFO",
+      "summary": "13 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "8VH8",
+      "severity": "INFO",
+      "summary": "48 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "9DK2",
+      "severity": "INFO",
+      "summary": "9 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1A0L",
+      "severity": "INFO",
+      "summary": "20 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1AGN",
+      "severity": "INFO",
+      "summary": "49 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1AYB",
+      "severity": "INFO",
+      "summary": "2 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1FOC",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1LDP",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1O93",
+      "severity": "INFO",
+      "summary": "10 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1YPO",
+      "severity": "INFO",
+      "summary": "24 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "1ZQO",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2HAE",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2PBH",
+      "severity": "INFO",
+      "summary": "6 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "2V1U",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "3AV5",
+      "severity": "INFO",
+      "summary": "16 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4I7B",
+      "severity": "INFO",
+      "summary": "20 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4UO8",
+      "severity": "INFO",
+      "summary": "26 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "4V8K",
+      "severity": "INFO",
+      "summary": "309 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5JOF",
+      "severity": "INFO",
+      "summary": "20 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "5TZY",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6IED",
+      "severity": "INFO",
+      "summary": "8 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6UNV",
+      "severity": "INFO",
+      "summary": "3 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "6ZP8",
+      "severity": "INFO",
+      "summary": "26 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    },
+    {
+      "id": "7QEM",
+      "severity": "INFO",
+      "summary": "1 declared link(s) measured, and each joins atoms the coordinates place at bonding distance"
+    }
+  ],
+  "declared_disulfides": {
+    "measured": 299,
+    "past_the_radii_sum": 31,
+    "past_the_bonding_bar": [
+      {
+        "id": "2I04",
+        "link": "disulf2",
+        "distance_A": 2.88,
+        "radii_sum_A": 2.1,
+        "bonded": false
+      },
+      {
+        "id": "6H0M",
+        "link": "disulf1",
+        "distance_A": 2.795,
+        "radii_sum_A": 2.1,
+        "bonded": false
+      }
+    ],
+    "longest": {
+      "id": "2I04",
+      "link": "disulf2",
+      "distance_A": 2.88,
+      "radii_sum_A": 2.1,
+      "bonded": false
+    }
+  }
+}

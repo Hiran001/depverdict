@@ -1,0 +1,1844 @@
+{
+ "generator": "bench/measure_cohort_completeness.py",
+ "directory": "bench/cohort_files",
+ "coordinate_files": 200,
+ "parsed": 200,
+ "could_not_parse": [],
+ "stated_overall_completeness": 182,
+ "stated_outer_shell_completeness": 148,
+ "stated_neither": 14,
+ "overall": {
+  "quantity": "overall completeness, per cent",
+  "status": "MEASURED",
+  "n": 182,
+  "min": 7.0,
+  "max": 100.0,
+  "median": 98.9,
+  "p1": 61.9,
+  "p5": 85.3,
+  "p10": 91.0,
+  "p25": 96.1,
+  "trigger": 93.0,
+  "n_below_trigger": 23,
+  "fraction_below_trigger": 0.1264
+ },
+ "outer_shell": {
+  "quantity": "outermost shell completeness, per cent",
+  "status": "MEASURED",
+  "n": 148,
+  "min": 32.6,
+  "max": 100.0,
+  "median": 97.9,
+  "p1": 35.2,
+  "p5": 65.8,
+  "p10": 77.1,
+  "p25": 91.4,
+  "trigger": 70.0,
+  "n_below_trigger": 8,
+  "fraction_below_trigger": 0.0541
+ },
+ "entries": [
+  {
+   "entry": "1A0L",
+   "path": "bench/cohort_files/1A0L.cif",
+   "overall": 99.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1A1Q",
+   "path": "bench/cohort_files/1A1Q.cif",
+   "overall": 98.0,
+   "outer_shell": 98.0,
+   "outer_shell_d_high": 2.4,
+   "resolution": 2.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1AFQ",
+   "path": "bench/cohort_files/1AFQ.cif",
+   "overall": 98.1,
+   "outer_shell": 95.6,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1AGN",
+   "path": "bench/cohort_files/1AGN.cif",
+   "overall": 87.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1AYB",
+   "path": "bench/cohort_files/1AYB.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1B16",
+   "path": "bench/cohort_files/1B16.cif",
+   "overall": 94.0,
+   "outer_shell": 94.0,
+   "outer_shell_d_high": 1.32,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1BHX",
+   "path": "bench/cohort_files/1BHX.cif",
+   "overall": 95.0,
+   "outer_shell": 94.6,
+   "outer_shell_d_high": 2.3,
+   "resolution": 2.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1BO5",
+   "path": "bench/cohort_files/1BO5.cif",
+   "overall": 94.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.2,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1BZ0",
+   "path": "bench/cohort_files/1BZ0.cif",
+   "overall": 95.8,
+   "outer_shell": 80.1,
+   "outer_shell_d_high": 1.5,
+   "resolution": 1.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1CKU",
+   "path": "bench/cohort_files/1CKU.cif",
+   "overall": 97.4,
+   "outer_shell": 94.4,
+   "outer_shell_d_high": 1.2,
+   "resolution": 1.2,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1DCG",
+   "path": "bench/cohort_files/1DCG.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1DUH",
+   "path": "bench/cohort_files/1DUH.cif",
+   "overall": 98.5,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.7,
+   "resolution": 2.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1E8C",
+   "path": "bench/cohort_files/1E8C.cif",
+   "overall": 98.3,
+   "outer_shell": 91.2,
+   "outer_shell_d_high": 2.0,
+   "resolution": 2.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1ECQ",
+   "path": "bench/cohort_files/1ECQ.cif",
+   "overall": 97.5,
+   "outer_shell": 94.2,
+   "outer_shell_d_high": 2.0,
+   "resolution": 2.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1EFM",
+   "path": "bench/cohort_files/1EFM.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.7,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1FB7",
+   "path": "bench/cohort_files/1FB7.cif",
+   "overall": 99.7,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.6,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1FOC",
+   "path": "bench/cohort_files/1FOC.cif",
+   "overall": 98.5,
+   "outer_shell": 89.8,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1FSL",
+   "path": "bench/cohort_files/1FSL.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.3,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1H61",
+   "path": "bench/cohort_files/1H61.cif",
+   "overall": 97.9,
+   "outer_shell": 94.6,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1HLP",
+   "path": "bench/cohort_files/1HLP.cif",
+   "overall": 88.3,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.2,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1HX1",
+   "path": "bench/cohort_files/1HX1.cif",
+   "overall": 99.5,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.9,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1JYF",
+   "path": "bench/cohort_files/1JYF.cif",
+   "overall": 99.4,
+   "outer_shell": 99.5,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1K2E",
+   "path": "bench/cohort_files/1K2E.cif",
+   "overall": 98.8,
+   "outer_shell": 96.4,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1KXM",
+   "path": "bench/cohort_files/1KXM.cif",
+   "overall": 77.4,
+   "outer_shell": 40.1,
+   "outer_shell_d_high": 1.74,
+   "resolution": 1.74,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1L2J",
+   "path": "bench/cohort_files/1L2J.cif",
+   "overall": 99.7,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.95,
+   "resolution": 2.95,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1L7N",
+   "path": "bench/cohort_files/1L7N.cif",
+   "overall": 99.0,
+   "outer_shell": 98.7,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1LDP",
+   "path": "bench/cohort_files/1LDP.cif",
+   "overall": 81.0,
+   "outer_shell": 63.6,
+   "outer_shell_d_high": 2.8,
+   "resolution": 3.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1LJ2",
+   "path": "bench/cohort_files/1LJ2.cif",
+   "overall": 99.9,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 2.38,
+   "resolution": 2.38,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1NKW",
+   "path": "bench/cohort_files/1NKW.cif",
+   "overall": 95.0,
+   "outer_shell": 48.5,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1NNX",
+   "path": "bench/cohort_files/1NNX.cif",
+   "overall": 92.5,
+   "outer_shell": 77.4,
+   "outer_shell_d_high": 1.45,
+   "resolution": 1.45,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1NR7",
+   "path": "bench/cohort_files/1NR7.cif",
+   "overall": 92.0,
+   "outer_shell": 90.0,
+   "outer_shell_d_high": 3.2,
+   "resolution": 3.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1O93",
+   "path": "bench/cohort_files/1O93.cif",
+   "overall": 100.0,
+   "outer_shell": 98.7,
+   "outer_shell_d_high": 3.48,
+   "resolution": 3.49,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1PK5",
+   "path": "bench/cohort_files/1PK5.cif",
+   "overall": 99.1,
+   "outer_shell": 97.1,
+   "outer_shell_d_high": 2.4,
+   "resolution": 2.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1Q44",
+   "path": "bench/cohort_files/1Q44.cif",
+   "overall": 99.2,
+   "outer_shell": 98.8,
+   "outer_shell_d_high": 1.9,
+   "resolution": 1.9,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1QJF",
+   "path": "bench/cohort_files/1QJF.cif",
+   "overall": 85.3,
+   "outer_shell": 50.6,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1QUA",
+   "path": "bench/cohort_files/1QUA.cif",
+   "overall": 90.7,
+   "outer_shell": 95.5,
+   "outer_shell_d_high": 2.2,
+   "resolution": 2.2,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1QYD",
+   "path": "bench/cohort_files/1QYD.cif",
+   "overall": 79.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.5,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1RMT",
+   "path": "bench/cohort_files/1RMT.cif",
+   "overall": null,
+   "outer_shell": 59.3,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1RUE",
+   "path": "bench/cohort_files/1RUE.cif",
+   "overall": 7.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.9,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1RZD",
+   "path": "bench/cohort_files/1RZD.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.9,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1THW",
+   "path": "bench/cohort_files/1THW.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.75,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1TUC",
+   "path": "bench/cohort_files/1TUC.cif",
+   "overall": 98.8,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.02,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1W60",
+   "path": "bench/cohort_files/1W60.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.15,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1WAW",
+   "path": "bench/cohort_files/1WAW.cif",
+   "overall": 99.0,
+   "outer_shell": 98.1,
+   "outer_shell_d_high": 1.75,
+   "resolution": 1.75,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1XDL",
+   "path": "bench/cohort_files/1XDL.cif",
+   "overall": 94.9,
+   "outer_shell": 90.2,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1XIM",
+   "path": "bench/cohort_files/1XIM.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.2,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "1XQS",
+   "path": "bench/cohort_files/1XQS.cif",
+   "overall": 99.8,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.9,
+   "resolution": 2.9,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1XSZ",
+   "path": "bench/cohort_files/1XSZ.cif",
+   "overall": 99.5,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 1.41,
+   "resolution": 1.41,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1YAK",
+   "path": "bench/cohort_files/1YAK.cif",
+   "overall": 93.3,
+   "outer_shell": 68.6,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1YPO",
+   "path": "bench/cohort_files/1YPO.cif",
+   "overall": 97.5,
+   "outer_shell": 96.7,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1YUL",
+   "path": "bench/cohort_files/1YUL.cif",
+   "overall": 100.0,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 2.0,
+   "resolution": 2.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1YY9",
+   "path": "bench/cohort_files/1YY9.cif",
+   "overall": null,
+   "outer_shell": 98.8,
+   "outer_shell_d_high": 2.6,
+   "resolution": 2.605,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1Z3Q",
+   "path": "bench/cohort_files/1Z3Q.cif",
+   "overall": 96.9,
+   "outer_shell": 94.9,
+   "outer_shell_d_high": 1.7,
+   "resolution": 1.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1Z6I",
+   "path": "bench/cohort_files/1Z6I.cif",
+   "overall": 99.4,
+   "outer_shell": 99.6,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1Z6N",
+   "path": "bench/cohort_files/1Z6N.cif",
+   "overall": 97.4,
+   "outer_shell": 83.6,
+   "outer_shell_d_high": 1.5,
+   "resolution": 1.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1ZMX",
+   "path": "bench/cohort_files/1ZMX.cif",
+   "overall": 99.9,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 3.1,
+   "resolution": 3.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1ZQO",
+   "path": "bench/cohort_files/1ZQO.cif",
+   "overall": 90.0,
+   "outer_shell": 92.0,
+   "outer_shell_d_high": 3.2,
+   "resolution": 3.2,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1ZTP",
+   "path": "bench/cohort_files/1ZTP.cif",
+   "overall": 98.6,
+   "outer_shell": 93.1,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "1ZZM",
+   "path": "bench/cohort_files/1ZZM.cif",
+   "overall": 99.4,
+   "outer_shell": 99.1,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2A1O",
+   "path": "bench/cohort_files/2A1O.cif",
+   "overall": 95.3,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.55,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2A9F",
+   "path": "bench/cohort_files/2A9F.cif",
+   "overall": 99.0,
+   "outer_shell": 89.0,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2AF3",
+   "path": "bench/cohort_files/2AF3.cif",
+   "overall": null,
+   "outer_shell": 91.4,
+   "outer_shell_d_high": 2.6,
+   "resolution": 2.6,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2AS2",
+   "path": "bench/cohort_files/2AS2.cif",
+   "overall": 98.6,
+   "outer_shell": 89.1,
+   "outer_shell_d_high": 1.45,
+   "resolution": 1.45,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2ASN",
+   "path": "bench/cohort_files/2ASN.cif",
+   "overall": 73.2,
+   "outer_shell": 38.0,
+   "outer_shell_d_high": 1.7,
+   "resolution": 1.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2AXI",
+   "path": "bench/cohort_files/2AXI.cif",
+   "overall": 98.4,
+   "outer_shell": 90.8,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2BCK",
+   "path": "bench/cohort_files/2BCK.cif",
+   "overall": 99.4,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 2.8,
+   "resolution": 2.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2BIX",
+   "path": "bench/cohort_files/2BIX.cif",
+   "overall": 98.6,
+   "outer_shell": 92.6,
+   "outer_shell_d_high": 2.68,
+   "resolution": 2.68,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2BOQ",
+   "path": "bench/cohort_files/2BOQ.cif",
+   "overall": 98.8,
+   "outer_shell": 96.4,
+   "outer_shell_d_high": 1.33,
+   "resolution": 1.33,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2C1H",
+   "path": "bench/cohort_files/2C1H.cif",
+   "overall": 91.6,
+   "outer_shell": 94.1,
+   "outer_shell_d_high": 2.6,
+   "resolution": 2.6,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2CE4",
+   "path": "bench/cohort_files/2CE4.cif",
+   "overall": 99.8,
+   "outer_shell": 99.8,
+   "outer_shell_d_high": 2.2,
+   "resolution": 2.2,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2DY2",
+   "path": "bench/cohort_files/2DY2.cif",
+   "overall": 99.8,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.26,
+   "resolution": 2.26,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "2ENG",
+   "path": "bench/cohort_files/2ENG.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.5,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2FT7",
+   "path": "bench/cohort_files/2FT7.cif",
+   "overall": 99.6,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2GF3",
+   "path": "bench/cohort_files/2GF3.cif",
+   "overall": 95.3,
+   "outer_shell": 82.4,
+   "outer_shell_d_high": 1.3,
+   "resolution": 1.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2H5X",
+   "path": "bench/cohort_files/2H5X.cif",
+   "overall": 99.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.7,
+   "resolution": 2.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2HAE",
+   "path": "bench/cohort_files/2HAE.cif",
+   "overall": 99.8,
+   "outer_shell": 98.5,
+   "outer_shell_d_high": 3.1,
+   "resolution": 3.13,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2I04",
+   "path": "bench/cohort_files/2I04.cif",
+   "overall": 99.4,
+   "outer_shell": 94.5,
+   "outer_shell_d_high": 2.15,
+   "resolution": 2.15,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2IAR",
+   "path": "bench/cohort_files/2IAR.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.9,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2IVJ",
+   "path": "bench/cohort_files/2IVJ.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.46,
+   "resolution": 1.46,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2J4L",
+   "path": "bench/cohort_files/2J4L.cif",
+   "overall": 94.5,
+   "outer_shell": 85.9,
+   "outer_shell_d_high": 2.8,
+   "resolution": 2.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2J7N",
+   "path": "bench/cohort_files/2J7N.cif",
+   "overall": 97.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.3,
+   "resolution": 2.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2JID",
+   "path": "bench/cohort_files/2JID.cif",
+   "overall": 99.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.8,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2O7O",
+   "path": "bench/cohort_files/2O7O.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.89,
+   "resolution": 1.89,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2OKA",
+   "path": "bench/cohort_files/2OKA.cif",
+   "overall": 99.3,
+   "outer_shell": 94.2,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "2OLJ",
+   "path": "bench/cohort_files/2OLJ.cif",
+   "overall": 92.3,
+   "outer_shell": 74.7,
+   "outer_shell_d_high": 2.05,
+   "resolution": 2.05,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2P45",
+   "path": "bench/cohort_files/2P45.cif",
+   "overall": 97.2,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.1,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2PAL",
+   "path": "bench/cohort_files/2PAL.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.8,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2PBH",
+   "path": "bench/cohort_files/2PBH.cif",
+   "overall": 94.2,
+   "outer_shell": 96.7,
+   "outer_shell_d_high": 3.3,
+   "resolution": 3.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2QPA",
+   "path": "bench/cohort_files/2QPA.cif",
+   "overall": 99.4,
+   "outer_shell": 97.3,
+   "outer_shell_d_high": 3.2,
+   "resolution": 3.2,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "2RFR",
+   "path": "bench/cohort_files/2RFR.cif",
+   "overall": 99.5,
+   "outer_shell": 94.4,
+   "outer_shell_d_high": 1.16,
+   "resolution": 1.16,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "2RTA",
+   "path": "bench/cohort_files/2RTA.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.39,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2TDX",
+   "path": "bench/cohort_files/2TDX.cif",
+   "overall": 80.6,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.4,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "2V1U",
+   "path": "bench/cohort_files/2V1U.cif",
+   "overall": 99.3,
+   "outer_shell": 99.3,
+   "outer_shell_d_high": 3.1,
+   "resolution": 3.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2V35",
+   "path": "bench/cohort_files/2V35.cif",
+   "overall": 96.9,
+   "outer_shell": 79.8,
+   "outer_shell_d_high": 1.66,
+   "resolution": 1.67,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2W3M",
+   "path": "bench/cohort_files/2W3M.cif",
+   "overall": 98.4,
+   "outer_shell": 93.6,
+   "outer_shell_d_high": 1.6,
+   "resolution": 1.6,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2ZCM",
+   "path": "bench/cohort_files/2ZCM.cif",
+   "overall": 98.0,
+   "outer_shell": 89.5,
+   "outer_shell_d_high": 1.33,
+   "resolution": 1.33,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "2ZNB",
+   "path": "bench/cohort_files/2ZNB.cif",
+   "overall": 87.4,
+   "outer_shell": 74.1,
+   "outer_shell_d_high": 2.15,
+   "resolution": 2.15,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "31LC",
+   "path": "bench/cohort_files/31LC.cif",
+   "overall": 96.8,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.32,
+   "resolution": 2.52,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3AV5",
+   "path": "bench/cohort_files/3AV5.cif",
+   "overall": 95.7,
+   "outer_shell": 97.8,
+   "outer_shell_d_high": 3.3,
+   "resolution": 3.25,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "3BDQ",
+   "path": "bench/cohort_files/3BDQ.cif",
+   "overall": 93.7,
+   "outer_shell": 91.4,
+   "outer_shell_d_high": 2.0,
+   "resolution": 2.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3BHY",
+   "path": "bench/cohort_files/3BHY.cif",
+   "overall": 99.5,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.24,
+   "resolution": 1.24,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3GBP",
+   "path": "bench/cohort_files/3GBP.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.4,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "3GT7",
+   "path": "bench/cohort_files/3GT7.cif",
+   "overall": 94.9,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 2.04,
+   "resolution": 2.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3K13",
+   "path": "bench/cohort_files/3K13.cif",
+   "overall": 99.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.0,
+   "resolution": 2.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3LV9",
+   "path": "bench/cohort_files/3LV9.cif",
+   "overall": 98.7,
+   "outer_shell": 99.4,
+   "outer_shell_d_high": 2.3,
+   "resolution": 2.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3NQO",
+   "path": "bench/cohort_files/3NQO.cif",
+   "overall": 98.8,
+   "outer_shell": 93.1,
+   "outer_shell_d_high": 2.2,
+   "resolution": 2.2,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "3NRK",
+   "path": "bench/cohort_files/3NRK.cif",
+   "overall": 99.8,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 3.1,
+   "resolution": 3.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3ULO",
+   "path": "bench/cohort_files/3ULO.cif",
+   "overall": 94.8,
+   "outer_shell": 97.5,
+   "outer_shell_d_high": 3.22,
+   "resolution": 3.24,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "3VUB",
+   "path": "bench/cohort_files/3VUB.cif",
+   "overall": 93.5,
+   "outer_shell": 83.1,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4BAJ",
+   "path": "bench/cohort_files/4BAJ.cif",
+   "overall": 94.1,
+   "outer_shell": 71.7,
+   "outer_shell_d_high": 2.3,
+   "resolution": 2.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4BF3",
+   "path": "bench/cohort_files/4BF3.cif",
+   "overall": 99.7,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 2.37,
+   "resolution": 2.37,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4EVB",
+   "path": "bench/cohort_files/4EVB.cif",
+   "overall": 99.2,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4FA6",
+   "path": "bench/cohort_files/4FA6.cif",
+   "overall": 96.6,
+   "outer_shell": 90.7,
+   "outer_shell_d_high": 2.7,
+   "resolution": 2.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4GQQ",
+   "path": "bench/cohort_files/4GQQ.cif",
+   "overall": 99.4,
+   "outer_shell": 98.2,
+   "outer_shell_d_high": 1.35,
+   "resolution": 1.35,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "4HQS",
+   "path": "bench/cohort_files/4HQS.cif",
+   "overall": 99.9,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 1.48,
+   "resolution": 1.48,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4I7B",
+   "path": "bench/cohort_files/4I7B.cif",
+   "overall": 99.5,
+   "outer_shell": 97.7,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4JMI",
+   "path": "bench/cohort_files/4JMI.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.5,
+   "resolution": 1.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4KMO",
+   "path": "bench/cohort_files/4KMO.cif",
+   "overall": 98.1,
+   "outer_shell": 94.0,
+   "outer_shell_d_high": 2.6,
+   "resolution": 2.6,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "4L7V",
+   "path": "bench/cohort_files/4L7V.cif",
+   "overall": 99.87,
+   "outer_shell": 99.87,
+   "outer_shell_d_high": 2.05,
+   "resolution": 2.05,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4LK2",
+   "path": "bench/cohort_files/4LK2.cif",
+   "overall": null,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.12,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "4NHK",
+   "path": "bench/cohort_files/4NHK.cif",
+   "overall": 99.0,
+   "outer_shell": 98.2,
+   "outer_shell_d_high": 1.9,
+   "resolution": 1.9,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "4ON0",
+   "path": "bench/cohort_files/4ON0.cif",
+   "overall": 89.2,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "4ONT",
+   "path": "bench/cohort_files/4ONT.cif",
+   "overall": 97.2,
+   "outer_shell": 94.4,
+   "outer_shell_d_high": 2.15,
+   "resolution": 2.15,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4UO8",
+   "path": "bench/cohort_files/4UO8.cif",
+   "overall": 99.5,
+   "outer_shell": 99.1,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4UV9",
+   "path": "bench/cohort_files/4UV9.cif",
+   "overall": 99.5,
+   "outer_shell": 99.8,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4V8K",
+   "path": "bench/cohort_files/4V8K.cif",
+   "overall": 88.5,
+   "outer_shell": 71.8,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.006,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "4XS2",
+   "path": "bench/cohort_files/4XS2.cif",
+   "overall": 96.1,
+   "outer_shell": 96.5,
+   "outer_shell_d_high": 2.75,
+   "resolution": 2.73,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "4Z60",
+   "path": "bench/cohort_files/4Z60.cif",
+   "overall": 99.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "4ZMT",
+   "path": "bench/cohort_files/4ZMT.cif",
+   "overall": 99.1,
+   "outer_shell": 97.1,
+   "outer_shell_d_high": 2.7,
+   "resolution": 2.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5AOI",
+   "path": "bench/cohort_files/5AOI.cif",
+   "overall": 99.6,
+   "outer_shell": 99.4,
+   "outer_shell_d_high": 1.78,
+   "resolution": 1.78,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5BV3",
+   "path": "bench/cohort_files/5BV3.cif",
+   "overall": 99.1,
+   "outer_shell": 99.5,
+   "outer_shell_d_high": 2.25,
+   "resolution": 2.25,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "5DKX",
+   "path": "bench/cohort_files/5DKX.cif",
+   "overall": 99.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5FDP",
+   "path": "bench/cohort_files/5FDP.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.25,
+   "resolution": 2.25,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5JI3",
+   "path": "bench/cohort_files/5JI3.cif",
+   "overall": 85.7,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.0,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "5JOF",
+   "path": "bench/cohort_files/5JOF.cif",
+   "overall": 96.1,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 3.208,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "5MBB",
+   "path": "bench/cohort_files/5MBB.cif",
+   "overall": 99.9,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 3.1,
+   "resolution": 3.1,
+   "n_shell_rows": 11
+  },
+  {
+   "entry": "5MPN",
+   "path": "bench/cohort_files/5MPN.cif",
+   "overall": 95.6,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.23,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "5PSK",
+   "path": "bench/cohort_files/5PSK.cif",
+   "overall": 96.4,
+   "outer_shell": 92.2,
+   "outer_shell_d_high": 1.38,
+   "resolution": 1.38,
+   "n_shell_rows": 2
+  },
+  {
+   "entry": "5T4A",
+   "path": "bench/cohort_files/5T4A.cif",
+   "overall": 93.1,
+   "outer_shell": 87.0,
+   "outer_shell_d_high": 2.1,
+   "resolution": 2.1,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5TZY",
+   "path": "bench/cohort_files/5TZY.cif",
+   "overall": null,
+   "outer_shell": 84.8,
+   "outer_shell_d_high": 3.218,
+   "resolution": 3.22,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5UHO",
+   "path": "bench/cohort_files/5UHO.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 3.21,
+   "resolution": 3.21,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "5VRO",
+   "path": "bench/cohort_files/5VRO.cif",
+   "overall": 99.8,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.257,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "5VZN",
+   "path": "bench/cohort_files/5VZN.cif",
+   "overall": 80.5,
+   "outer_shell": 80.0,
+   "outer_shell_d_high": 1.7,
+   "resolution": 1.7,
+   "n_shell_rows": 2
+  },
+  {
+   "entry": "5X2J",
+   "path": "bench/cohort_files/5X2J.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.4,
+   "resolution": 1.4,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "5Z1T",
+   "path": "bench/cohort_files/5Z1T.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.42,
+   "resolution": 1.42,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6AN0",
+   "path": "bench/cohort_files/6AN0.cif",
+   "overall": 99.4,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.85,
+   "resolution": 1.85,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "6CI5",
+   "path": "bench/cohort_files/6CI5.cif",
+   "overall": 100.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.00003052726,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "6DLS",
+   "path": "bench/cohort_files/6DLS.cif",
+   "overall": 97.9,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.885,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "6FNM",
+   "path": "bench/cohort_files/6FNM.cif",
+   "overall": 97.5,
+   "outer_shell": 90.2,
+   "outer_shell_d_high": 1.157,
+   "resolution": 1.157,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6H0M",
+   "path": "bench/cohort_files/6H0M.cif",
+   "overall": 99.9,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 1.25,
+   "resolution": 1.25,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6IED",
+   "path": "bench/cohort_files/6IED.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "6JTU",
+   "path": "bench/cohort_files/6JTU.cif",
+   "overall": 97.7,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.1,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "6KL5",
+   "path": "bench/cohort_files/6KL5.cif",
+   "overall": 96.1,
+   "outer_shell": 96.9,
+   "outer_shell_d_high": 3.09,
+   "resolution": 3.09,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "6M14",
+   "path": "bench/cohort_files/6M14.cif",
+   "overall": 99.1,
+   "outer_shell": 98.6,
+   "outer_shell_d_high": 1.88001831059,
+   "resolution": 1.88001831059,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "6N5O",
+   "path": "bench/cohort_files/6N5O.cif",
+   "overall": 99.9,
+   "outer_shell": 99.0,
+   "outer_shell_d_high": 2.71,
+   "resolution": 2.708,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6NH7",
+   "path": "bench/cohort_files/6NH7.cif",
+   "overall": 100.0,
+   "outer_shell": 99.8,
+   "outer_shell_d_high": 1.9,
+   "resolution": 1.9,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6OZ1",
+   "path": "bench/cohort_files/6OZ1.cif",
+   "overall": 98.8,
+   "outer_shell": 81.2,
+   "outer_shell_d_high": 1.97,
+   "resolution": 1.97,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6S3Z",
+   "path": "bench/cohort_files/6S3Z.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.85,
+   "resolution": 1.85,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6S7L",
+   "path": "bench/cohort_files/6S7L.cif",
+   "overall": 99.8,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.6,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "6UNV",
+   "path": "bench/cohort_files/6UNV.cif",
+   "overall": 99.7,
+   "outer_shell": 98.5,
+   "outer_shell_d_high": 2.55,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6V8Q",
+   "path": "bench/cohort_files/6V8Q.cif",
+   "overall": 97.6,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.69958498172,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "6ZB8",
+   "path": "bench/cohort_files/6ZB8.cif",
+   "overall": 95.2,
+   "outer_shell": 70.8,
+   "outer_shell_d_high": 1.35,
+   "resolution": 1.35,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "6ZP8",
+   "path": "bench/cohort_files/6ZP8.cif",
+   "overall": 99.0,
+   "outer_shell": 99.7,
+   "outer_shell_d_high": 3.0,
+   "resolution": 3.0,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "7EBX",
+   "path": "bench/cohort_files/7EBX.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.89,
+   "resolution": 2.89,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "7GOV",
+   "path": "bench/cohort_files/7GOV.cif",
+   "overall": 96.2,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.34,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "7JUS",
+   "path": "bench/cohort_files/7JUS.cif",
+   "overall": 99.9,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.99,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "7KYT",
+   "path": "bench/cohort_files/7KYT.cif",
+   "overall": 98.7,
+   "outer_shell": 98.6,
+   "outer_shell_d_high": 1.35,
+   "resolution": 1.35,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "7LUO",
+   "path": "bench/cohort_files/7LUO.cif",
+   "overall": 99.8,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 3.17,
+   "resolution": 3.17,
+   "n_shell_rows": 2
+  },
+  {
+   "entry": "7LXI",
+   "path": "bench/cohort_files/7LXI.cif",
+   "overall": 99.9,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.95,
+   "resolution": 1.95,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "7MOG",
+   "path": "bench/cohort_files/7MOG.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "7Q1R",
+   "path": "bench/cohort_files/7Q1R.cif",
+   "overall": 99.6,
+   "outer_shell": 99.4,
+   "outer_shell_d_high": 1.08,
+   "resolution": 1.08,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "7QEM",
+   "path": "bench/cohort_files/7QEM.cif",
+   "overall": 98.0,
+   "outer_shell": 73.4,
+   "outer_shell_d_high": 3.07,
+   "resolution": 3.09,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "7URZ",
+   "path": "bench/cohort_files/7URZ.cif",
+   "overall": 99.2,
+   "outer_shell": 99.0,
+   "outer_shell_d_high": 3.47,
+   "resolution": 3.45,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "7VRE",
+   "path": "bench/cohort_files/7VRE.cif",
+   "overall": 100.0,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.507,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "7XIO",
+   "path": "bench/cohort_files/7XIO.cif",
+   "overall": 99.9842,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.64,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "7ZFV",
+   "path": "bench/cohort_files/7ZFV.cif",
+   "overall": 84.7,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.37,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8ANK",
+   "path": "bench/cohort_files/8ANK.cif",
+   "overall": 99.83,
+   "outer_shell": 99.13,
+   "outer_shell_d_high": 1.3,
+   "resolution": 1.3,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8BZG",
+   "path": "bench/cohort_files/8BZG.cif",
+   "overall": 99.9,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.49,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8F5G",
+   "path": "bench/cohort_files/8F5G.cif",
+   "overall": 99.84,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.7,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8H5L",
+   "path": "bench/cohort_files/8H5L.cif",
+   "overall": 95.8,
+   "outer_shell": 90.5,
+   "outer_shell_d_high": 1.7,
+   "resolution": 1.7,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "8KAP",
+   "path": "bench/cohort_files/8KAP.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.2,
+   "resolution": 2.2,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8OV5",
+   "path": "bench/cohort_files/8OV5.cif",
+   "overall": 85.6,
+   "outer_shell": 32.6,
+   "outer_shell_d_high": 1.15,
+   "resolution": 1.15,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8P1F",
+   "path": "bench/cohort_files/8P1F.cif",
+   "overall": 99.68,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.1,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8PQ9",
+   "path": "bench/cohort_files/8PQ9.cif",
+   "overall": 100.0,
+   "outer_shell": 99.9,
+   "outer_shell_d_high": 1.7,
+   "resolution": 1.7,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8Q2U",
+   "path": "bench/cohort_files/8Q2U.cif",
+   "overall": 96.6,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.36,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8SSX",
+   "path": "bench/cohort_files/8SSX.cif",
+   "overall": 99.5,
+   "outer_shell": 95.5,
+   "outer_shell_d_high": 1.65,
+   "resolution": 1.65,
+   "n_shell_rows": 10
+  },
+  {
+   "entry": "8T0N",
+   "path": "bench/cohort_files/8T0N.cif",
+   "overall": 99.5,
+   "outer_shell": 96.7,
+   "outer_shell_d_high": 1.86,
+   "resolution": 1.86,
+   "n_shell_rows": 20
+  },
+  {
+   "entry": "8UF5",
+   "path": "bench/cohort_files/8UF5.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8VG7",
+   "path": "bench/cohort_files/8VG7.cif",
+   "overall": 99.8,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.24,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8VH8",
+   "path": "bench/cohort_files/8VH8.cif",
+   "overall": 98.72,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.85,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8W1N",
+   "path": "bench/cohort_files/8W1N.cif",
+   "overall": 97.7,
+   "outer_shell": 96.1,
+   "outer_shell_d_high": 1.6,
+   "resolution": 1.6,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "8XAR",
+   "path": "bench/cohort_files/8XAR.cif",
+   "overall": 97.6,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.19,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "8YSW",
+   "path": "bench/cohort_files/8YSW.cif",
+   "overall": 99.95,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.61,
+   "resolution": 2.61,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "9D9Y",
+   "path": "bench/cohort_files/9D9Y.cif",
+   "overall": 99.95,
+   "outer_shell": 99.86,
+   "outer_shell_d_high": 1.8,
+   "resolution": 1.8,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "9DK2",
+   "path": "bench/cohort_files/9DK2.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 2.5,
+   "resolution": 2.5,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "9IFE",
+   "path": "bench/cohort_files/9IFE.cif",
+   "overall": 100.0,
+   "outer_shell": 100.0,
+   "outer_shell_d_high": 1.68,
+   "resolution": 1.68,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "9IYE",
+   "path": "bench/cohort_files/9IYE.cif",
+   "overall": 96.0,
+   "outer_shell": 97.8,
+   "outer_shell_d_high": 2.39,
+   "resolution": 2.39,
+   "n_shell_rows": 1
+  },
+  {
+   "entry": "9LJV",
+   "path": "bench/cohort_files/9LJV.cif",
+   "overall": 99.8,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.25,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "9PSV",
+   "path": "bench/cohort_files/9PSV.cif",
+   "overall": 96.34,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 1.51,
+   "n_shell_rows": 0
+  },
+  {
+   "entry": "9QOL",
+   "path": "bench/cohort_files/9QOL.cif",
+   "overall": 92.88,
+   "outer_shell": null,
+   "outer_shell_d_high": null,
+   "resolution": 2.13,
+   "n_shell_rows": 0
+  }
+ ],
+ "what_this_does_not_establish": "that a figure is correct. These are the values the DEPOSITOR stated, not recomputations from the reflection data, and an entry that overstates its own completeness is counted at the figure it claimed. It is the right quantity for the question 'what does a stated figure look like in the archive' and the wrong one for 'how complete are archive datasets'.",
+ "path_spelling_note": "absolute paths into a home directory were rewritten relative to the repository root on 2026-11-23. No value was re-measured: the generator and the inputs are the same files under a different spelling, and an absolute path in a provenance field is one nobody else can follow as well as a name nobody else should read."
+}

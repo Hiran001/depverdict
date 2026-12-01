@@ -1,0 +1,31 @@
+{
+ "generator": "bench/probe_flipped_kill.py",
+ "check": "data.structure_factors_supplied",
+ "suite": "tests/test_refine_end_to_end.py",
+ "repeats": 1,
+ "note": "SUITES narrowed to the one suite; run_one is the scan's own function and is otherwise unmodified",
+ "rows": [
+  {
+   "run": 1,
+   "arm": "baseline",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "could_not_run": [],
+   "seconds": 13.1
+  },
+  {
+   "run": 1,
+   "arm": "mutated",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "could_not_run": [],
+   "seconds": 12.6
+  }
+ ],
+ "baseline_statuses": [
+  "SURVIVED"
+ ],
+ "mutated_statuses": [
+  "SURVIVED"
+ ]
+}

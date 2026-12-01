@@ -1,0 +1,159 @@
+{
+ "entry": "1DUH",
+ "refinement": {
+  "program": "REFMAC5",
+  "executable": "bin/refmac5",
+  "ncyc": 1
+ },
+ "categories_in_annotated_input": 64,
+ "categories_in_refinement_output": 14,
+ "categories_shared": 10,
+ "categories_dropped": 54,
+ "dropped_that_are_deposition_annotation": 20,
+ "dropped_annotation_names": [
+  "audit_author",
+  "citation",
+  "citation_author",
+  "database_2",
+  "diffrn",
+  "diffrn_detector",
+  "diffrn_radiation",
+  "diffrn_source",
+  "entity",
+  "entity_poly",
+  "entity_poly_seq",
+  "exptl",
+  "exptl_crystal",
+  "exptl_crystal_grow",
+  "pdbx_database_status",
+  "pdbx_entity_src_syn",
+  "struct",
+  "struct_keywords",
+  "struct_ref",
+  "struct_ref_seq"
+ ],
+ "merge": "depverdict.refine.carry.merge_values",
+ "categories_in_merged_output": 64,
+ "annotation_categories_lost_by_the_merge": [],
+ "battery": {
+  "refinement_output": {
+   "INFO": [
+    "data.cell_and_symmetry",
+    "data.completeness",
+    "data.free_set",
+    "data.resolution",
+    "data.resolution_supported",
+    "format.occupancy",
+    "format.parses",
+    "geometry.close_contacts",
+    "ligand.chirality",
+    "ligand.declared_link",
+    "ligand.inventory",
+    "ligand.restraint_coverage",
+    "metadata.required_fields",
+    "numbers.r_factors"
+   ],
+   "REQUIRED": [
+    "ligand.declared_as_entity",
+    "metadata.required_fields",
+    "metadata.required_fields"
+   ],
+   "UNCHECKED": [
+    "consistency.ligand_provenance",
+    "consistency.numbers_across_files",
+    "density.unsupported_atoms",
+    "entity.chain_connectivity",
+    "entity.chains_grouped",
+    "entity.reference_sequence",
+    "entity.seqres_present",
+    "ligand.bond_order_consistency",
+    "metadata.ion_provenance"
+   ],
+   "WARNING": [
+    "metadata.required_fields",
+    "metadata.required_fields",
+    "metadata.required_fields",
+    "metadata.required_fields"
+   ]
+  },
+  "merged": {
+   "INFO": [
+    "data.cell_and_symmetry",
+    "data.completeness",
+    "data.free_set",
+    "data.resolution",
+    "data.resolution_supported",
+    "entity.seqres_vs_modelled",
+    "format.archival_entry",
+    "format.occupancy",
+    "format.parses",
+    "geometry.close_contacts",
+    "ligand.chirality",
+    "ligand.declared_link",
+    "ligand.inventory",
+    "ligand.restraint_coverage",
+    "metadata.ion_provenance",
+    "metadata.ion_provenance",
+    "metadata.ion_provenance",
+    "metadata.required_fields",
+    "numbers.r_factors"
+   ],
+   "REQUIRED": [
+    "metadata.required_fields"
+   ],
+   "UNCHECKED": [
+    "consistency.ligand_provenance",
+    "consistency.numbers_across_files",
+    "density.unsupported_atoms",
+    "entity.chain_connectivity",
+    "entity.reference_sequence",
+    "ligand.bond_order_consistency"
+   ],
+   "WARNING": [
+    "metadata.ion_provenance",
+    "numbers.atom_counts"
+   ]
+  },
+  "deposited": {
+   "INFO": [
+    "data.cell_and_symmetry",
+    "data.completeness",
+    "data.free_set",
+    "data.resolution",
+    "data.resolution_supported",
+    "entity.seqres_vs_modelled",
+    "format.archival_entry",
+    "format.occupancy",
+    "format.parses",
+    "geometry.close_contacts",
+    "ligand.chirality",
+    "ligand.declared_link",
+    "ligand.inventory",
+    "ligand.restraint_coverage",
+    "metadata.ion_provenance",
+    "metadata.ion_provenance",
+    "metadata.ion_provenance",
+    "metadata.required_fields",
+    "numbers.r_factors"
+   ],
+   "REQUIRED": [
+    "metadata.required_fields"
+   ],
+   "UNCHECKED": [
+    "consistency.ligand_provenance",
+    "consistency.numbers_across_files",
+    "density.unsupported_atoms",
+    "entity.chain_connectivity",
+    "entity.reference_sequence",
+    "ligand.bond_order_consistency"
+   ],
+   "WARNING": [
+    "metadata.ion_provenance",
+    "numbers.atom_counts"
+   ]
+  }
+ },
+ "reference_chemistry": "depverdict/components.cif",
+ "what_this_does_not_establish": "that any other refinement program drops the same categories, or that this one does on another entry. The figure is one program at one version on one deposited entry, and it is reported with all three so a reader can say what it is a measurement of. The merge's guarantee is the separate claim, and it is that no annotation category present in the input is absent from the output.",
+ "deposition_names_found_in_the_input": 21
+}

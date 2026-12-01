@@ -1,0 +1,21 @@
+DepVerdict
+Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
+
+DepVerdict is licensed under the PolyForm Noncommercial License 1.0.0
+(https://polyformproject.org/licenses/noncommercial/1.0.0). The full
+licence text, with the notices that must accompany every copy, is in the
+file LICENSE.
+
+Academic and other noncommercial use, including modification and
+redistribution for a noncommercial purpose, is permitted under that
+licence. Commercial use requires a separate licence from the copyright
+holder. Contact hiranmalinda001@gmail.com.
+
+Problems and requests for fixes are reported through the issue tracker of
+the project's repository.
+
+The DepVerdict package includes no third-party code or data; the
+repository's test fixtures under tests/ligand carry coordinates from the
+wwPDB Chemical Component Dictionary (CC0 1.0). The packages it depends on
+and the programs it runs are listed, with their licences, in the file
+THIRD_PARTY_NOTICES.

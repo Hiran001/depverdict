@@ -1,0 +1,16 @@
+# Coordinate, reflection and map files this repository may track.
+# DENY BY DEFAULT: a staged file in one of those formats is refused
+# unless its exact path appears below. Seeded 2026-11-23 from what
+# was already tracked, so it starts from the truth rather than
+# refusing the existing tree.
+tests/ligand/ligand_blob_maps.mtz
+tests/ligand/ligand_clean.cif
+tests/ligand/ligand_covalent.cif
+tests/ligand/ligand_inverted.cif
+tests/ligand/ligand_maps.mtz
+tests/ligand/ligand_missing_atom.cif
+tests/ligand/ligand_placeholder.cif
+tests/ligand/ligand_undeclared.cif
+tests/ligand/ligand_unknown_atom.cif
+tests/ligand/ligand_void.cif
+tests/ligand/ligand_wrong_element.cif

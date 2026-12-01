@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
+# The repository's commit gate. It is tracked, so it is visible in a diff and
+# does not depend on what is installed under `.git/hooks`.
+#
+# Where `core.hooksPath` points at another directory, git ignores `.git/hooks`
+# and a hook placed there is never called. This file is reached either by
+# `hv.originalHooksPath` pointing here or by the hook at `core.hooksPath`
+# calling it. tests/test_commit_gate_is_connected.py and
+# scripts/check_hook_reachable.sh check which of those applies, and fail when
+# neither does.
+set -u
+root="$(git rev-parse --show-toplevel)" || exit 1
+
+# The coordinate guard runs first, before the gate, because a coordinate file
+# that reaches a commit stays in the history. It reads the index rather than
+# the working tree, so `git add -f` does not get past it, and it denies by
+# default: a staged coordinate, reflection or map file is refused unless its
+# exact path is declared in .tracked-coordinates. It runs before
+# scripts/verify.sh so that a gate failure for any other reason cannot leave
+# this one unasked.
+PY_GUARD="$root/.venv/bin/python"
+[ -x "$PY_GUARD" ] || PY_GUARD="$(command -v python3 || true)"
+if [ -n "$PY_GUARD" ] && [ -f "$root/scripts/guard_coordinates.py" ]; then
+    ( cd "$root" && "$PY_GUARD" -I scripts/guard_coordinates.py ) || {
+        echo "" >&2
+        echo "pre-commit: THE COORDINATE GUARD REFUSED. Commit refused." >&2
+        exit 1
+    }
+else
+    # A missing interpreter or a missing guard means the index was not
+    # examined, so the commit is refused and the reason is printed.
+    echo "pre-commit: scripts/guard_coordinates.py could NOT be run, so" >&2
+    echo "pre-commit: the index was not checked for undeclared coordinate," >&2
+    echo "pre-commit: reflection or map files." >&2
+    exit 1
+fi
+
+[ -x "$root/scripts/verify.sh" ] || exit 0
+( cd "$root" && ./scripts/verify.sh )
+status=$?
+if [ "$status" -ne 0 ]; then
+    echo "" >&2
+    echo "pre-commit: THE REPOSITORY GATE FAILED (exit $status). Refused." >&2
+    echo "  Fix it, or commit with --no-verify and say so in the message." >&2
+    exit "$status"
+fi
+exit 0
