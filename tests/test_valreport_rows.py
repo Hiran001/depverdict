@@ -172,7 +172,7 @@ def test_residues_is_unchanged(tmp_path):
     p = _write(tmp_path, [_residue(10)])
     got = set(ValidationReport(str(p)).residues()[0])
     assert got == {
-        "chain", "resnum", "resname", "altcode", "icode", "rsrz", "rscc",
+        "chain", "resnum", "resname", "altcode", "model", "icode", "rsrz", "rscc",
         "rsr", "ediam", "owab", "rama", "rota", "n_clashes",
         "worst_clash", "clash_ids", "clash_atoms", "bonds_rmsz",
         "angles_rmsz"}, sorted(got)

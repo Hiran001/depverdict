@@ -1037,6 +1037,25 @@ ROTAMER_ROWS_KEY = "rows"
 ROTAMER_SUMMARY_RE = re.compile(r"^SUMMARY:\s*([0-9.]+)%\s*outliers")
 
 
+def _has_protein_side_chain(model) -> bool:
+    """Whether any residue is an amino acid with a side chain beyond
+    CB, the residues a rotamer evaluator scores."""
+    import gemmi
+    try:
+        st = gemmi.read_structure(str(model))
+    except Exception:                                      # noqa: BLE001
+        # Unreadable here: eligibility is not decided, and the evaluator
+        # measures or refuses the model itself.
+        return True
+    for ch in st[0]:
+        for r in ch:
+            info = gemmi.find_tabulated_residue(r.name)
+            if (info is not None and info.is_amino_acid()
+                    and r.name not in ("GLY", "ALA")):
+                return True
+    return False
+
+
 def rotamer_outliers(model: str, copy: dict | None = None) -> dict:
     """How many side chains are rotamer outliers, by the local evaluator.
 
@@ -1057,6 +1076,15 @@ def rotamer_outliers(model: str, copy: dict | None = None) -> dict:
     """
     from ..geometry import rotamer as _rot
     kw = {"copy": copy} if copy else {}
+    if not _has_protein_side_chain(model):
+        # Not a failed measurement: the criterion has no member here,
+        # and both arms of a comparison read the same.
+        return {"n": 0, "n_scored": 0, "applicable": False,
+                "summary": None, "evaluator_version": None,
+                "molprobity_copy": (copy or {}).get("label"),
+                "residues": [],
+                "why": "the model carries no protein side chain, so "
+                       "the rotamer criterion does not apply"}
     ev = _rot.evaluate(str(model), **kw)
     if ROTAMER_ROWS_KEY not in ev:
         raise CycleAborted(

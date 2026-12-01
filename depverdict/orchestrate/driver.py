@@ -3320,7 +3320,9 @@ def run(model: str, choose, out_dir: str, *,
     #: directory may carry more than one. `register` permits a second
     #: run under the same criteria, so the log says which rows belong
     #: to which run.
-    run_id = _now() + "-" + hashlib.sha256(
+    # The id names directories, so it carries no character a
+    # filesystem refuses; the readable time is recorded separately.
+    run_id = datetime.datetime.now().strftime("%Y%m%dT%H%M%S") + "-" + hashlib.sha256(
         (str(model) + str(out) + str(time.time())).encode()
     ).hexdigest()[:8]
 

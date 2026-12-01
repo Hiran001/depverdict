@@ -604,6 +604,20 @@ def _with_status(out: dict) -> dict:
             f"registered interpretation")
     else:
         out["execution"] = "completed"
+    # A run that changed nothing while an R-free it needed went
+    # unmeasured did not establish that nothing was worth changing:
+    # the routes that need the measurement could not be judged.
+    _unmeasured = loop.get("r_free_not_measured") or []
+    if (out["execution"] == "completed" and not loop.get("model_changed")
+            and _unmeasured):
+        out["execution"] = "unjudged"
+        out["execution_why"] = (
+            "the model is unchanged, but R-free was not measured for "
+            + ", ".join(str(u.get("model")) for u in _unmeasured
+                        if isinstance(u, dict))
+            + ", so the routes that need it could not be judged; "
+            "supplying what the record names (for example a "
+            "restraint dictionary) lets them run")
     # A run that carried on past an operation that raised did not
     # complete cleanly, whatever it then stopped on: the stop reason
     # describes the last route, and the failure an earlier one.
@@ -1033,7 +1047,9 @@ def _comparability(before: dict, after: dict) -> dict:
 
 
 #: The three states of a supplied report's binding to the input model.
-BASELINE_BOUND = "bound"
+#: Header R values agree: consistent with the coordinates, which
+#: they do not identify. `coordinates_verified` stays False.
+BASELINE_BOUND = "compatible"
 BASELINE_NOT_BOUND = "not_bound"
 BASELINE_UNESTABLISHED = "unestablished"
 
@@ -1054,8 +1070,9 @@ def baseline_binding(entry: dict, model: str) -> dict:
     model states. Each pair is compared at the decimals the report
     prints. Three states:
 
-      `bound`          at least one pair was read from both, and every
-                       pair read agrees
+      `compatible`     at least one pair was read from both, and every
+                       pair read agrees; the coordinates are not
+                       thereby verified (`coordinates_verified` False)
       `not_bound`      a pair read from both disagrees, so the report
                        was computed from other coordinates
       `unestablished`  no pair was read from both
@@ -1130,6 +1147,10 @@ def baseline_binding(entry: dict, model: str) -> dict:
         why = ("no R value was read from both the report and the model ("
                + "; ".join(r["why"] for r in rows) + ")")
     return {"state": state, "pairs": rows, "why": why,
+            # Equal header values cannot verify which coordinates a
+            # report was computed from; only a report requested for
+            # these files, with their digests, does.
+            "coordinates_verified": False,
             "what_this_does_not_establish": (
                 "that the report was computed from these coordinates. "
                 "Equal R values are consistent with them, and a model "
@@ -2597,7 +2618,14 @@ def chain(model: str,
     # describe.
     _maps = _second_request_maps(maps, maps_policy,
                                  out.get("local_loop", {}), final_model)
-    out["maps_sent"] = {
+    # What the requests carried: the model and the structure factors,
+    # no map. The maps the local decisions used are `maps_local`.
+    out["maps_sent"] = {"first_request": None, "second_request": None,
+                        "carried_a_map": False,
+                        "why": "the validation service is given the "
+                               "model and the structure factors only; "
+                               "the maps used locally are maps_local"}
+    out["maps_local"] = {
         "policy": _maps["policy"],
         "first_request": _maps["before"],
         "second_request": _maps["path"],
@@ -2608,7 +2636,8 @@ def chain(model: str,
         "what_this_does_not_establish": (
             "which fields the validation service derives from a "
             "supplied map rather than from the observations. This "
-            "records what the request carried."),
+            "records which map describes the coordinates of each "
+            "request; no request carries it."),
     }
     # Neither request carries a map, because the service is given the
     # model and the structure factors only. Sending a map and using
@@ -2621,7 +2650,7 @@ def chain(model: str,
     # map describes the promoted coordinates is provenance and bears
     # on every local decision.
     if _maps["refuse"]:
-        out["maps_sent"]["second_request_refused_but_not_blocking"] = {
+        out["maps_local"]["second_request_refused_but_not_blocking"] = {
             "why": _maps["why"],
             "what_this_changes": (
                 "nothing about the request, which carries no map. The "

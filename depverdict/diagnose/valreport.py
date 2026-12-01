@@ -67,6 +67,7 @@ class ValidationReport:
                 "chain": a.get("chain", ""), "resnum": _f(a.get("resnum")),
                 "resname": a.get("resname", ""),
                 "altcode": (a.get("altcode") or "").strip(),
+                "model": a.get("model", ""),
                 # The insertion code is part of the identity. Two residues
                 # differing only by it share a chain and a number, so a
                 # join on those two alone would attach one residue's

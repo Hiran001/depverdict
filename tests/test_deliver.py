@@ -308,3 +308,15 @@ def test_the_accepted_blocker_reaches_the_package(
     with zipfile.ZipFile(out) as z:
         rec = json.loads(z.read("CHECKED_BEFORE_SENDING.json"))
     assert rec["accepted_blockers"][0]["check"] == "entity.seqres_present"
+
+
+def test_a_note_given_to_the_delivery_is_a_member_of_its_zip(
+        monkeypatch, model, tmp_path, sf):
+    note = tmp_path / "methods_note.txt"
+    note.write_text("refined with the depositor's protocol")
+    out = tmp_path / "pkg.zip"
+    _patch(monkeypatch, geo=CLEAN_GEO)
+    m = deliver.build(model, str(out), structure_factors=sf, notes=[str(note)])
+    with zipfile.ZipFile(out) as z:
+        assert "methods_note.txt" in z.namelist(), z.namelist()
+    assert "methods_note.txt" in m["files"], sorted(m["files"])

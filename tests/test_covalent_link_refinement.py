@@ -252,6 +252,10 @@ def test_a_local_refinement_holds_through_the_route(tmp_path, refined):
 # --------------------------------------------------------- could not run
 
 def test_without_refmacat_nothing_is_refined(tmp_path, monkeypatch):
+    from depverdict.geometry import library as _lib
+    if not _lib.candidates():
+        import pytest as _pt
+        _pt.skip("could not run: no CCP4 monomer library is installed")
     fx = _fixture(tmp_path)
     real = ccp4.find_program
     monkeypatch.setattr(ccp4, "find_program",
@@ -441,6 +445,10 @@ def test_a_link_printed_with_an_alternate_location_is_confirmed(tmp_path):
 
 
 def test_the_postcondition_fails_on_a_leaving_hydrogen(tmp_path):
+    from depverdict.geometry import library as _lib
+    if not _lib.candidates():
+        import pytest as _pt
+        _pt.skip("could not run: no CCP4 monomer library is installed")
     fx = _fixture(tmp_path)
     links = covalent.declared_links(fx["model"])
     for k in links:

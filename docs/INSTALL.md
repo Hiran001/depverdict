@@ -38,8 +38,11 @@ the machine's capabilities are visible.
 
 `pyproject.toml` declares `requires-python = ">=3.11"`, and `--doctor`
 reports anything older as `NO`. The continuous-integration workflow runs
-the portable test suite on Linux with Python 3.11, 3.12 and 3.13, and on
-Windows with 3.11 and 3.13 as a non-blocking job.
+the portable test suite on Linux with Python 3.11, 3.12 and 3.13.
+DepVerdict 1.0.x supports Linux. On Windows, install it inside WSL2 (a
+Linux environment within Windows) together with CCP4, and follow this
+guide there; a native Windows build is planned for a later release.
+macOS is not tested.
 
 ## 2. DepVerdict and its Python dependencies
 

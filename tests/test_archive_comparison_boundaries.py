@@ -583,7 +583,9 @@ def test_the_second_request_carries_the_promoted_models_own_map() -> None:
     # from `maps_sent` below rather than from what was transmitted.
     assert seen[1] == "None", (
         f"the second request must carry no map either: {seen}")
-    ms = out["maps_sent"]
+    ms = out["maps_local"]
+    assert out["maps_sent"]["carried_a_map"] is False, out["maps_sent"]
+    assert out["maps_sent"]["first_request"] is None, out["maps_sent"]
     assert ms["policy"] == E.MAPS_STAGE_SPECIFIC, ms
     assert ms["same_map_to_both"] is False, ms
     assert ms["recomputed_from_the_promoted_model"]["path"] == (
@@ -624,9 +626,9 @@ def test_no_map_for_the_promoted_model_does_not_withhold_the_report(
     # The mismatch is recorded, so a reader can tell that no map
     # described the promoted coordinates, although that changes
     # nothing about the request.
-    note = out["maps_sent"].get(
+    note = out["maps_local"].get(
         "second_request_refused_but_not_blocking")
-    assert note, sorted(out["maps_sent"])
+    assert note, sorted(out["maps_local"])
     assert "carries no map" in note["what_this_changes"]
     assert out["model_out_digest"] and out["report_before"], sorted(out)
 
@@ -641,7 +643,7 @@ def test_a_common_reference_map_is_allowed_when_declared() -> None:
     # describes both stages, which is recorded below.
     assert seen == ["None", "None"], (
         f"neither request may carry a map: {seen}")
-    ms = out["maps_sent"]
+    ms = out["maps_local"]
     assert ms["policy"] == E.MAPS_COMMON_REFERENCE, ms
     assert ms["same_map_to_both"] is True, ms
     assert "INPUT conformation" in ms["why"], ms["why"]

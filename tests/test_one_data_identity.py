@@ -272,3 +272,26 @@ def test_a_baseline_from_other_coordinates_is_not_judged_directly():
               "downgraded", "incomparable", "unreadable", "metrics",
               "worse", "better", "context", "baseline"):
         assert k in r, k
+
+
+def test_equal_header_r_values_do_not_verify_moved_coordinates(tmp_path):
+    """Agreement of header R values is `compatible`, never verification:
+    an atom moved by 1.5 A without rewriting the header still agrees, and
+    the state says the coordinates were not verified."""
+    head = ("REMARK   2 RESOLUTION.    1.80 ANGSTROMS.\n"
+            "REMARK   3 REFINEMENT.\n"
+            "REMARK   3   PROGRAM     : REFMAC 5.8.0267\n"
+            "REMARK   3  DATA USED IN REFINEMENT.\n"
+            "REMARK   3   RESOLUTION RANGE HIGH (ANGSTROMS) :   1.80\n"
+            "REMARK   3  FIT TO DATA USED IN REFINEMENT.\n"
+            "REMARK   3   R VALUE            (WORKING SET) : 0.1900\n"
+            "REMARK   3   FREE R VALUE                     : 0.2310\n"
+            "CRYST1   30.000   30.000   30.000  90.00  90.00  90.00 P 1\n")
+    atom = ("ATOM      1  N   ALA A   1       {x:6.3f}   0.000   0.000  1.00 20.00"
+            "           N\nEND\n")
+    entry = {"PDB-R": "0.1900", "PDB-Rfree": "0.2310"}
+    for name, x in (("orig.pdb", 0.0), ("moved.pdb", 1.5)):
+        (tmp_path / name).write_text(head + atom.format(x=x))
+        b = E.baseline_binding(entry, str(tmp_path / name))
+        assert b["state"] == "compatible", b
+        assert b["coordinates_verified"] is False, b

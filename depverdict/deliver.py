@@ -369,6 +369,11 @@ def build(model: str, out_zip: str, *, structure_factors: str = "",
     if restraint_dictionary:
         _member(pathlib.Path(restraint_dictionary).name,
                 restraint_dictionary)
+    # The notes the check read travel with the package, so the record
+    # and the ZIP describe one set of files.
+    for n in (notes or []):
+        if pathlib.Path(n).is_file():
+            _member(pathlib.Path(n).name, n)
     for name, src in (extra_files or {}).items():
         _member(name, src)
 

@@ -242,22 +242,28 @@ def _read(path: str) -> dict:
             continue
         rk = _res(r["chain"], r["resnum"], r.get("icode", ""))
         names.setdefault(rk, r["resname"])
-        lab = _label(rk, r["resname"])
+        # The issue identity keeps the model number and the conformer, so
+        # an outlier that moves from conformer A to B is one cleared and
+        # one new; `residues` stays the site view.
+        alt, mdl = r.get("altcode", ""), str(r.get("model") or "")
+        ik = tuple(rk) + (alt, mdl)
+        lab = _label(rk, r["resname"]) + (f" alt {alt}" if alt else "")
         if r["rama"] == "OUTLIER":
-            add("ramachandran", rk, [rk], lab, "Ramachandran outlier")
+            add("ramachandran", ik, [rk], lab, "Ramachandran outlier")
         if r["rota"] == "OUTLIER":
-            add("rotamer", rk, [rk], lab, "rotamer outlier")
+            add("rotamer", ik, [rk], lab, "rotamer outlier")
         if r["rsrz"] is not None and r["rsrz"] > RSRZ_OUTLIER:
-            add("rsrz", rk, [rk], lab, f"RSRZ {r['rsrz']:.2f}")
+            add("rsrz", ik, [rk], lab, f"RSRZ {r['rsrz']:.2f}")
 
     cp = v.clash_pairs()
     for p in cp["pairs"]:
         ends = []
         for m in (p["atom_1"], p["atom_2"]):
             ends.append((_res(m["chain"], m["resnum"], m["icode"]),
-                         m["atom"], m["resname"]))
+                         m["atom"], m["resname"],
+                         (m.get("altcode") or "").strip()))
         ends.sort()
-        add("clash", tuple((e[0], e[1]) for e in ends),
+        add("clash", tuple((e[0], e[1], e[3]) for e in ends),
             [e[0] for e in ends],
             " - ".join(f"{_label(e[0], e[2])} {e[1]}" for e in ends),
             f"overlap {p['clashmag']} A")

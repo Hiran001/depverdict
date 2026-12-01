@@ -155,6 +155,8 @@ def test_the_command_line_reports_the_refusal_and_exits_2(tmp_path,
 
 
 def test_the_server_reports_the_refusal_as_not_run(tmp_path, monkeypatch):
+    import pytest
+    pytest.importorskip("mcp", reason="could not run: the optional mcp package is not installed")
     from depverdict import server
     src = _pdb(tmp_path)
     sf = tmp_path / "inputs" / "data.mtz"

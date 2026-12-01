@@ -212,11 +212,13 @@ root and version, and with what uses it.
 
 ### Platforms
 
-| platform | the checks, ligand chemistry, density | the CCP4 operations |
-|---|---|---|
-| Linux | supported, and the development platform | supported |
-| macOS | supported | supported where CCP4 is installed |
-| Windows | supported | supported where the suite's environment is entered first, see below |
+| platform | status in 1.0.x |
+|---|---|
+| Linux | supported and tested: every result reported for this release was produced on Linux |
+| Windows | not supported natively in 1.0.x; run DepVerdict under WSL2 (a Linux environment inside Windows) with CCP4 installed there. A native Windows build is planned for a later release |
+| macOS | not tested; the package is POSIX throughout and is expected to run where CCP4 is installed |
+
+The rest of this section describes how CCP4 programs are located and run.
 
 The package is pure Python and uses `pathlib` and `shutil.which` throughout,
 so it assumes neither a path separator nor a shell. Installation locations
@@ -700,15 +702,13 @@ named and refused. This range check guards against malformed input. A verdict
 that a comparability or domain state reduced is marked as downgraded, with the
 stronger claim that was available and the reason it was not made.
 
-**The map each request carries is declared.** `--maps-policy stage_specific`
-is the default and sends each request a map of the model being judged.
-`--maps-policy common_reference` sends one supplied map to both as a
-declared fixed reference. Both are available on the command line and on the
-`end_to_end` tool. Under the default, where a map is supplied and none can
-be bound to the promoted coordinates, no second report is requested: a
-report computed against a map of a different model is not a verdict about
-this one. `maps_sent` in the result records which map accompanied each
-request.
+**Which map describes each judged model is declared.** A request to the
+validation service carries the model and the structure factors only, never
+a map. `--maps-policy stage_specific` (the default) pairs each judged model
+with a map of that model for the local decisions; `--maps-policy
+common_reference` uses one supplied map for both as a declared fixed
+reference. `maps_local` in the result records which map described each
+model; `maps_sent` records what the requests carried, which is no map.
 
 ## What it checks
 

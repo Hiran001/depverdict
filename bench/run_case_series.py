@@ -79,6 +79,18 @@ INCOMPLETE = "INCOMPLETE"
 COMPARE = "COMPARE"
 #: The round limit was reached while rounds still improved.
 UNFINISHED = "UNFINISHED"
+#: The round changed the model and the archive judged it worse: the
+#: model is not kept and the series stops on the previous one.
+ARCHIVE_WORSE = "WORSE ON THE ARCHIVE"
+#: The archive judged the round mixed: not kept automatically; the
+#: depositor decides from the recorded measurements.
+ARCHIVE_MIXED = "MIXED ON THE ARCHIVE: DEPOSITOR DECIDES"
+#: The archive verdicts under which a round whose flags improved is kept:
+#: improved, improved on the targeted metrics only (the intended change
+#: reached its target and nothing worsened), and no change.
+KEPT_ON_THE_ARCHIVE = ("IMPROVED_ON_THE_ARCHIVE",
+                       "IMPROVED_ON_TARGETED_METRICS_ONLY",
+                       "NO_ARCHIVE_CHANGE")
 
 EXIT = {SATURATED: 0, FAILED: 1, BLOCKED: 1}
 
@@ -181,6 +193,15 @@ def round_outcome(record, process_exit=None) -> tuple:
         return INCOMPLETE, (
             f"the record carries no `operations_failed`, so whether an "
             f"operation failed is not established: {_named(record)}")
+    unmeasured = (record.get("local_loop") or {}).get("r_free_not_measured")
+    if unchanged and unmeasured:
+        return INCOMPLETE, (
+            "the round changed nothing while R-free was not measured for "
+            + ", ".join(str(u.get("model")) for u in unmeasured
+                        if isinstance(u, dict))
+            + ", so the loop could not judge the routes that need it: an "
+            "unmeasured required measurement is incomplete, not "
+            "saturation: " + _named(record))
     if unchanged:
         return SATURATED, ("the round completed and changed nothing: "
                            + _named(record))
@@ -211,6 +232,14 @@ def series_outcome(compared) -> tuple:
     return (NOT_COMPARABLE,
             f"saturated {sat!r} with the latest round {last.get('round')}, "
             f"which the comparison does not produce together", False)
+
+
+def _partial(stem, e) -> None:
+    """Keep what a timed-out child wrote, which may be bytes or text."""
+    for ext, val in ((".json", e.stdout), (".err", e.stderr)):
+        if isinstance(val, bytes):
+            val = val.decode(errors="replace")
+        pathlib.Path(str(stem) + ext + ".partial").write_text(val or "")
 
 
 def _digest(path) -> str:
@@ -346,6 +375,9 @@ def main(argv=None) -> int:
                     metavar="CHAIN/SEQID=NAME",
                     help="the name a ligand is known by, passed to every "
                          "round; repeatable")
+    ap.add_argument("--libin", default="",
+                    help="a restraint dictionary passed to every round, "
+                         "as the single-round --libin")
     ap.add_argument("--max-rounds", type=int, default=5)
     ap.add_argument("--timeout", type=int, default=9000,
                     help="seconds one round may take")
@@ -363,6 +395,12 @@ def main(argv=None) -> int:
               f"{CONSENT_FLAG} to permit it. Nothing was run or written.")
         return EXIT_NO_CONSENT
 
+    # Every path is resolved against the caller's directory before a
+    # child is started in the code directory, so a relative path names
+    # the file the caller meant.
+    for k in ("model", "sf", "report", "script", "out", "libin"):
+        if getattr(a, k):
+            setattr(a, k, str(pathlib.Path(getattr(a, k)).resolve()))
     code = pathlib.Path(a.code).resolve()
     out_dir = pathlib.Path(a.out)
     if (out_dir / "round1.json").exists():
@@ -394,6 +432,8 @@ def main(argv=None) -> int:
               "script": a.script or None,
               "script_sha256": _digest(a.script) if a.script else None,
               "observation": a.observation,
+              "libin": a.libin or None,
+              "libin_sha256": _digest(a.libin) if a.libin else None,
               "max_rounds": a.max_rounds,
               "consent_to_send": True,
               "rounds": [], "series_verdict": None, "why": None,
@@ -411,14 +451,25 @@ def main(argv=None) -> int:
                   "--observation", a.observation,
                   *(["--validation-report", reports[-1]] if reports else []),
                   *(["--refinement-script", a.script] if a.script else []),
+                  *(["--libin", a.libin] if a.libin else []),
                   *[x for nm in a.ligand_name
                     for x in ("--ligand-name", nm)],
                   *([PACKAGE_CONSENT_FLAG] if a.consent else []),
                   "--out-dir", str(rdir), "--json"]
         if n > 1:
             argv_n += ["--compare-to", str(pathlib.Path(a.model))]
-        p = subprocess.run(argv_n, cwd=str(code), capture_output=True,
-                           text=True, timeout=a.timeout)
+        try:
+            p = subprocess.run(argv_n, cwd=str(code), capture_output=True,
+                               text=True, timeout=a.timeout)
+        except subprocess.TimeoutExpired as e:
+            _partial(out_dir / f"round{n}", e)
+            why = (f"round {n}: the chain did not finish within "
+                   f"{a.timeout} s; its partial output is kept")
+            record["rounds"].append(round_row(n, model, None, INCOMPLETE,
+                                              why, None))
+            verdict = INCOMPLETE
+            _write(series_path, record)
+            break
         (out_dir / f"round{n}.json").write_text(p.stdout)
         (out_dir / f"round{n}.err").write_text(p.stderr)
         try:
@@ -450,16 +501,43 @@ def main(argv=None) -> int:
                 break
             reports.append(d["report_before"])
         reports.append(d["report_after"])
-        s = subprocess.run([sys.executable, "-B", "-m", "depverdict",
-                            "--compare-reports", *reports, "--json"],
-                           cwd=str(code), capture_output=True, text=True,
-                           timeout=a.timeout)
+        try:
+            s = subprocess.run([sys.executable, "-B", "-m", "depverdict",
+                                "--compare-reports", *reports, "--json"],
+                               cwd=str(code), capture_output=True,
+                               text=True, timeout=a.timeout)
+        except subprocess.TimeoutExpired as e:
+            _partial(out_dir / f"series_after_round{n}", e)
+            row["comparison"] = {"reading": INCOMPLETE, "model_kept": False,
+                                 "why": f"the comparison did not finish "
+                                        f"within {a.timeout} s"}
+            verdict, why = INCOMPLETE, (f"round {n}: the report "
+                                        f"comparison timed out")
+            _write(series_path, record)
+            break
         (out_dir / f"series_after_round{n}.json").write_text(s.stdout)
         try:
             ser = json.loads(s.stdout)
         except ValueError:
             ser = None
         sreading, swhy, keep = series_outcome(ser)
+        # Promotion follows the held-out endpoint: a model is kept only
+        # where the archive judged the round improved, whatever the net
+        # change in flagged issues.
+        archive = (d or {}).get("verdict")
+        if archive == "WORSE_ON_THE_ARCHIVE":
+            sreading, keep = ARCHIVE_WORSE, False
+            swhy = ("the archive judged the round worse, so its model is "
+                    "not kept and the series stops on the previous one")
+        elif archive == "MIXED_ON_THE_ARCHIVE":
+            sreading, keep = ARCHIVE_MIXED, False
+            swhy = ("the archive judged the round mixed, so its model is "
+                    "not kept automatically; the measurements are "
+                    "recorded for the depositor to decide")
+        elif keep and archive not in KEPT_ON_THE_ARCHIVE:
+            sreading, keep = NOT_COMPARABLE, False
+            swhy = (f"the archive gave no measured verdict on the round "
+                    f"({archive}), so its model is not kept")
         row["comparison"] = {"reading": sreading, "why": swhy,
                              "model_kept": keep}
         if keep:
