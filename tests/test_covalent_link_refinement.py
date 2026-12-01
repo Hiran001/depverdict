@@ -33,6 +33,21 @@ import sys
 import gemmi
 import pytest
 
+def _library_found():
+    """Whether the library these tests read can be chosen, asked the way
+    the code under test asks it."""
+    from depverdict.geometry import library
+    try:
+        library.chosen()
+        return True
+    except library.LibraryUnavailable:
+        return False
+
+
+_NEEDS_LIBRARY = pytest.mark.skipif(
+    not _library_found(),
+    reason="NOT RUN, not a pass: no CCP4 monomer library is installed")
+
 from depverdict import ccp4
 from depverdict.refine import covalent, refmac
 
@@ -190,6 +205,7 @@ def _long_code(tmp_path, fx):
     return str(d / "model.cif"), str(d / "A1AIX.cif")
 
 
+@_NEEDS_LIBRARY
 def test_a_component_rename_keeps_the_link_record(tmp_path):
     """The long-code substitution renames a component and nothing else;
     the link record names the component by code, so it is renamed with
@@ -382,6 +398,7 @@ def _prepared(tmp_path, fx, extra_h):
     return str(path)
 
 
+@_NEEDS_LIBRARY
 def test_a_bond_to_a_metal_is_not_a_link_and_keeps_its_type(tmp_path):
     """A metal bond is a coordination whatever type the file gives it:
     it is not described as a covalent link, and where the program's
@@ -429,6 +446,7 @@ def test_a_bond_to_a_metal_is_not_a_link_and_keeps_its_type(tmp_path):
     assert kinds == ["ConnectionType.Covale", "ConnectionType.MetalC"], kinds
 
 
+@_NEEDS_LIBRARY
 def test_a_link_printed_with_an_alternate_location_is_confirmed(tmp_path):
     fx = _fixture(tmp_path)
     links = covalent.declared_links(fx["model"])
@@ -492,6 +510,7 @@ def test_the_bonded_bar_is_the_one_the_state_applies_to_a_declared_link():
     assert covalent.LINK_BONDED_SLACK_A == state.DECLARED_LINK_SLACK_A
 
 
+@_NEEDS_LIBRARY
 def test_a_confirmed_link_between_atoms_that_are_not_bonded_fails(tmp_path):
     """The program confirms a link by id whatever the two atoms' distance,
     and prints that distance on the same line. A link whose atoms are not
@@ -538,6 +557,7 @@ def test_a_confirmed_link_between_atoms_that_are_not_bonded_fails(tmp_path):
     assert absent["applied"] is False, absent
 
 
+@_NEEDS_LIBRARY
 def test_a_hydrogen_within_reach_of_a_library_defined_link_fails(tmp_path):
     """A link the library defines deletes no atom by name, so the distance
     test is the only one that reaches a hydrogen left beside the link."""

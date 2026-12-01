@@ -1,5 +1,5 @@
 {
- "digest": "3dd0ac05f53a0a4f",
+ "digest": "2e64019e771522a4",
  "dirs": [
   "depverdict",
   "tests",
@@ -98,7 +98,7 @@
   "bench/water_b_rules.json": "a1c0a6f5659c9a3e",
   "bench/waters_calibration.json": "934fa10ba5ea7e05",
   "bench/waters_end_to_end.json": "012c7c448a0c2de8",
-  "depverdict/__init__.py": "efa167c9535723f1",
+  "depverdict/__init__.py": "c1b4111d7fc67e08",
   "depverdict/__main__.py": "256446e352258487",
   "depverdict/advise/__init__.py": "bc56fc13fd81ad1c",
   "depverdict/advise/present.py": "6b6f7a760aea543a",
@@ -341,9 +341,9 @@
   "tests/test_consistency.py": "5bd29472f4f847b8",
   "tests/test_contact_measurement.py": "8ff76b6eb7def909",
   "tests/test_conversion_banner.py": "9f6e8158bc707ab0",
-  "tests/test_coordinates_only_controls.py": "f99dda28d5de0c5b",
+  "tests/test_coordinates_only_controls.py": "c776239b8ac85675",
   "tests/test_coot_rsr.py": "3abdde04b0e3ea99",
-  "tests/test_covalent_link_refinement.py": "2bb16a15785ef2d3",
+  "tests/test_covalent_link_refinement.py": "83c2516cc57be8d5",
   "tests/test_coverage.py": "1eada33c13c94161",
   "tests/test_cross_file_statements.py": "7a07d3f94e04fe4b",
   "tests/test_currency.py": "2d7be5fef9724163",

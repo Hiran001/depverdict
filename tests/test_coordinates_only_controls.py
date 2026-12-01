@@ -23,6 +23,21 @@ import pytest
 from depverdict import ccp4
 from depverdict.refine import refmac
 
+def _library_found():
+    """Whether the library these tests read can be chosen, asked the way
+    the code under test asks it."""
+    from depverdict.geometry import library
+    try:
+        library.chosen()
+        return True
+    except library.LibraryUnavailable:
+        return False
+
+
+_NEEDS_LIBRARY = pytest.mark.skipif(
+    not _library_found(),
+    reason="NOT RUN, not a pass: no CCP4 monomer library is installed")
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -109,6 +124,7 @@ def test_an_occupancy_the_program_changed_refuses_the_model(tmp_path,
     assert "occupanc" in str(e.value), str(e.value)
 
 
+@_NEEDS_LIBRARY
 def test_a_comparison_that_compared_no_atom_does_not_read_held(tmp_path):
     """An output whose atoms match none of the input's keys establishes
     nothing; it is not held, whatever the B factors."""
@@ -153,6 +169,7 @@ def _with_b_raised(model, dest, delta, n=1):
     return dest
 
 
+@_NEEDS_LIBRARY
 def test_the_comparison_refuses_a_b_change_past_its_tolerance(tmp_path):
     """One atom's B raised by 0.1 A^2 (U 1.3e-3) is a change; by 0.01 A^2
     (U 1.3e-4) it is within what the program's rounding leaves. Both sides
@@ -270,6 +287,7 @@ def test_a_moved_atom_of_a_tls_group_is_compared_at_its_new_position(
 
 # -------------- a rolled-back ligand hand rebuild is named in its question
 
+@_NEEDS_LIBRARY
 def test_a_rolled_back_ligand_rebuild_is_named_in_the_hand_question(
         tmp_path):
     """The hand question for a named component the loop tried to rebuild
