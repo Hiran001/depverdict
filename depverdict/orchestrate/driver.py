@@ -265,6 +265,16 @@ DRIVER_FILLS_FROM_THE_RUN = ("mtz",)
 #: by the report's version exists to prevent.
 DRIVER_PASSES_THE_JUDGE_S_COPY = "molprobity_copy"
 
+#: The argument by which the driver tells a writer that the cycle's judge
+#: follows the call. `geometry.fix.apply(judged=True)` then applies a zone
+#: refinement wherever its engine ran and leaves the decision to the
+#: judge, which reads the zone's recorded geometry and counts its
+#: contacts; called without it, as both transports call it, the writer
+#: refuses the zone itself. The driver passes it to every operation whose
+#: signature declares it, and a decision may not name it: whether a
+#: judge follows is a property of the driver, not of a decision.
+DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED = "judged"
+
 #: The operations that refine and are given the depositor's refinement
 #: keywords where the run has them, so the refinement inside the cycle
 #: runs under the protocol the cycle's R-free is measured under.
@@ -707,7 +717,8 @@ def _sf_kind(resolved: dict) -> str:
     return _SF_OBSERVATIONS
 
 
-def _operations_from_state(state, call, decision=None) -> tuple:
+def _operations_from_state(state, call, decision=None, *, model=None,
+                           zone_refinement: bool = False) -> tuple:
     """`operations` for a geometry edit, from the report's own rows.
 
     The rules have one source. `geometry.fix.propose` decides how an
@@ -733,6 +744,12 @@ def _operations_from_state(state, call, decision=None) -> tuple:
 
     Rows the deciding branch declines are dropped, and a decision that
     names a residue gets the rows at that residue only.
+
+    `model` is the file the operations will edit and `zone_refinement`
+    says the writer is given a map. With both, `propose` keeps the rows
+    of a standard amino acid apart rather than collapsing three or more
+    to `idealise`, because the writer corrects that residue's bonds and
+    angles by one zone refinement.
 
     Returns `(operations, why_not)`. Where the list is empty `why_not`
     gives the reason, which the caller reports as a refusal.
@@ -793,9 +810,12 @@ def _operations_from_state(state, call, decision=None) -> tuple:
 
     # The list is scoped to the residue the decision names. `R15` is
     # row-scope: it emits one recommendation per outlier row, so a
-    # decision targets one residue and only that residue is edited.
-    # Every per-residue guarantee above this, including the phase
-    # gate's rule that a ligand waits, depends on that.
+    # decision targets one residue and its operations name only that
+    # residue. Every per-residue guarantee above this, including the
+    # phase gate's rule that a ligand waits, depends on that. At a
+    # standard amino acid the writer refines the polymer residues within
+    # `fix.ZONE_HALF_WIDTH` of it as well, and never a ligand: the
+    # refinement's input holds polymer residues and waters only.
     #
     # A decision that names no target gets the whole set, because a
     # state-scope branch proposes over the whole model.
@@ -827,7 +847,13 @@ def _operations_from_state(state, call, decision=None) -> tuple:
                     "outlier rows, so there is nothing to propose")
     try:
         from ..geometry import fix as _fix
-        ops = _fix.propose(rows)
+        _st = None
+        if model is not None and zone_refinement:
+            _st = gemmi.read_structure(str(model))
+            _st.setup_entities()
+        ops = _fix.propose(rows, st=_st,
+                           zone_refinement=bool(zone_refinement
+                                                and _st is not None))
     except Exception as exc:                                  # noqa: BLE001
         return [], (f"depverdict.geometry.fix.propose raised on "
                     f"{len(rows)} row(s): {type(exc).__name__}: {exc}")
@@ -1054,6 +1080,16 @@ def _declares_molprobity_copy(resolved: dict) -> bool:
     return DRIVER_PASSES_THE_JUDGE_S_COPY in params
 
 
+def _declares(resolved: dict, name: str) -> bool:
+    """Whether the operation's live signature names `name`. A signature
+    that only takes `**kwargs` does not declare it."""
+    try:
+        params = inspect.signature(resolved["callable"]).parameters
+    except (KeyError, TypeError, ValueError):
+        return False
+    return name in params
+
+
 def _judge_s_copy_for(resolved: dict, state: dict | None) -> dict | None:
     """The copy the state's judge measured with, for an operation that
     declares `molprobity_copy`, or None."""
@@ -1173,7 +1209,9 @@ def _build_kwargs(resolved: dict, decision: dict, *, model: str,
             and "operations" in (call.get("required") or ())
             and "operations" not in given):
         built_ops, why = _operations_from_state(
-            state, call, decision=decision)
+            state, call, decision=decision, model=model,
+            zone_refinement=(maps is not None
+                             and not given.get("geometry_only")))
         if built_ops:
             given["operations"] = built_ops
         elif why:
@@ -1272,6 +1310,12 @@ def _build_kwargs(resolved: dict, decision: dict, *, model: str,
             f"measures with, so an operation's own gate and the judge "
             f"measure with one copy. Remove it from the decision. Nothing "
             f"was applied.")
+    if DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED in given:
+        raise DecisionRefused(
+            f"the decision supplies {DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED}. "
+            f"The driver passes it, because the cycle's judge follows "
+            f"every call the driver makes. Remove it from the decision. "
+            f"Nothing was applied.")
     clash = [k for k in DRIVER_SUPPLIES if k in given]
     if clash:
         raise DecisionRefused(
@@ -1847,6 +1891,26 @@ def single_block_input(model: str, dest) -> dict | None:
             "dictionary_used_as_libin": False}
 
 
+def _has_method(block) -> bool:
+    """Whether a block states `_exptl.method` with a value."""
+    v = block.find_value("_exptl.method")
+    return v is not None and gemmi.cif.as_string(v).strip() not in ("", "?", ".")
+
+
+def _lost_exptl(model_out: pathlib.Path, model_in) -> tuple:
+    """`(lost, why_not_compared)` for a single-block output: lost is True
+    where the output states no `_exptl.method` and the model it was refined
+    from does. The item decides, because the validation service refuses on
+    the item. Where either side cannot be read the comparison is not made,
+    lost is False and the reason is returned for the record."""
+    try:
+        out_has = _has_method(gemmi.cif.read(str(model_out)).sole_block())
+        in_has = any(_has_method(b) for b in gemmi.cif.read(str(model_in)))
+    except Exception as exc:                                  # noqa: BLE001
+        return False, f"{type(exc).__name__}: {str(exc)[:200]}"
+    return (in_has and not out_has), None
+
+
 def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
     """`(path, note)`: a refinement program's model as one data block.
 
@@ -1857,13 +1921,16 @@ def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
     they cannot read that file, and the annotation a deposition needs
     is absent from it.
 
-    Where `model_out` is a multi-block mmCIF it is merged onto the model
-    it was refined from by `depverdict.refine.carry`, which keeps every
-    coordinate and writes one block. Where that merge is refused it
-    raises `AnnotationNotCarried`, and the cycle fails: the coordinate
-    block alone lacks `_exptl.method` and the rest of the annotation, and
-    a validation request refuses it. Any other model is returned
-    unchanged with no note.
+    Where `model_out` is a multi-block mmCIF, or a single-block mmCIF
+    without the `_exptl` category the model it was refined from carries,
+    it is merged onto that model by `depverdict.refine.carry`, which keeps
+    every coordinate and writes one block. REFMAC writes a single block
+    where there is no restraint dictionary to append, so the block count
+    alone does not say whether the annotation survived. Where the merge is
+    refused it raises `AnnotationNotCarried`, and the cycle fails: the
+    coordinate block alone lacks `_exptl.method` and the rest of the
+    annotation, and a validation request refuses it. Any other model is
+    returned unchanged with no note.
     """
     p = pathlib.Path(str(model_out))
     if p.suffix.lower() not in (".cif", ".mmcif"):
@@ -1873,7 +1940,14 @@ def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
     except Exception:                                         # noqa: BLE001
         return str(model_out), None
     if n_blocks <= 1:
-        return str(model_out), None
+        lost, why_not = _lost_exptl(p, model_in)
+        if why_not:
+            return str(model_out), (f"the `_exptl.method` comparison with the "
+                                    f"model it was refined from could not be "
+                                    f"made ({why_not}); {p.name} is used as "
+                                    f"written")
+        if not lost:
+            return str(model_out), None
     dest = pathlib.Path(out_dir) / "one_block"
     try:
         from ..refine import carry as _carry
@@ -1888,6 +1962,15 @@ def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
             f"atoms, {rec.get('links_carried_with_their_types')} declared "
             f"link(s) kept with their types")
     except Exception as exc:                                  # noqa: BLE001
+        if n_blocks <= 1:
+            # A single-block output was usable as written before the merge
+            # existed, so a refused merge leaves it so, with the reason; a
+            # validation request then states the missing `_exptl.method`.
+            return str(model_out), (
+                f"{p.name} lacks the `_exptl.method` of the model it was "
+                f"refined from and the merge that would carry it was "
+                f"refused ({type(exc).__name__}: {str(exc)[:200]}); the "
+                f"output is used as written")
         raise AnnotationNotCarried(
             f"{p.name} could not be merged onto {pathlib.Path(model_in).name} "
             f"({type(exc).__name__}: {str(exc)[:300]}), so its "
@@ -1897,8 +1980,10 @@ def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
         raise DriverError(
             f"{path} still carries more than one data block, so the "
             f"operations that follow cannot read it")
-    return str(path), (f"the operation wrote {p.name} with {n_blocks} "
-                       f"data blocks; " + how)
+    what = (f"with {n_blocks} data blocks" if n_blocks > 1 else
+            "as one block without the `_exptl` category of the model it "
+            "was refined from")
+    return str(path), (f"the operation wrote {p.name} {what}; " + how)
 
 
 def iterate(model: str, decision: dict, out_dir: str, *,
@@ -2056,6 +2141,13 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     row["operation"]["molprobity_copy_for_its_own_gate"] = (
         _gate_copy.get("label") if _gate_copy is not None else
         _judge_s_copy_absent_because(resolved, state_before))
+    # The cycle's judge follows this call, so a writer that declares
+    # `judged` is told so and leaves its zone refinements to the judge.
+    if _declares(resolved, DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED):
+        built["kwargs"][DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED] = True
+        row["operation"]["arguments_supplied_by_driver"] = sorted(
+            set(row["operation"]["arguments_supplied_by_driver"])
+            | {DRIVER_TELLS_THE_WRITER_IT_IS_JUDGED})
     before = measurement(state_before, model_in, secondary=secondary)
     row["state_before"] = {"path": str(out / "state_before.json"),
                            "summary": _summary(state_before)}
@@ -2113,6 +2205,32 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     if isinstance(record, dict) \
             and isinstance(record.get("paired_baseline"), dict):
         row["paired_baseline"] = _jsonable(record["paired_baseline"])
+    # A correction made by zone refinement reports the density at every
+    # atom it moved and decides nothing on it. The readings are carried
+    # per operation, with the target's geometry before and after and what
+    # was recorded without deciding, so the readable log shows them.
+    _zone_rows = ([r for r in (record.get("operations_applied") or [])
+                   if isinstance(r, dict)
+                   and r.get("correction_route") == _cycle.ZONE_ROUTE]
+                  if isinstance(record, dict) else [])
+    if _zone_rows:
+        row["density_reported"] = {
+            "decides": False,
+            "per_operation": [_zone_density(r) for r in _zone_rows]}
+        row["zone_corrections"] = [_zone_summary(r) for r in _zone_rows]
+        row["operation"]["independently_tested_for_this_route"] = (
+            (resolved["record"].get("independently_tested_by_route")
+             or {}).get(_cycle.ZONE_ROUTE)
+            or "not stated by the catalogue for this route")
+    # Operations the writer could not run are carried whatever else the
+    # call did, so a partial call does not hide them.
+    if isinstance(record, dict) and record.get("operations_not_run"):
+        row["operations_not_run"] = [
+            {"where": f"{o.get('chain')}/{o.get('seqid')}"
+                      f"{(o.get('icode') or '').strip()}",
+             "op": o.get("op"), "atoms": o.get("atoms"),
+             "why": o.get("could_not_run")}
+            for o in record["operations_not_run"] if isinstance(o, dict)]
     # What the operation's refinement refined, as the program's own log
     # and the written model show it (`refmac.run(positions_only=True)`).
     if isinstance(record, dict) \
@@ -2554,8 +2672,18 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         row["paired_twin"] = _jsonable(_twin)
     else:
         _twin = None
+    # THE CONTACTS AT A ZONE REFINEMENT'S MOVED ATOMS, symmetry mates
+    # included, counted on this cycle's input and on its result.
+    # The geometry the zone corrections recorded, read from the record.
+    _zone_contacts = _zone_geometry = None
+    if _cycle.zone_corrections_applied(record):
+        _zone_contacts = _cycle.zone_contacts(model_in, model_out)
+        row["zone_contacts"] = _jsonable(_zone_contacts)
+        _zone_geometry = _cycle.zone_geometry(record)
+        row["zone_geometry"] = _jsonable(_zone_geometry)
     verdict = _cycle.judge(
         before, after, r_free_interval=_rfi, require=REQUIRE,
+        zone_contacts=_zone_contacts, zone_geometry=_zone_geometry,
         refinement=(_composition is None and _cycle.judged_as_a_refinement(
             decision.get("operation_id"), resolved["record"].get("claim"))),
         standard_geometry=_cycle.judged_as_standard_geometry(
@@ -2675,6 +2803,51 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                % (float(_fbr.get("bar")), _fbr.get("declared_as")))
     row.update(_finish(row, started, outcome, why))
     return row
+
+
+def _zone_density(r: dict) -> dict:
+    """One zone correction's density reading, for `density_reported`."""
+    d = r.get("density") or {}
+    return {"where": f"{r.get('chain')}/{r.get('seqid')}"
+                     f"{(r.get('icode') or '').strip()}",
+            "op": r.get("op"), "atoms": r.get("atoms"),
+            "n_atoms_sampled": d.get("n_atoms_sampled"),
+            "largest_fall_sigma": d.get("largest_fall_sigma"),
+            "largest_fall_at": d.get("largest_fall_at"),
+            "residues_the_restraint_rule_would_have_refused":
+                d.get("residues_the_restraint_rule_would_have_refused"),
+            "per_residue": [
+                {"residue": p.get("residue"),
+                 "outcome_under_the_restraint_rule":
+                     p.get("outcome_under_the_restraint_rule")}
+                for p in d.get("per_residue") or []]}
+
+
+def _zone_summary(r: dict) -> dict:
+    """One zone correction's target geometry and what it recorded."""
+    unit = "length" if r.get("op") == "bond" else "angle"
+    c = r.get("collateral") or {}
+    return {"where": f"{r.get('chain')}/{r.get('seqid')}"
+                     f"{(r.get('icode') or '').strip()}",
+            "op": r.get("op"), "atoms": r.get("atoms"),
+            "before": r.get(f"{unit}_before"), "after": r.get(f"{unit}_after"),
+            "z_before": r.get("z_before"), "z_after": r.get("z_after"),
+            "reaches_target_z": r.get("reaches_target_z"),
+            "z_after_against_report": r.get("z_after_against_report"),
+            "clears_the_report_threshold":
+                r.get("clears_the_report_threshold"),
+            "residues_refined": r.get("residues_refined"),
+            "largest_shift_A": r.get("largest_shift_A"),
+            "largest_shift_at": r.get("largest_shift_at"),
+            "restraints_pushed_past_collateral_z": len(
+                c.get("restraints_of_the_zone_pushed_past_collateral_z")
+                or []),
+            "peptide_link_restraints_pushed_past_collateral_z": len(
+                c.get("peptide_link_restraints_pushed_past_collateral_z")
+                or []),
+            "contacts_worsened": len(r.get("contacts_worsened") or []),
+            "recorded_not_deciding": r.get("recorded_not_deciding"),
+            "for_the_cycle_judge": r.get("for_the_cycle_judge")}
 
 
 def _name_of(key: str) -> str:
@@ -4166,7 +4339,12 @@ def _render(log_path, md_path, registration: dict,
               f"- because: {d['because']}",
               f"- it asserts: {r['operation'].get('asserts')}",
               f"- independently tested: "
-              f"{r['operation'].get('independently_tested')}",
+              + (f"{r['operation']['independently_tested_for_this_route']} "
+                 f"for the zone refinement this cycle used (the "
+                 f"operation's rigid route: "
+                 f"{r['operation'].get('independently_tested')})"
+                 if r["operation"].get("independently_tested_for_this_route")
+                 else f"{r['operation'].get('independently_tested')}"),
               f"- driver supplied: "
               f"{', '.join(r['operation'].get('arguments_supplied_by_driver') or [])}",
               f"- caller supplied: "
@@ -4383,8 +4561,94 @@ def _render(log_path, md_path, registration: dict,
                   f"atoms the correction moved. The "
                   f"decision stands as the rule gives it, and may not "
                   f"repeat on identical input", ""]
+        if r.get("zone_corrections"):
+            L += [f"**Corrected by zone refinement** "
+                  f"(independently tested: "
+                  f"{r['operation'].get('independently_tested_for_this_route')}"
+                  f"):", ""]
+            for z in r["zone_corrections"]:
+                L += [f"- {z.get('where')} {z.get('op')} "
+                      f"{'-'.join(z.get('atoms') or [])}: "
+                      f"{z.get('before')} -> {z.get('after')}, library Z "
+                      f"{z.get('z_before')} -> {z.get('z_after')} "
+                      f"(reaches TARGET_Z: {z.get('reaches_target_z')})"
+                      + (f", report Z after "
+                         f"{z.get('z_after_against_report')} (clears the "
+                         f"report's bar: "
+                         f"{z.get('clears_the_report_threshold')})"
+                         if z.get("z_after_against_report") is not None
+                         else "")
+                      + f"; refined {', '.join(z.get('residues_refined') or [])}"
+                      f"; largest shift {z.get('largest_shift_A')} A at "
+                      f"{z.get('largest_shift_at')}"]
+                for w in z.get("recorded_not_deciding") or []:
+                    L += [f"  - recorded, not deciding: {w}"]
+                for w in z.get("for_the_cycle_judge") or []:
+                    L += [f"  - recorded for the judge: {w}"]
+            L += [""]
         if r.get("density_reported") \
-                and not r["density_reported"].get("definition"):
+                and r["density_reported"].get("per_operation"):
+            L += ["**Density, reported and not deciding** (2mFo-DFc at "
+                  "every atom the zone refinement moved, before and "
+                  "after):", ""]
+            for d in r["density_reported"]["per_operation"]:
+                L += [f"- {d.get('where')} {d.get('op')} "
+                      f"{'-'.join(d.get('atoms') or [])}: "
+                      f"{d.get('n_atoms_sampled')} atom(s) sampled, largest "
+                      f"fall {d.get('largest_fall_sigma')} sigma at "
+                      f"{d.get('largest_fall_at')}; the restraint rule "
+                      f"would have refused "
+                      f"{', '.join(d.get('residues_the_restraint_rule_would_have_refused') or []) or 'none'}"]
+            L += [""]
+        if r.get("operations_not_run"):
+            L += [f"**Operations that did not run**: "
+                  f"{len(r['operations_not_run'])}. Nothing was "
+                  f"established about them and no other operation stood "
+                  f"in for them.", ""]
+            for o in r["operations_not_run"]:
+                L += [f"- {o.get('where')} {o.get('op')} "
+                      f"{'-'.join(o.get('atoms') or [])}: {o.get('why')}"]
+            L += [""]
+        if r.get("zone_contacts"):
+            zc = r["zone_contacts"]
+            if zc.get("counted"):
+                L += [f"**Contacts at the moved atoms, symmetry mates "
+                      f"included**: {len(zc.get('worsened') or [])} "
+                      f"worsened, new or deeper by more than "
+                      f"{zc.get('deepen_at_least_A')} A (bar: at most "
+                      f"{zc.get('bar')}); {zc['before']['n']} -> "
+                      f"{zc['after']['n']} pairs in all, reported"
+                      + ("; worsened: " + "; ".join(
+                          f"{' - '.join(p['atoms'])} "
+                          + (f"{p.get('overlap_before_A')} -> "
+                             if p.get("why") == "deeper" else "")
+                          + f"{p['overlap_A']} A ({p.get('why')})"
+                          + (" (a symmetry mate)"
+                             if p.get("partner_outside_the_asymmetric_unit")
+                             else "")
+                          for p in zc.get("worsened") or [])
+                         if zc.get("worsened") else ""), ""]
+            else:
+                L += [f"**Contacts at the moved atoms, symmetry mates "
+                      f"included**: NOT COUNTED, so the cycle is NOT "
+                      f"JUDGED: {zc.get('why_not')}", ""]
+        if r.get("zone_geometry"):
+            zg = r["zone_geometry"]
+            far = [t for t in zg.get("targets") or []
+                   if not t.get("closer_to_the_ideal")]
+            L += [f"**Geometry of the zone corrections**: "
+                  f"{len(zg.get('targets') or []) - len(far)} of "
+                  f"{len(zg.get('targets') or [])} target(s) closer to the "
+                  f"library's ideal; {len(zg.get('pushed') or [])} "
+                  f"restraint(s) pushed past {zg.get('collateral_z')}"
+                  + ("; pushed: " + "; ".join(zg["pushed"])
+                     if zg.get("pushed") else "")
+                  + ("; NOT MEASURED, so the cycle is NOT JUDGED: "
+                     + str(zg.get("why_not")) if not zg.get("measured")
+                     else ""), ""]
+        if r.get("density_reported") \
+                and not r["density_reported"].get("definition") \
+                and not r["density_reported"].get("per_operation"):
             dr = r["density_reported"]
             parts = [f"{k.replace('_', ' ')} {dr[k]}" for k in (
                 "as_modelled", "corrected", "rebuilt",

@@ -793,10 +793,28 @@ def _i_disagree():
 
 @_input("a correction the density refuses")
 def _i_density_refuses():
+    # A modified residue, whose correction is the rigid one and keeps its
+    # density condition. At a standard amino acid the density is reported
+    # and decides nothing, which the next input covers.
+    st = base_state()
+    st["validation_flags"]["angle"] = measured(1, residues=["B/100"],
+        outliers=[_angle_row("B/100", resname="MSE", z=-5.39,
+                             z_library=-5.4,
+                             library_ideal=110.0, library_sigma=1.7,
+                             density={"verdict": "not_supported",
+                                      "worst_fall_sigma": 0.53})])
+    return st
+
+
+@_input("a standard amino acid whose correction loses density")
+def _i_standard_density_falls():
+    # The state record stamps the geometry writer's classification on the
+    # row, and the policy routes on it.
     st = base_state()
     st["validation_flags"]["angle"] = measured(1, residues=["B/100"],
         outliers=[_angle_row("B/100", z=-5.39, z_library=-5.4,
                              library_ideal=110.0, library_sigma=1.7,
+                             standard_polymer_residue=True,
                              density={"verdict": "not_supported",
                                       "worst_fall_sigma": 0.53})])
     return st

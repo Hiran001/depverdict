@@ -350,6 +350,43 @@ def main() -> int:
               ok_reasons != bad_reasons,
               "the two runs declined for the same reasons")
 
+        # The bond and angle operations at a standard amino acid are the
+        # zone refinement's, whose density decides nothing and which this
+        # controlled map cannot drive: it carries no map coefficients to
+        # refine against. They are excluded from the comparison above
+        # visibly. Each is listed as not run with its reason, their number
+        # is the number of such operations in the request, and every
+        # operation is accounted for once.
+        st_fx = gemmi.read_structure(str(MODEL))
+        st_fx.setup_entities()
+        chains_fx = {c.name: c for c in st_fx[0]}
+
+        def at_a_standard_residue(o):
+            c = chains_fx.get(str(o.get("chain")))
+            r = next((r for r in (c or []) if r.seqid.num == o.get("seqid")
+                      and (r.seqid.icode or "").strip()
+                      == (o.get("icode") or "").strip()), None)
+            return r is not None and fix.standard_polymer_residue(c, r)
+
+        n_zone = sum(1 for o in ops if (o.get("op") or "") in fix.ZONE_KINDS
+                     and at_a_standard_residue(o))
+        for label, rec_, exc_ in (("ordered", ok_rec, ok_exc),
+                                  ("empty", bad_rec, bad_exc)):
+            got = (rec_ if rec_ is not None
+                   else (getattr(exc_, "record", {}) or {}))
+            nr = got.get("operations_not_run") or []
+            n_all = (len(got.get("operations_applied") or [])
+                     + len(got.get("operations_declined") or []) + len(nr))
+            check(f"with {label} density the {n_zone} zone operation(s) are "
+                  f"listed as not run, each with its reason",
+                  len(nr) == n_zone
+                  and all(str(x.get("could_not_run") or "").strip()
+                          for x in nr),
+                  f"{len(nr)} listed against {n_zone}")
+            check(f"with {label} density every one of the {len(ops)} "
+                  f"operation(s) is applied, declined or not run, once",
+                  n_all == len(ops), f"{n_all} accounted for")
+
         # 7. The candidate is staged and renamed into place only once the
         #    final pass is clean, so no staged file is left behind.
         t = stage(root / "staging")

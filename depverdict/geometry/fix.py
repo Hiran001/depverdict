@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
-"""Correct covalent geometry by rigid operations, with the result checked.
+"""Correct covalent geometry by rigid operations or a zone refinement,
+with the result checked.
 
 Six operations, each a deterministic transform of coordinates that a
 refinement program would otherwise have to find by minimisation:
@@ -29,6 +30,34 @@ refinement program would otherwise have to find by minimisation:
   rotamer   side-chain torsions are rotated onto a target set supplied by
             the caller. A rotation about a torsion's own bond changes no
             bond length and no bond angle.
+
+At a standard amino acid inside a polymer (`standard_polymer_residue`),
+a bond or angle run against a map is not corrected by a rigid move. The
+residues within `ZONE_HALF_WIDTH` of it, stopping short of any residue
+that is not a standard amino acid, are refined together against the map
+by coot-mini-rsr, with the library's geometry weighted over the map
+(`ZONE_WEIGHT`), so the neighbourhood moves rather than one fragment.
+That is standard geometry and is corrected. The target, the collateral
+restraints, the peptide links, the declared links, the contacts, the
+shifts and the density at every moved atom are recorded, and the density
+is never a condition. On a driver cycle (`apply(judged=True)`) the
+result is applied wherever the engine ran and the cycle's judge decides
+(`ZONE_RECORDED_NOT_DECIDING`): every targeted restraint's |Z| against
+the library lower on the result, no restraint of the zone and no
+peptide-link restraint pushed from inside `COLLATERAL_Z` to past it, at
+most two contacts at the moved atoms, symmetry mates included, new or
+deeper by more than 0.1 A, and the clashscore and the rotamer outliers.
+On a call no judge follows (the default, and both transports), the
+operation refuses a zone whose target does not reach `TARGET_Z`, which
+pushes a restraint or a peptide-link restraint past `COLLATERAL_Z`, or
+which worsens a contact past the clash bar, symmetry mates included, and
+restores it (`ZONE_DECIDES_WITHOUT_A_JUDGE`). Where the refinement cannot
+run, or an atom of a zone residue takes part in a declared covalent,
+disulfide, metal or unknown-type link whatever the partner
+(`ZONE_LINK_TYPES_THAT_REFUSE`), the operation is listed as not run,
+`ZoneRefinementFailed` is raised where nothing else was applied, and no
+rigid operation stands in for it. A ligand, a modified residue and a run
+declared `geometry_only` keep the rigid operations.
 
 Each operation is checked after it runs. A rebuild that resolves the
 restraint it was aimed at can break others on the same residue, and only
@@ -61,7 +90,7 @@ import pathlib
 import gemmi
 import numpy as np
 
-from . import library, link, measure, rotamer_lib
+from . import coot_rsr, library, link, measure, rotamer_lib
 from .. import symmetry
 from ..ligand import ccd as ccdmod
 from ..safety import ReadOnlyGuard, UnsafeDestination, safe_destination
@@ -731,8 +760,18 @@ def _overlaps(st, atoms: list, res, *, ns=None,
               within_residue: bool = False,
               bond_separation: dict | None = None,
               linked: set | None = None,
-              partners: dict | None = None) -> dict:
+              partners: dict | None = None,
+              pairs: dict | None = None) -> dict:
     """Every van der Waals overlap on these atoms, keyed by the pair.
+
+    `pairs`, where a caller passes a dict, is filled with every contact
+    the result counts, by its full identity: `(atom name, altloc, partner
+    residue, partner atom name, partner altloc, partner outside the
+    asymmetric unit)`, the last True for a symmetry image or a lattice
+    translation, which the image index alone does not tell apart from the
+    unit itself. The returned key names the partner by atom name, so two
+    partners of one name collapse onto one key there and stay distinct
+    here. A caller counting contacts reads this.
 
     `partners`, where a caller passes a dict, is filled with the residue
     each key's partner atom belongs to, as `(chain, number, insertion
@@ -790,12 +829,17 @@ def _overlaps(st, atoms: list, res, *, ns=None,
             # in every tally. Only the intra-residue path can produce the
             # reversed pair, so only it is canonicalised.
             key = (key[2], key[3], key[0], key[1], key[4])
-        d = st.cell.find_nearest_pbc_image(a.pos, other.pos, image).dist()
+        _ni = st.cell.find_nearest_pbc_image(a.pos, other.pos, image)
+        d = _ni.dist()
+        _full = (a.name, measure.altloc_of(a), partner_residue, other.name,
+                 measure.altloc_of(other), not _ni.same_asu())
         if d <= 0.0:
             # Two distinct atoms at one position is the deepest collision
             # possible, so it is recorded at the full van der Waals sum
             # rather than skipped as a zero distance.
             _val = round(vdw(a) + vdw(other), 3)
+            if pairs is not None and _val > pairs.get(_full, 0.0):
+                pairs[_full] = _val
             if _val > out.get(key, 0.0):
                 out[key] = _val
                 if partners is not None:
@@ -827,6 +871,8 @@ def _overlaps(st, atoms: list, res, *, ns=None,
         if over < CLASH_FLOOR:
             continue
         _val = round(over, 3)
+        if pairs is not None and _val > pairs.get(_full, 0.0):
+            pairs[_full] = _val
         if _val > out.get(key, 0.0):
             out[key] = _val
             if partners is not None:
@@ -2127,6 +2173,848 @@ def op_plane(st, res, rt, op: dict) -> dict:
             "density_condition": DENSITY_NOT_A_CONDITION}
 
 
+# ------------------------------------------------------ the zone refinement
+
+#: The residues refined on either side of a standard bond or angle
+#: outlier, counted along the polymer and clamped to its ends. A rigid
+#: rotation corrects the value by moving one fragment, so the density at
+#: that fragment can refuse it; a zone refined against the map under the
+#: library's restraints moves the neighbourhood together, which is how
+#: the same outlier is corrected by hand. The zone stops short of a
+#: polymer residue that is not a standard amino acid (`zone_of`).
+ZONE_HALF_WIDTH = 2
+
+#: The map weight of the zone refinement as a fraction of
+#: `coot_rsr.WEIGHT`, the engine's default. A lower weight gives the
+#: library's geometry more influence against the map gradient, because
+#: the operation corrects standard geometry and is not a refit.
+ZONE_WEIGHT_FACTOR = 0.3
+ZONE_WEIGHT = ZONE_WEIGHT_FACTOR * coot_rsr.WEIGHT
+
+#: The sub-operations a zone refinement performs at a standard residue.
+#: `tau`, `idealise`, `flip` and `rotamer` keep their own operations, and
+#: a ligand or a modified residue keeps the rigid ones.
+ZONE_KINDS = ("angle", "bond")
+
+#: The directory under `out_dir` holding each refinement's input and
+#: output coordinates.
+ZONE_WORK_DIR = "zone_refinement"
+
+#: How far an atom outside the zone may sit from where it was and still
+#: count as unmoved, in Angstrom. The engine reads and writes PDB, whose
+#: coordinates carry three decimals.
+ZONE_OUTSIDE_EPS = 2.0e-3
+
+#: The smallest displacement written back from the refinement, in
+#: Angstrom. Below it the difference is the PDB round trip.
+ZONE_MOVE_EPS = 5.0e-4
+
+#: The `struct_conn` types that bond a zone atom to its partner. A link of
+#: one of these types in which any atom of a zone residue takes part
+#: refuses the refinement, whatever the partner and whether or not the
+#: partner is in the engine's input, because the engine is given no
+#: restraint for a declared link and would move the zone atom with
+#: nothing holding it. A hydrogen-bond record is not a bond. An unknown
+#: type, which includes `covale_sugar` and `covale_base`, is not evidence
+#: that the link is not covalent, so it refuses as well. A peptide bond
+#: between two polymer residues is not a `struct_conn` and is unaffected;
+#: a peptide bond the file declares as `covale`, as it does to some
+#: modified residues, refuses like any other covalent link.
+ZONE_LINK_TYPES_THAT_REFUSE = ("Covale", "Disulf", "MetalC", "Unknown")
+
+ZONE_DENSITY_NOT_A_CONDITION = (
+    "a bond or angle at a standard amino acid is standard geometry and is "
+    "corrected, so the density is not a condition of this operation. The "
+    "2mFo-DFc and the mFo-DFc at every moved atom are sampled before and "
+    "after the refinement and reported here, together with the outcome "
+    "the restraint rule of depverdict.geometry.evidence would give, which "
+    "decides nothing. Inspect the result against the map")
+
+#: What the zone refinement records and what decides, stated on every
+#: zone row of a call made by the driver (`apply(judged=True)`).
+ZONE_RECORDED_NOT_DECIDING = (
+    "the refinement is applied whenever the engine ran and returned the "
+    "zone atom for atom, and the cycle's judge decides whether the result "
+    "is kept. The judge reads from this record that every targeted "
+    "restraint's |Z| against the library is lower on the result than on "
+    "the input, and that no restraint of the zone and no peptide-link "
+    "restraint of the zone and its two junctions goes from inside "
+    "COLLATERAL_Z to past it (a restraint that could not be compared "
+    "leaves the cycle not judged; omega carries no Z and is not "
+    "compared). It measures MolProbity's clashscore and rotamer outliers "
+    "and the contacts at the atoms the refinement moved, symmetry mates "
+    "included (depverdict.refine.cycle.zone_contacts). Recorded and not "
+    "deciding: the target against TARGET_Z and against the report's "
+    "REPORT_OUTLIER_Z, the declared links of the zone, every per-pair "
+    "contact of the zone that crosses or deepens past the clash bar, the "
+    "largest shift, the peptide planes and the density")
+
+#: What decides a zone refinement on a call no judge follows
+#: (`apply(judged=False)`, the default, which both transports use).
+ZONE_DECIDES_WITHOUT_A_JUDGE = (
+    "no judge follows this call, so the operation decides: the result is "
+    "applied only where the engine ran and returned the zone atom for "
+    "atom, every target reaches TARGET_Z against the library and, where "
+    "the row carries the report's figures, clears REPORT_OUTLIER_Z "
+    "against them, no restraint of the zone and no peptide-link "
+    "restraint of the zone and its two junctions is pushed from inside "
+    "COLLATERAL_Z to past it, and no per-pair contact of the zone, "
+    "symmetry mates included, crosses or deepens past the clash bar. "
+    "Otherwise the zone is restored and the operation is declined with "
+    "the reason. The clashscore and the rotamer outliers are not "
+    "measured. Recorded and not deciding: the declared links of the "
+    "zone, the largest shift, the peptide planes and the density")
+
+
+class ZoneRefinementFailed(GeometryError):
+    """The zone refinement a standard-geometry correction needs did not run.
+
+    Raised where no operation was applied and at least one could not be
+    attempted: coot-mini-rsr could not be located or started, it crashed
+    or wrote nothing, its output could not be read back atom for atom, it
+    moved atoms outside the zone it was given, or an atom of a zone
+    residue takes part in a declared link of a type in
+    `ZONE_LINK_TYPES_THAT_REFUSE`, whatever the partner. Nothing is
+    concluded about the
+    geometry or the density, so this is not `AllDeclined`. No rigid
+    operation stands in for the refinement. The record travels on the
+    exception and is written to `geometry_edits.json`. Where another
+    operation of the same call was applied, the model is written and the
+    operations that did not run are listed in `operations_not_run`.
+    """
+
+    def __init__(self, message: str, record: dict | None = None):
+        super().__init__(message)
+        self.record = record or {}
+
+
+def standard_amino_acid(name: str) -> bool:
+    """Whether a component code is a standard amino acid in gemmi's
+    residue table. The name half of `standard_polymer_residue`."""
+    info = gemmi.find_tabulated_residue(str(name or "").strip().upper())
+    return bool(info is not None and info.is_amino_acid()
+                and info.is_standard())
+
+
+def standard_polymer_residue(chain, res) -> bool:
+    """Whether `res` is a standard amino acid inside `chain`'s polymer.
+
+    The one classification of a standard residue: the writer routes on
+    it, `propose` keeps such a residue's rows apart on it, and the state
+    record stamps it on every covalent-geometry row as
+    `standard_polymer_residue`, which the policy reads. The name test is
+    gemmi's residue table, the test `propose` applies to a planarity row.
+    A modified residue, a ligand, a water, a nucleotide and a standard
+    amino acid outside a polymer are not, and keep the rigid operations.
+    The structure's entities must be set up.
+    """
+    if not standard_amino_acid(res.name):
+        return False
+    key = (res.seqid.num, (res.seqid.icode or " ").strip())
+    return any((r.seqid.num, (r.seqid.icode or " ").strip()) == key
+               for r in chain.get_polymer())
+
+
+def _window_of(chain, res, half: int) -> list:
+    lo, hi = res.seqid.num - half, res.seqid.num + half
+    return [r for r in chain.get_polymer() if lo <= r.seqid.num <= hi]
+
+
+def zone_of(chain, res, half: int = ZONE_HALF_WIDTH) -> list:
+    """The polymer residues within `half` of `res` by sequence number, in
+    chain order, clamped to the polymer's ends.
+
+    The zone stops short of a residue that is not a standard amino acid:
+    that residue and everything beyond it on that side stay outside the
+    zone, where the engine holds them, because the engine refines one
+    contiguous range and a modified residue keeps the rigid operations.
+    """
+    window = _window_of(chain, res, half)
+    key = (res.seqid.num, (res.seqid.icode or " ").strip())
+    keys = [(r.seqid.num, (r.seqid.icode or " ").strip()) for r in window]
+    if key not in keys:
+        return window
+    i = keys.index(key)
+    a = b = i
+    while a - 1 >= 0 and standard_amino_acid(window[a - 1].name):
+        a -= 1
+    while b + 1 < len(window) and standard_amino_acid(window[b + 1].name):
+        b += 1
+    return window[a:b + 1]
+
+
+def _atom_key(chain_name: str, res, atom) -> tuple:
+    return (chain_name, res.seqid.num, (res.seqid.icode or " ").strip(),
+            atom.name, measure.altloc_of(atom))
+
+
+def _label(chain_name: str, res) -> str:
+    return (f"{chain_name}/{res.seqid.num}"
+            f"{(res.seqid.icode or ' ').strip()} {res.name}")
+
+
+def _target_value(at: dict, names: list) -> float:
+    if len(names) == 2:
+        return at[names[0]].pos.dist(at[names[1]].pos)
+    return measure._angle_deg(at[names[0]].pos, at[names[1]].pos,
+                              at[names[2]].pos)
+
+
+def _target_reference(rt, kind: str, names: list):
+    """The library's restraint for this bond or angle, or None."""
+    if kind == "bond":
+        return next((b for b in rt.bonds
+                     if {b.id1.atom, b.id2.atom} == set(names)), None)
+    a_n, b_n, c_n = names
+    return next((x for x in rt.angles
+                 if {x.id1.atom, x.id3.atom} == {a_n, c_n}
+                 and x.id2.atom == b_n), None)
+
+
+def _connection_type(con) -> str:
+    return str(con.type).rsplit(".", 1)[-1]
+
+
+def _address(con_partner) -> tuple:
+    rid = con_partner.res_id
+    return (con_partner.chain_name, rid.seqid.num,
+            (rid.seqid.icode or " ").strip(), con_partner.atom_name,
+            rid.name)
+
+
+def _links_of_the_zone(st, chain, zone: list) -> list:
+    """Every declared link (`struct_conn`) with one partner in the zone,
+    as `(con, zone partner, other partner)` addresses."""
+    in_zone = {(chain.name, r.seqid.num, (r.seqid.icode or " ").strip())
+               for r in zone}
+    out = []
+    for con in st.connections:
+        p1, p2 = _address(con.partner1), _address(con.partner2)
+        if p1[:3] in in_zone:
+            out.append((con, p1, p2))
+        elif p2[:3] in in_zone:
+            out.append((con, p2, p1))
+    return out
+
+
+def _link_text(con, mine: tuple, other: tuple) -> str:
+    return (f"{_connection_type(con).lower()} link {mine[0]}/{mine[1]}"
+            f"{mine[2]} {mine[4]} {mine[3]} - {other[0]}/{other[1]}"
+            f"{other[2]} {other[4]} {other[3]} (struct_conn "
+            f"{con.name or '?'})")
+
+
+def _link_distances(st, links: list) -> dict:
+    """{link text: distance in Angstrom, or None} for declared links."""
+    out = {}
+    for con, mine, other in links:
+        try:
+            c1 = st[0].find_cra(con.partner1)
+            c2 = st[0].find_cra(con.partner2)
+        except Exception:                                     # noqa: BLE001
+            c1 = c2 = None
+        txt = _link_text(con, mine, other)
+        if not (c1 and c2 and c1.atom and c2.atom):
+            out[txt] = None
+            continue
+        out[txt] = round(st.cell.find_nearest_image(
+            c1.atom.pos, c2.atom.pos, gemmi.Asu.Any).dist(), 3)
+    return out
+
+
+def _peptide_link_restraints(st, chain, zone: list) -> dict:
+    """The restraints across every peptide bond in the zone and at its two
+    junctions, as `{(pair, quantity): (value, z)}`, with the reason where
+    they cannot be measured.
+
+    The quantities are the governing link's angles
+    (`link.link_angles`), its C-N bond and omega. The per-monomer
+    restraints do not reach across a peptide bond, and the zone moves the
+    backbone on both sides of each of these.
+    """
+    out, why_not = {}, []
+    residues = list(chain)
+    index = {(r.seqid.num, (r.seqid.icode or " ").strip()): i
+             for i, r in enumerate(residues)}
+    in_zone = [index[(r.seqid.num, (r.seqid.icode or " ").strip())]
+               for r in zone
+               if (r.seqid.num, (r.seqid.icode or " ").strip()) in index]
+    pairs = sorted({(i - 1, i) for i in in_zone if i - 1 >= 0}
+                   | {(i, i + 1) for i in in_zone
+                      if i + 1 < len(residues)})
+    for i1, i2 in pairs:
+        r1, r2 = residues[i1], residues[i2]
+        tag = (f"{chain.name}/{r1.seqid.num}"
+               f"{(r1.seqid.icode or ' ').strip()}-{r2.seqid.num}"
+               f"{(r2.seqid.icode or ' ').strip()}")
+        try:
+            la = link.link_angles(chain, i1, i2)
+        except Exception as exc:                              # noqa: BLE001
+            why_not.append(f"{tag}: {type(exc).__name__}: {exc}")
+            continue
+        if la.get("declined"):
+            continue
+        for a in la["angles"]:
+            if a.get("measured_deg") is None:
+                continue
+            out[(tag, "angle " + "-".join(a["atom_names"]))] = (
+                a["measured_deg"], a["z_against_the_library"])
+        lk = la.get("link") or {}
+        lid = lk.get("link_id")
+        c, n = r1.find_atom("C", "*"), r2.find_atom("N", "*")
+        if lid and c is not None and n is not None:
+            try:
+                rt = link.peptide_links()[lid]["_link"].rt
+                b = next((x for x in rt.bonds
+                          if {x.id1.atom, x.id2.atom} == {"C", "N"}), None)
+            except Exception:                                 # noqa: BLE001
+                b = None
+            d = c.pos.dist(n.pos)
+            out[(tag, "bond C-N")] = (
+                round(d, 4),
+                round((d - b.value) / b.esd, 2) if b is not None and b.esd
+                else None)
+        if lk.get("omega_deg") is not None:
+            out[(tag, "omega CA-C-N-CA")] = (lk["omega_deg"], None)
+    return {"values": out, "not_measured": why_not}
+
+
+def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
+                 exe: str, work: pathlib.Path, tag: str) -> dict:
+    """Run the zone refinement on the model as it now stands in memory.
+
+    Returns `{"ran": True, "positions": {atom key: Position}, ...}`, or
+    `{"ran": False, "why": ...}` where an atom of a zone residue takes
+    part in a declared link of a type in `ZONE_LINK_TYPES_THAT_REFUSE`,
+    whatever its partner, the engine did not run,
+    wrote nothing, returned the zone with atoms missing or added, or moved
+    an atom outside the zone. Nothing in `st` is changed here.
+    """
+    work.mkdir(parents=True, exist_ok=True)
+    pin, pout = work / f"{tag}_in.pdb", work / f"{tag}_out.pdb"
+    if pout.exists():
+        pout.unlink()
+    prep = coot_rsr.polymer_pdb(st, pin)
+    first, last = zone[0].seqid.num, zone[-1].seqid.num
+    info = {"engine": exe, "zone": f"{chain.name}/{first}-{last}",
+            "weight": ZONE_WEIGHT, "weight_factor_of_default":
+            ZONE_WEIGHT_FACTOR, "map_columns": list(labels),
+            "input": str(pin), "output": str(pout),
+            "chains_dropped_from_the_engine_input":
+            prep.get("chains_dropped"),
+            "residues_dropped_from_the_engine_input":
+            len(prep.get("residues_dropped") or [])}
+    try:
+        s_in = gemmi.read_structure(str(pin))
+    except (RuntimeError, ValueError, OSError) as exc:
+        return {**info, "ran": False,
+                "why": (f"the engine's input could not be read back "
+                        f"({type(exc).__name__}: {exc}), so nothing was "
+                        f"refined")}
+
+    # A declared link in which an atom of a zone residue takes part is
+    # given to the engine with no restraint holding it, whatever the
+    # partner and whether or not the partner is in the engine's input,
+    # so the refinement is not run.
+    blocked = [_link_text(con, mine, other)
+               for con, mine, other in _links_of_the_zone(st, chain, zone)
+               if _connection_type(con) in ZONE_LINK_TYPES_THAT_REFUSE]
+    if blocked:
+        return {**info, "ran": False,
+                "links_that_refuse_the_refinement": blocked,
+                "why": (f"a declared {blocked[0]} has an atom of the zone "
+                        f"{info['zone']} as a partner, and the engine is "
+                        f"given no restraint for a declared link, so the "
+                        f"refinement would move that atom with nothing "
+                        f"holding the link. Not run"
+                        + (f"; {len(blocked) - 1} further link(s) of a "
+                           f"refusing type" if len(blocked) > 1 else "")
+                        + ". A zone with a covalent, disulfide, metal or "
+                          "unknown-type link is not refined by this "
+                          "operation")}
+
+    run = coot_rsr.refine_one(pin, pout, maps_path, chain.name, first,
+                              resno_end=last, weight=ZONE_WEIGHT,
+                              f_col=labels[0], phi_col=labels[1], exe=exe)
+    if not run.get("ran"):
+        return {**info, **run, "ran": False}
+    info.update({"argv": run.get("argv"),
+                 "entered_ccp4_by": run.get("entered_ccp4_by")})
+    try:
+        s_out = gemmi.read_structure(str(pout))
+    except (RuntimeError, ValueError, OSError) as exc:
+        return {**info, "ran": False,
+                "why": (f"the engine's output could not be read back "
+                        f"({type(exc).__name__}: {exc}), so nothing it "
+                        f"did can be written")}
+
+    def keyed(s):
+        out, twice = {}, []
+        for ch in s[0]:
+            for r in ch:
+                for a in r:
+                    k = _atom_key(ch.name, r, a)
+                    if k in out:
+                        twice.append(k)
+                    out[k] = a.pos
+        return out, twice
+
+    k_in, twice_in = keyed(s_in)
+    k_out, twice_out = keyed(s_out)
+    if twice_in or twice_out:
+        return {**info, "ran": False,
+                "why": (f"{len(twice_in) + len(twice_out)} atom identity "
+                        f"(chain, residue, name, altloc) occurs twice in the "
+                        f"engine's input or output, so its positions cannot "
+                        f"be matched to the model. First: "
+                        f"{(twice_in or twice_out)[0]}")}
+    in_zone = {(chain.name, r.seqid.num, (r.seqid.icode or " ").strip())
+               for r in zone}
+    zone_keys = {k for k in k_in if k[:3] in in_zone}
+    lost = sorted(zone_keys - set(k_out))
+    added = sorted(k for k in set(k_out) - set(k_in) if k[:3] in in_zone)
+    if lost or added:
+        return {**info, "ran": False,
+                "why": (f"the engine returned the zone with {len(lost)} "
+                        f"atom(s) missing and {len(added)} added, so its "
+                        f"result does not describe the residues refined. "
+                        f"First: {(lost or added)[0]}")}
+    outside = [(k, k_in[k].dist(k_out[k])) for k in k_in
+               if k not in zone_keys and k in k_out
+               and k_in[k].dist(k_out[k]) > ZONE_OUTSIDE_EPS]
+    if outside:
+        k, d = max(outside, key=lambda t: t[1])
+        return {**info, "ran": False,
+                "why": (f"the engine moved {len(outside)} atom(s) outside "
+                        f"the zone it was given, the furthest {k} by "
+                        f"{d:.3f} A, so its result is not a refinement of "
+                        f"that zone")}
+    return {**info, "ran": True,
+            "positions": {k: k_out[k] for k in zone_keys}}
+
+
+def op_zone(st, chain, res, lib: dict, ops: list, *, density,
+            maps_path: str, exe: str, work: pathlib.Path,
+            tag: str, judged: bool = False) -> list:
+    """Correct standard bond and angle outliers at one residue by refining
+    the zone around it against the map.
+
+    `ops` are the `angle` and `bond` operations at this residue. One
+    refinement serves all of them: the zone is `zone_of(chain, res)`,
+    refined by coot-mini-rsr at `ZONE_WEIGHT` under the monomer library's
+    restraints, from the model as it now stands in memory, so an earlier
+    accepted operation carries into it. Returns one result per operation,
+    in order, in the shape the rigid operations return, with
+    `could_not_run` in place of `declined` where the refinement did not
+    run.
+
+    Each targeted restraint is recorded before and after against the
+    library, unrounded as well as rounded, with whether it reaches
+    `TARGET_Z`, and against the report's own mean and sigma where the
+    operation carries them, with whether it clears `REPORT_OUTLIER_Z`.
+    The restraints of the zone and the peptide-link restraints of the
+    zone and its two junctions pushed from inside `COLLATERAL_Z` to past
+    it, the restraints that could not be measured on the result, the
+    declared links of the zone, every per-pair contact of a zone residue
+    that crosses or deepens past the clash bar (the comparison
+    `clash_verdict` makes, symmetry mates included), the largest shift,
+    the peptide planes and the density at every moved atom are recorded.
+
+    `judged=False`, the default and the call of every transport on which
+    no judge runs, applies the result only where the engine ran and
+    returned the zone atom for atom, every target reaches `TARGET_Z`
+    against the library and, where the row carries the report's figures,
+    clears `REPORT_OUTLIER_Z` against them, no restraint of the zone and
+    no peptide-link restraint is pushed past `COLLATERAL_Z`, and no
+    per-pair contact crosses or deepens past the clash bar; otherwise the
+    zone is restored and every operation of it is declined with the
+    reason. `judged=True` is passed by the driver, whose cycle judge
+    decides (`ZONE_RECORDED_NOT_DECIDING`): the result is applied
+    wherever the engine ran and returned the zone atom for atom.
+    """
+    results: list = [None] * len(ops)
+    targets = []
+    for i, op in enumerate(ops):
+        kind = (op.get("op") or "").strip()
+        names = [str(x) for x in (op.get("atoms") or [])]
+        need = 2 if kind == "bond" else 3
+        if len(names) != need:
+            results[i] = {"declined": f"a {kind} operation needs {need} "
+                                      f"atom names"}
+            continue
+        altloc = op.get("altloc", "") or ""
+        at, _ = measure._atoms_by_name(res, altloc)
+        missing = [n for n in names if n not in at]
+        if missing:
+            results[i] = {"declined": f"atom {missing[0]} is not modelled "
+                                      f"in this residue conformation, so "
+                                      f"the {kind} does not exist here"}
+            continue
+        rt = lib[res.name.strip().upper()].rt
+        ref = _target_reference(rt, kind, names)
+        if ref is None and kind == "angle":
+            # The per-monomer table does not define it. The rigid
+            # operation names the table that does, a LINK for an angle
+            # across the peptide bond, and moves nothing on that path.
+            results[i] = op_angle(st, res, rt, op, chain=chain,
+                                  index=list(chain).index(res))
+            continue
+        if ref is None:
+            results[i] = {"declined": f"the library defines no bond "
+                                      f"{'-'.join(names)} for {res.name}"}
+            continue
+        if not ref.esd:
+            results[i] = {"declined": f"the library gives this {kind} no "
+                                      f"standard deviation, so no Z can be "
+                                      f"computed"}
+            continue
+        targets.append((i, op, kind, names, altloc, ref,
+                        _target_value(at, names)))
+    if not targets:
+        return results
+
+    zone = zone_of(chain, res)
+    window = _window_of(chain, res, ZONE_HALF_WIDTH)
+    in_zone_keys = {(r.seqid.num, (r.seqid.icode or " ").strip())
+                    for r in zone}
+    held = [_label(chain.name, r) for r in window
+            if (r.seqid.num, (r.seqid.icode or " ").strip())
+            not in in_zone_keys]
+    labels = getattr(getattr(density, "maps", None), "best_labels", None)
+    if not labels:
+        why = ("the map's 2mFo-DFc column labels are not known, so the "
+               "refinement cannot be told which coefficients to read")
+        for i, *_ in targets:
+            results[i] = {"could_not_run": why}
+        return results
+    atoms = [(r, a) for r in zone for a in r]
+    before_pos = {_atom_key(chain.name, r, a):
+                  gemmi.Position(a.pos.x, a.pos.y, a.pos.z) for r, a in atoms}
+    altloc0 = targets[0][4]
+
+    def restore():
+        for r, a in atoms:
+            p0 = before_pos[_atom_key(chain.name, r, a)]
+            a.pos = gemmi.Position(p0.x, p0.y, p0.z)
+
+    def zone_z():
+        out = {}
+        for r in zone:
+            comp = lib.get(r.name.strip().upper())
+            if comp is not None:
+                out[(r.seqid.num, (r.seqid.icode or " ").strip())] = \
+                    _residue_restraints(comp.rt, r, altloc0)
+        return out
+
+    def planes():
+        out = {}
+        for r in zone:
+            out.update(_peptide_planes(st, chain.name, r.seqid.num))
+        return out
+
+    def contacts():
+        return {_label(chain.name, r): _overlaps(st, list(r), r, ns=None,
+                                                 chain_name=chain.name)
+                for r in zone}
+
+    zone_links = _links_of_the_zone(st, chain, zone)
+    z_before, planes_before, contacts_before = zone_z(), planes(), contacts()
+    links_before = _peptide_link_restraints(st, chain, zone)
+    declared_before = _link_distances(st, zone_links)
+    run = _refine_zone(st, chain, zone, maps_path=maps_path, labels=labels,
+                       exe=exe, work=work, tag=tag)
+    refinement = {k: v for k, v in run.items() if k != "positions"}
+    refinement["residues_held_outside_the_zone_short_of_a_non_standard_"
+               "residue"] = held
+    if not run.get("ran"):
+        for i, *_ in targets:
+            results[i] = {"could_not_run": run.get("why"),
+                          "refinement": refinement}
+        return results
+
+    moved = []
+    for r, a in atoms:
+        k = _atom_key(chain.name, r, a)
+        p = run["positions"][k]
+        if before_pos[k].dist(p) > ZONE_MOVE_EPS:
+            a.pos = gemmi.Position(p.x, p.y, p.z)
+            moved.append((r, a, before_pos[k]))
+
+    # The targets, against the library and, where the row came from a
+    # report, against the report's own mean and sigma.
+    per_target, short = [], []
+    for i, op, kind, names, altloc, ref, obs in targets:
+        at, _ = measure._atoms_by_name(res, altloc)
+        got = _target_value(at, names)
+        z0 = (obs - ref.value) / ref.esd
+        z1 = (got - ref.value) / ref.esd
+        unit = 4 if kind == "bond" else 3
+        row = {f"{'length' if kind == 'bond' else 'angle'}_before":
+               round(obs, unit),
+               f"{'length' if kind == 'bond' else 'angle'}_after":
+               round(got, unit),
+               "ideal": round(ref.value, unit),
+               "z_before": round(z0, 2), "z_after": round(z1, 2),
+               "z_before_unrounded": z0, "z_after_unrounded": z1,
+               "reaches_target_z": bool(abs(z1) <= TARGET_Z),
+               **_against_report(op, got)}
+        per_target.append((i, row))
+        if abs(z1) > TARGET_Z:
+            short.append(f"{kind} {'-'.join(names)} at Z {z1:+.2f} against "
+                         f"the library, outside TARGET_Z {TARGET_Z}")
+        if row.get("clears_the_report_threshold") is False:
+            short.append(f"{kind} {'-'.join(names)} at Z "
+                         f"{row['z_after_against_report']:+.2f} against the "
+                         f"report's own mean and sigma, at or past its "
+                         f"REPORT_OUTLIER_Z {REPORT_OUTLIER_Z}")
+
+    z_after = zone_z()
+    pushed, not_measured = [], []
+    for r in zone:
+        if (r.seqid.num, (r.seqid.icode or " ").strip()) not in z_before:
+            not_measured.append(f"{_label(chain.name, r)}: the library "
+                                f"defines no {r.name}")
+    for rk, zs in z_before.items():
+        za = z_after.get(rk, {})
+        for key, v0 in zs.items():
+            v1 = za.get(key)
+            if v0 is None or v1 is None:
+                not_measured.append(f"{chain.name}/{rk[0]}{rk[1]} {key[0]} "
+                                    f"{'-'.join(key[1])}: no Z on the "
+                                    f"{'input' if v0 is None else 'result'}")
+                continue
+            if abs(v0) <= COLLATERAL_Z and abs(v1) > COLLATERAL_Z:
+                pushed.append(f"{chain.name}/{rk[0]}{rk[1]} {key[0]} "
+                              f"{'-'.join(key[1])} Z {v0:+.2f} to {v1:+.2f}")
+
+    links_after = _peptide_link_restraints(st, chain, zone)
+    link_rows, link_pushed = [], []
+    link_not_measured = list(links_before["not_measured"]) + [
+        f"on the result: {w}" for w in links_after["not_measured"]]
+    for k in sorted(links_before["values"]):
+        if k not in links_after["values"]:
+            link_not_measured.append(f"{k[0]} {k[1]}: measured on the input "
+                                     f"and not on the result")
+            continue
+        (v0, z0), (v1, z1) = links_before["values"][k], \
+            links_after["values"][k]
+        row = {"peptide_bond": k[0], "restraint": k[1], "before": v0,
+               "after": v1, "z_before": z0, "z_after": z1}
+        if k[1].startswith("omega"):
+            # Recorded as a dihedral, with no Z: it is not compared
+            # against COLLATERAL_Z.
+            row["carries_no_z"] = True
+        elif z0 is None or z1 is None:
+            link_not_measured.append(f"{k[0]} {k[1]}: no Z on the "
+                                     f"{'input' if z0 is None else 'result'}")
+        elif abs(z0) <= COLLATERAL_Z and abs(z1) > COLLATERAL_Z:
+            row["pushed_past_collateral_z"] = True
+            link_pushed.append(f"{k[0]} {k[1]} Z {z0:+.2f} to {z1:+.2f}")
+        link_rows.append(row)
+    for k in sorted(set(links_after["values"]) - set(links_before["values"])):
+        link_not_measured.append(f"{k[0]} {k[1]}: measured on the result "
+                                 f"and not on the input")
+    declared_after = _link_distances(st, zone_links)
+
+    # The density at every moved atom, before and after, per residue
+    # conformation so that atom names are unique inside each sample.
+    groups: dict = {}
+    for r, a, p0 in moved:
+        groups.setdefault((_label(chain.name, r), measure.altloc_of(a)),
+                          []).append((a, p0))
+    per_residue, worst = [], None
+    for (lab, alt), members in groups.items():
+        v = density.support([a for a, _ in members],
+                            [p for _, p in members],
+                            claim=evidence.RESTRAINT)
+        after = v["after"]["atoms"]
+        before = (v["before"] or {}).get("atoms") or []
+        rows = []
+        for b, a in zip(before, after):
+            change = a["sigma_raw"] - b["sigma_raw"]
+            rows.append({"atom": a["atom"],
+                         "sigma_before": b["sigma"],
+                         "sigma_after": a["sigma"],
+                         "change_sigma": round(change, 2),
+                         "difference_sigma_before": b["difference_sigma"],
+                         "difference_sigma_after": a["difference_sigma"]})
+            if worst is None or -change > worst[0]:
+                worst = (-change, f"{lab} {a['atom']}")
+        per_residue.append({
+            "residue": lab, "altloc": alt, "atoms": rows,
+            "outcome_under_the_restraint_rule": v["outcome"],
+            "the_restraint_rule_would_have_permitted_it":
+            v["permits_automatic_move"],
+            "why_under_the_restraint_rule": v["why"]})
+    density_record = {
+        "decides": False,
+        "condition": ZONE_DENSITY_NOT_A_CONDITION,
+        "per_residue": per_residue,
+        "n_atoms_sampled": sum(len(p["atoms"]) for p in per_residue),
+        "largest_fall_sigma": None if worst is None else round(worst[0], 2),
+        "largest_fall_at": None if worst is None else worst[1],
+        "residues_the_restraint_rule_would_have_refused": [
+            p["residue"] for p in per_residue
+            if not p["the_restraint_rule_would_have_permitted_it"]],
+    }
+
+    planes_after = planes()
+    plane_rows = [{"plane": f"{k[0]}/{k[1]}-{k[1] + 1}",
+                   "rms_before_A": round(planes_before[k], 4),
+                   "rms_after_A": round(planes_after[k], 4),
+                   "tilted_past_plane_eps": bool(
+                       planes_after[k] > planes_before[k] + PLANE_EPS)}
+                  for k in sorted(planes_before) if k in planes_after]
+    contacts_after = contacts()
+    worsened = []
+    for lab, b_map in contacts_before.items():
+        worsened += [f"{lab}: {w}" for w in
+                     clash_verdict(b_map, contacts_after.get(lab, {}))
+                     ["worsened"]]
+    shifts = [(a.pos.dist(p0), f"{_label(chain.name, r)} {a.name}")
+              for r, a, p0 in moved]
+    big = max(shifts, default=(0.0, None))
+    recorded, for_the_judge = [], []
+    if short:
+        recorded.append("the target was not reached: " + "; ".join(short))
+    if worsened:
+        recorded.append(f"{len(worsened)} contact(s) of the zone cross or "
+                        f"deepen past the {CLASH} A clash bar: "
+                        + "; ".join(worsened[:3])
+                        + (" ..." if len(worsened) > 3 else ""))
+    for i, op, kind, names, altloc, ref, obs in targets:
+        row = dict(per_target)[i]
+        if not abs(row["z_after_unrounded"]) < abs(row["z_before_unrounded"]):
+            for_the_judge.append(
+                f"the target {kind} {'-'.join(names)} is not closer to the "
+                f"library's ideal: |Z| {abs(row['z_before']):.2f} to "
+                f"{abs(row['z_after']):.2f}")
+    if pushed:
+        for_the_judge.append(
+            f"{len(pushed)} restraint(s) of the zone inside COLLATERAL_Z "
+            f"on the input are past it on the result: "
+            + "; ".join(pushed[:4]) + (" ..." if len(pushed) > 4 else ""))
+    if link_pushed:
+        for_the_judge.append(
+            f"{len(link_pushed)} peptide-link restraint(s) inside "
+            f"COLLATERAL_Z on the input are past it on the result: "
+            + "; ".join(link_pushed[:4])
+            + (" ..." if len(link_pushed) > 4 else ""))
+    if not_measured or link_not_measured:
+        both = not_measured + link_not_measured
+        for_the_judge.append(
+            f"{len(both)} restraint(s) of the zone could not be compared "
+            f"against COLLATERAL_Z: " + "; ".join(both[:4])
+            + (" ..." if len(both) > 4 else ""))
+    shared = {
+        "correction_route": "zone_real_space_refinement",
+        "refinement": refinement,
+        "residues_refined": [_label(chain.name, r) for r in zone],
+        "atoms_moved": [f"{_label(chain.name, r)} {a.name}"
+                        for r, a, _ in moved],
+        "moved_atom_keys": [list(_atom_key(chain.name, r, a))
+                            for r, a, _ in moved],
+        "largest_shift_A": round(big[0], 3),
+        "largest_shift_at": big[1],
+        "density_condition": ZONE_DENSITY_NOT_A_CONDITION,
+        "density": density_record,
+        "density_fell_sigma": density_record["largest_fall_sigma"],
+        "density_fell_at_atom": density_record["largest_fall_at"],
+        "peptide_planes": plane_rows,
+        "collateral": {
+            "restraints_of_the_zone_pushed_past_collateral_z": pushed,
+            "peptide_link_restraints": link_rows,
+            "peptide_link_restraints_pushed_past_collateral_z": link_pushed,
+            "peptide_link_restraints_not_measured": link_not_measured,
+            "restraints_of_the_zone_not_measured": not_measured,
+            "declared_links_of_the_zone": [
+                {"link": k, "distance_before_A": declared_before.get(k),
+                 "distance_after_A": declared_after.get(k)}
+                for k in declared_before],
+        },
+        "contacts_worsened": worsened,
+        "recorded_not_deciding": recorded,
+        "for_the_cycle_judge": for_the_judge,
+        "judged_by_the_cycle": bool(judged),
+        "what_decides": (ZONE_RECORDED_NOT_DECIDING if judged
+                         else ZONE_DECIDES_WITHOUT_A_JUDGE),
+    }
+    if not judged:
+        # No judge runs on this call, so the operation's own conditions
+        # decide, and a zone that fails one is restored and declined with
+        # every condition it failed.
+        failed = []
+        if short:
+            failed.append("the zone refinement did not correct the "
+                          "target: " + "; ".join(short))
+        if pushed or link_pushed:
+            both = pushed + link_pushed
+            failed.append("the zone refinement would push restraints "
+                          "that were inside COLLATERAL_Z past it: "
+                          + "; ".join(both[:4])
+                          + (f" (and {len(both) - 4} more)"
+                             if len(both) > 4 else ""))
+        if worsened:
+            failed.append("the zone refinement would create a clash: "
+                          + "; ".join(worsened[:3])
+                          + (f" (and {len(worsened) - 3} more)"
+                             if len(worsened) > 3 else "")
+                          + f", past the {CLASH} A at which a contact is "
+                            f"a clash")
+        why = ". ".join(failed)
+        if why:
+            restore()
+            for i, row in per_target:
+                results[i] = {"declined": why, **row, **shared,
+                              "atoms_moved": [], "moved_atom_keys": []}
+            return results
+    for i, row in per_target:
+        results[i] = {"applied": True, **row, **shared}
+    return results
+
+
+def zone_report_lines(rec: dict) -> list:
+    """The lines both transports print about the zone refinement of one
+    `apply` record: each zone correction with its target and what it
+    recorded, each operation that did not run with the reason, and that
+    no cycle judge ran on the written file, so the operation's own
+    conditions decided (`ZONE_DECIDES_WITHOUT_A_JUDGE`)."""
+    out = []
+    zone = [o for o in rec.get("operations_applied") or []
+            if o.get("correction_route") == "zone_real_space_refinement"]
+    if zone:
+        out.append("\nCORRECTED BY ZONE REFINEMENT, applied under the "
+                   "operation's own conditions:")
+        for o in zone:
+            unit = "length" if o.get("op") == "bond" else "angle"
+            out.append(f"  {o.get('op'):9} {o.get('chain')}/{o.get('seqid')} "
+                       f"{'-'.join(o.get('atoms') or [])}: "
+                       f"{o.get(unit + '_before')} -> {o.get(unit + '_after')}, "
+                       f"library Z {o.get('z_before')} -> {o.get('z_after')}"
+                       + (f", report Z {o.get('z_after_against_report')}"
+                          if o.get("z_after_against_report") is not None
+                          else "")
+                       + f"; refined {', '.join(o.get('residues_refined') or [])}")
+            for w in o.get("recorded_not_deciding") or []:
+                out.append(f"      recorded, not deciding: {w}")
+            for w in o.get("for_the_cycle_judge") or []:
+                out.append(f"      recorded: {w}")
+        out.append("  No judge ran on this file. The operation applied each "
+                   "zone refinement above only where its target reached "
+                   "TARGET_Z, no satisfied restraint or peptide-link "
+                   "restraint was pushed past COLLATERAL_Z and no contact, "
+                   "symmetry mates included, crossed or deepened past the "
+                   "clash bar. The clashscore and the rotamer outliers were "
+                   "not measured; a driver cycle's judge measures them.")
+    if rec.get("operations_not_run"):
+        out.append("\nNOT RUN, so nothing was established about them:")
+        for o in rec["operations_not_run"]:
+            out.append(f"  {o.get('op'):9} {o.get('chain')}/{o.get('seqid')} "
+                       f"{'-'.join(o.get('atoms') or [])}")
+            out.append(f"      {o.get('could_not_run')}")
+    return out
+
+
 _DISPATCH = {"angle": op_angle, "bond": op_bond, "tau": op_tau,
              "plane": op_plane,
              "idealise": op_idealise, "flip": op_flip,
@@ -2368,7 +3256,8 @@ def _why(o: dict, noun: str, unit: str) -> str:
             f"value stated by the source of this row")
 
 
-def propose(outliers: list) -> list:
+def propose(outliers: list, *, st=None,
+            zone_refinement: bool = False) -> list:
     """Operations for an outlier list, which may come from a report.
 
     The outlier list is the input and is not decided here. Supplied with a
@@ -2377,7 +3266,27 @@ def propose(outliers: list) -> list:
     proposals against the restraint library, whose standard deviations are
     tighter, and the two lists differ: see measure.measure()'s
     `counts_are_not_a_report`.
+
+    A residue with `COLLAPSE_AT` or more angle and planarity rows is
+    proposed for idealisation as a whole, which is a rigid operation.
+    With `zone_refinement=True` and the structure `st` (entities set up),
+    a residue `standard_polymer_residue` classifies as standard keeps its
+    rows instead: its bond and angle rows are corrected by one zone
+    refinement in `apply`, which needs the map that `zone_refinement`
+    declares will be given. Without both, the collapse applies as before,
+    and a run declared `geometry_only` keeps it.
     """
+    chains = ({ch.name: ch for ch in st[0]} if st is not None else {})
+
+    def _standard_at(chain, seqid, icode):
+        ch = chains.get(str(chain))
+        if ch is None:
+            return False
+        res = next((r for r in ch if r.seqid.num == seqid
+                    and (r.seqid.icode or "").strip()
+                    == (icode or "").strip()), None)
+        return res is not None and standard_polymer_residue(ch, res)
+
     by_residue: dict = {}
     for o in outliers:
         key = (o.get("chain", ""), o.get("seqid"), o.get("icode", "") or "",
@@ -2395,7 +3304,9 @@ def propose(outliers: list) -> list:
         bonds = [o for o in group if o.get("kind") == "bond"]
         comp = (group[0].get("comp") or "").strip().upper()
 
-        if len(angles) + len(planes) >= COLLAPSE_AT:
+        zone_route = bool(zone_refinement and st is not None
+                          and _standard_at(chain, seqid, icode))
+        if len(angles) + len(planes) >= COLLAPSE_AT and not zone_route:
             ops.append({**base, "op": "idealise", "atoms": None,
                         "because": f"{len(angles)} angle and {len(planes)} "
                                    f"planarity outlier(s) in one {comp}: the "
@@ -2555,7 +3466,7 @@ def _tls_records_follow(block, moves: list) -> int:
 
 def apply(model: str, operations: list, out_dir: str, out_name: str = "",
           guard: ReadOnlyGuard | None = None, *, sf: str = "",
-          geometry_only: bool = False) -> dict:
+          geometry_only: bool = False, judged: bool = False) -> dict:
     """Apply geometry operations to a copy of `model`, written into `out_dir`.
 
     Each operation is accepted or declined on its own evidence, and the
@@ -2569,6 +3480,26 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
     `depverdict.geometry.evidence` for the vocabulary and the thresholds.
     The evidence is bound to this model by cell and space group, and the
     digests of both files are recorded.
+
+    The exception is a bond or angle at a standard amino acid inside a
+    polymer, which is corrected by `op_zone`: the zone around it is
+    refined against the same map, with the target, the collateral
+    restraints, the contacts and the density at every moved atom
+    recorded. What decides depends on `judged`. With `judged=False`, the
+    default and what both transports pass, no judge follows the call, so
+    the operation refuses a zone whose target does not reach `TARGET_Z`
+    (or the report's `REPORT_OUTLIER_Z`), which pushes a restraint or a
+    peptide-link restraint past `COLLATERAL_Z`, or which worsens a
+    contact past the clash bar, symmetry mates included
+    (`ZONE_DECIDES_WITHOUT_A_JUDGE`), and the final pass refuses any
+    restraint pushed past `COLLATERAL_Z`, inside a zone or not. With
+    `judged=True`, which the driver passes because its cycle judge
+    follows, the zone result is applied wherever the engine ran, the
+    final pass records the restraints a refined zone pushed without
+    refusing on them, and the judge decides
+    (`ZONE_RECORDED_NOT_DECIDING`). Where that refinement cannot run the
+    operation is listed in `operations_not_run` with the reason, and
+    where nothing was applied `ZoneRefinementFailed` is raised.
 
     `geometry_only=True` runs without a map and has to be declared. The
     operations are then measured against the restraint library alone, the
@@ -2633,15 +3564,40 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
                 f"that the result is not measured against the data."
             ) from exc
 
-    applied, declined = [], []
+    applied, declined, not_run = [], [], []
     moved_keys = set()
     chains = {ch.name: ch for ch in st[0]}
+    # The zone refinement's engine, located once on first use, and the
+    # operations at a residue already handed to it.
+    engine: dict = {}
+    zone_handled: set = set()
+    rigid_at_standard = 0
+    # The residues of every zone refinement that was applied, which the
+    # final pass reports rather than refuses on.
+    zone_residues_applied: set = set()
+
+    def _residue_key(o):
+        return (str(o.get("chain", "")), o.get("seqid"),
+                (o.get("icode") or "").strip(), o.get("altloc", "") or "")
+
+    def _harvest(ch, residues, snaps):
+        """Every atom of these residues that moved, for the write."""
+        for r_, snap_ in zip(residues, snaps):
+            for _k, a in enumerate(r_):
+                if a.pos.dist(snap_[_k]) > 1e-9:
+                    moved_keys.add((
+                        (str(getattr(st[0], "num", 1) or 1), ch.name,
+                         r_.seqid.num, (r_.seqid.icode or "").strip(),
+                         r_.name.strip().upper(), a.name,
+                         measure.altloc_of(a)), a))
     # One neighbour search for the whole run, over the structure as read.
     # Building it per operation would make the clash check quadratic in the
     # size of the model.
     _ns = symmetry.neighbor_search(st, 5.0)
 
     for i, op in enumerate(operations or []):
+        if i in zone_handled:
+            continue
         kind = (op.get("op") or "").strip()
         fn = _DISPATCH.get(kind)
         if fn is None:
@@ -2669,6 +3625,52 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
                              f"so there is no ideal value to move toward and "
                              f"no standard deviation to judge the result"})
             continue
+        if kind in ZONE_KINDS and standard_polymer_residue(ch, res):
+            if density is None:
+                rigid_at_standard += 1
+            else:
+                # Every bond and angle operation at this residue is judged
+                # on one refinement of its zone.
+                group = [(j, o) for j, o in enumerate(operations)
+                         if j >= i and j not in zone_handled
+                         and (o.get("op") or "").strip() in ZONE_KINDS
+                         and _residue_key(o) == _residue_key(op)]
+                zone_handled.update(j for j, _ in group)
+                public = [{k: v for k, v in o.items()
+                           if not k.startswith("_")} for _, o in group]
+                if "exe" not in engine:
+                    try:
+                        engine["exe"] = coot_rsr.find_mini_rsr()
+                    except coot_rsr.MiniRsrUnavailable as exc:
+                        engine["exe"], engine["why"] = None, str(exc)
+                if engine["exe"] is None:
+                    not_run += [{**p, "could_not_run": engine["why"]}
+                                for p in public]
+                    continue
+                zone = zone_of(ch, res)
+                snaps = [[gemmi.Position(a.pos.x, a.pos.y, a.pos.z)
+                          for a in r_] for r_ in zone]
+                results = op_zone(
+                    st, ch, res, lib, [{**o, "_ns": _ns} for _, o in group],
+                    density=density, maps_path=str(sfp),
+                    exe=engine["exe"], work=out / ZONE_WORK_DIR,
+                    tag=f"{ch.name}_{res.seqid.num}{want_icode}_{i}",
+                    judged=judged)
+                for p, r in zip(public, results):
+                    if "could_not_run" in r:
+                        not_run.append({**p, **r})
+                    elif "applied" in r:
+                        applied.append({**p, **r})
+                        if r.get("correction_route") == \
+                                "zone_real_space_refinement":
+                            zone_residues_applied.update(
+                                (ch.name, z.seqid.num,
+                                 (z.seqid.icode or "").strip())
+                                for z in zone)
+                    else:
+                        declined.append({**p, **r})
+                _harvest(ch, zone, snaps)
+                continue
         # Keyed by position in the residue, not by id(). gemmi hands out a
         # new Python wrapper for the same atom on every iteration, so an
         # id() does not identify an atom from one pass to the next.
@@ -2695,15 +3697,29 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
             declined.append({**{k: v for k, v in op.items()
                                 if not k.startswith("_")}, **r})
             continue
-        for _k, a in enumerate(res):
-            if a.pos.dist(snapshot[_k]) > 1e-9:
-                moved_keys.add((
-                    (str(getattr(st[0], "num", 1) or 1), ch.name,
-                     res.seqid.num, (res.seqid.icode or "").strip(),
-                     res.name.strip().upper(), a.name,
-                     measure.altloc_of(a)), a))
+        _harvest(ch, [res], [snapshot])
         applied.append({**{k: v for k, v in op.items()
                            if not k.startswith("_")}, **r})
+
+    # What the zone refinement was given and with what, on every record,
+    # so a run that did not use it says why.
+    zone_summary = {
+        "half_width": ZONE_HALF_WIDTH, "weight": ZONE_WEIGHT,
+        "weight_factor_of_default": ZONE_WEIGHT_FACTOR,
+        "operations_routed_to_it": len(zone_handled),
+        "engine": engine.get("exe"),
+        "engine_unavailable_because": engine.get("why"),
+        "density": ZONE_DENSITY_NOT_A_CONDITION,
+        "judged_by_the_cycle": bool(judged),
+        "what_decides": (ZONE_RECORDED_NOT_DECIDING if judged
+                         else ZONE_DECIDES_WITHOUT_A_JUDGE),
+        "not_used_because": (
+            None if not rigid_at_standard else
+            f"this run was declared geometry_only, so there is no map to "
+            f"refine against, and {rigid_at_standard} bond or angle "
+            f"operation(s) at a standard amino acid took the rigid "
+            f"operation, measured against the restraint library alone"),
+    }
 
     if not applied:
         # All-declined is a terminal result and its reasons are kept. The
@@ -2714,12 +3730,20 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
             "model": str(model), "output": None,
             "operations_applied": [],
             "operations_declined": declined,
+            "operations_not_run": not_run,
             "atoms_moved": 0,
-            "state": "all_proposals_declined" if declined else "nothing_proposed",
+            "state": ("zone_refinement_did_not_run" if not_run
+                      else "all_proposals_declined" if declined
+                      else "nothing_proposed"),
             "what_this_is": (
+                f"{len(not_run)} operation(s) needed the zone refinement "
+                f"and it did not run, so nothing was established about "
+                f"them and no rigid operation stood in for it. No model "
+                f"was written." if not_run else
                 "every operation was declined by an acceptance condition, "
                 "which is the conditions working rather than a failure. No "
                 "model was written because none was needed."),
+            "zone_refinement": zone_summary,
             # Stated on every record this function produces, including the
             # one that travels on an exception, so a consumer deciding
             # whether a result was measured against the data reads the
@@ -2749,6 +3773,17 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
             record["record"] = None
             record["record_not_written_because"] = f"{type(exc).__name__}: {exc}"
 
+        if not_run:
+            # Not `AllDeclined`: nothing about these operations was
+            # measured and refused, so the record must not read as the
+            # acceptance conditions working.
+            raise ZoneRefinementFailed(
+                f"no operation was applied, so no model was written. "
+                f"{len(not_run)} standard bond or angle correction(s) "
+                f"need the zone refinement and it did not run: "
+                + "; ".join(str(d.get("could_not_run"))[:200]
+                            for d in not_run[:3])
+                + ". No rigid operation was substituted.", record)
         if not declined:
             # An empty operation list is neither "every proposal declined"
             # nor a completed run, so it raises its own type, carrying the
@@ -2823,13 +3858,22 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
 
     b_all, a_all = _by_key(before_measure), _by_key(after_measure)
     common = b_all.keys() & a_all.keys()
-    degraded = [
+    degraded_all = [
         {"chain": k[0], "seqid": k[1], "icode": k[2], "altloc": k[3],
          "kind": k[4], "atoms": list(k[5]),
          "z_before": b_all[k]["z"], "z_after": a_all[k]["z"]}
         for k in common
         if abs(b_all[k]["z"]) <= COLLATERAL_Z
         and abs(a_all[k]["z"]) > COLLATERAL_Z]
+    # On a call the cycle's judge follows (`judged=True`), a restraint a
+    # zone refinement pushed is recorded on that operation and here, and
+    # is the judge's to weigh, so it does not refuse the write. Every
+    # other one does, and on a call no judge follows every one does.
+    in_zone = [d for d in degraded_all
+               if judged
+               and (str(d["chain"]), d["seqid"],
+                    str(d["icode"] or "").strip()) in zone_residues_applied]
+    degraded = [d for d in degraded_all if d not in in_zone]
     lost = sorted(b_all.keys() - a_all.keys())
     gained = sorted(a_all.keys() - b_all.keys())
 
@@ -2839,6 +3883,8 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
         "evaluable_after_only": len(gained),
         "satisfied_before_and_violated_after": len(degraded),
         "examples": degraded[:10],
+        "inside_an_applied_zone_refinement_recorded_not_refusing":
+            in_zone,
         "rigid_guarantee_in_memory_A": RIGID_EPS,
         "rigid_guarantee_in_the_written_file_A": 1.5e-3,
         "what_this_covers": (
@@ -2893,6 +3939,8 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
     # no file at the destination.
     staged.replace(dest)
 
+    _n_zone = sum(1 for o in applied if o.get("correction_route")
+                  == "zone_real_space_refinement")
     record = {
         "input": str(mp),
         "output": str(dest),
@@ -2913,6 +3961,11 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
         "operations_requested": operations,
         "operations_applied": applied,
         "operations_declined": declined,
+        # Operations the zone refinement could not be run for. They are
+        # counted as neither applied nor declined, because nothing was
+        # established about them.
+        "operations_not_run": not_run,
+        "zone_refinement": zone_summary,
         "atom_rows_rewritten": written,
         "atoms_moved": len(moved_keys),
         "final_pass": final_pass,
@@ -2930,7 +3983,24 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
         "inputs_unchanged": guard.verify_unchanged(),
         "scope": (
             f"{len(applied)} operation(s) applied and {len(declined)} "
-            f"declined. A decline is this operation refusing to leave the "
+            f"declined"
+            + (f", and {len(not_run)} not run because the zone refinement "
+               f"they need could not run" if not_run else "")
+            + ((f". {_n_zone} operation(s) were corrected by zone "
+                f"refinement for a driver cycle whose judge decides whether "
+                f"the result is kept, on the targets and collateral "
+                f"restraints under each operation's `for_the_cycle_judge`, "
+                f"the clashscore, the rotamer outliers and the contacts at "
+                f"the moved atoms" if judged else
+                f". {_n_zone} operation(s) were corrected by zone "
+                f"refinement and applied without a judge, under the "
+                f"operation's own conditions: each target reached TARGET_Z, "
+                f"no satisfied restraint or peptide-link restraint was "
+                f"pushed past COLLATERAL_Z and no contact, symmetry mates "
+                f"included, crossed or deepened past the clash bar; the "
+                f"clashscore and the rotamer outliers were not measured")
+               if _n_zone else "")
+            + f". A decline is this operation refusing to leave the "
             f"model worse, and the measurement that declined it is in this "
             f"record. A full pass over the finished file compared "
             f"{final_pass['restraints_compared']} restraint(s) against the "

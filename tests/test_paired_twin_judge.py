@@ -267,7 +267,10 @@ def test_the_driver_keeps_a_correction_its_twin_explains(tmp_path,
     assert row["outcome"] == driver.ACCEPTED, row["why"]
     assert row["paired_twin"]["measured"] is True
     assert row["paired_twin"]["measurement"]["clashscore"] == 5.8
-    assert row["verdict"]["criteria_version"] == 10
+    # Version 10 introduced the twin rule and versions 11 and 12 keep it
+    # unchanged, changing only the rule for a correction by zone
+    # refinement.
+    assert row["verdict"]["criteria_version"] == 12
 
 
 def test_the_driver_rolls_back_a_correction_worse_than_its_twin(

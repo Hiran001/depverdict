@@ -16,8 +16,10 @@ prose, and the limits travel in the same record as the capability, because the
 record is what the caller reads.
 
 The central field is `asserts`. A bond or angle correction asserts that a
-measured value should sit closer to a library ideal; it moves an atom a
-fraction of an Angstrom and says nothing about where the group belongs. A
+measured value should sit closer to a library ideal; a rigid one moves an
+atom a fraction of an Angstrom, and at a standard amino acid the zone around
+it is refined against the map, and neither says anything about where the
+group belongs. A
 rotamer or torsion change asserts that the atoms belong somewhere else, so the
 site receiving them has to support it. The acceptance condition therefore
 follows the claim. Measured on one worked entry, a single absolute rule over
@@ -803,6 +805,7 @@ class Operation:
                  "evidence_opt_out", "evidence_without_it", "preconditions",
                  "target_preconditions", "cannot", "constants", "cost_key",
                  "cost_note", "validation", "validation_note",
+                 "validation_by_route",
                  "sub_operation", "notes", "reads", "disturbs")
 
     def __init__(self, id, title, kind, module, function, asserts,
@@ -812,7 +815,7 @@ class Operation:
                  target_preconditions=(), cannot=(), constants=(),
                  cost_key="", cost_note="", validation=UNVALIDATED,
                  validation_note="", sub_operation="", notes="",
-                 reads=(), disturbs=()):
+                 reads=(), disturbs=(), validation_by_route=None):
         self.id, self.title, self.kind = id, title, kind
         self.module, self.function = module, function
         self.asserts, self.claim = asserts, claim
@@ -842,6 +845,11 @@ class Operation:
         self.reads = tuple(reads)
         self.disturbs = tuple(disturbs)
         self.validation, self.validation_note = validation, validation_note
+        # Where one catalogue row covers two routes that were judged
+        # differently, the status of each, keyed by the route the
+        # operation's record names (`correction_route`). `validation` is
+        # then the status of the route the row was first judged on.
+        self.validation_by_route = dict(validation_by_route or {})
         self.sub_operation, self.notes = sub_operation, notes
 
 
@@ -868,7 +876,15 @@ OPERATIONS = (
         sub_operation="angle",
         asserts="this measured bond angle should sit closer to the monomer "
                 "library's ideal value, and moving it there does not make "
-                "anything else worse.",
+                "anything else worse: the rigid route refuses such a move "
+                "itself, and at a standard amino acid the cycle's judge "
+                "keeps the zone refinement only where the targeted angle's "
+                "|Z| against the library is lower, no restraint of the zone "
+                "or peptide-link restraint is pushed past COLLATERAL_Z, at "
+                "most 2 contacts at the moved atoms are new or deeper by "
+                "more than 0.1 A, and the clashscore and the rotamer "
+                "outliers are no worse; a call no judge follows refuses the "
+                "zone itself.",
         claim=CLAIM_RESTRAINT,
         evidence_required=True, evidence_argument="sf",
         evidence_opt_out="geometry_only",
@@ -889,20 +905,54 @@ OPERATIONS = (
                           "toward and no sigma to judge the result by"),
         ),
         cannot=(
-            "change a bond LENGTH. A rotation about an angle preserves every "
-            "bond it moves; use geometry.bond.",
+            "change a bond LENGTH at a ligand or a modified residue, where "
+            "the correction is a rotation that preserves every bond it "
+            "moves; use geometry.bond. At a standard amino acid inside a "
+            "polymer the correction refines the zone around the angle "
+            "against the map, and bonds inside the zone move under the "
+            "library's restraints.",
             "reach an angle whose three atoms span the peptide bond. The "
             "rotation walks one component's bond graph and the fragment to "
             "move lies in the other residue, so the target resolves here and "
             "is applied by `refine.local`, not by this route. Measured end "
             "to end on a real structure: 14 report rows, 14 operations, 0 "
             "applied.",
-            "clear a real-space (RSRZ) outlier. It moves atoms by a fraction "
-            "of an Angstrom and RSRZ is a whole-residue density score.",
-            "survive the next refinement. Every one of 5 corrections tested "
-            "returned toward the flagged value, by 67 to 120 per cent of the "
-            "correction, because the move is toward the library ideal and the "
-            "X-ray term pulls it back.",
+            "clear a real-space (RSRZ) outlier. The target is one restraint "
+            "value and RSRZ is a whole-residue density score; a zone "
+            "refinement changes the zone's fit, which is reported and is "
+            "not what it targets.",
+            "survive the next refinement, as far as is measured. Every one "
+            "of 5 rigid corrections tested returned toward the flagged "
+            "value, by 67 to 120 per cent of the correction, because the "
+            "move is toward the library ideal and the X-ray term pulls it "
+            "back. The zone refinement has not been tested through a "
+            "refinement.",
+            "refuse a correction at a standard amino acid on the density. "
+            "There the 2mFo-DFc and mFo-DFc at every moved atom are "
+            "recorded and never decide. On a driver cycle the zone "
+            "refinement is applied wherever the engine ran and returned "
+            "the zone atom for atom, and the cycle's judge keeps it only "
+            "where every targeted restraint's |Z| against the library is "
+            "lower on the result, no restraint of the zone and no "
+            "peptide-link restraint of the zone and its two junctions "
+            "goes from inside COLLATERAL_Z to past it (a restraint that "
+            "could not be compared leaves the cycle not judged), at most 2 "
+            "contacts at the moved atoms, symmetry mates included, are new "
+            "or deeper by more than 0.1 A, and the clashscore and the "
+            "rotamer outliers are no worse. On a call no judge follows "
+            "(fix_geometry and --fix-geometry) the operation itself "
+            "refuses a zone whose target does not reach TARGET_Z, which "
+            "pushes a restraint or peptide-link restraint past "
+            "COLLATERAL_Z, or which worsens a contact past the clash bar, "
+            "symmetry mates included, and writes it back as it was read.",
+            "refine a zone in which any atom takes part in a declared "
+            "covalent, disulfide, metal or unknown-type link "
+            "(struct_conn), whatever the partner and whether or not the "
+            "partner is given to the refinement, because the engine is "
+            "given no restraint for the link. That operation is reported "
+            "as not run, with the link named. A peptide bond the file "
+            "declares as a covalent link, as some files do to a modified "
+            "residue, refuses in the same way.",
         ),
         constants=("REPORT_OUTLIER_Z", "TARGET_Z", "COLLATERAL_Z",
                    "CLASH_TOLERANCE"),
@@ -918,7 +968,13 @@ OPERATIONS = (
                         "applied operations cleared their target with 0 "
                         "introduced on one structure, then 6 of 6 with 0 "
                         "introduced on the other. That is 12 operations over "
-                        "2 structures and it is not a rate.",
+                        "2 structures and it is not a rate. Those were rigid "
+                        "rotations. The zone refinement that corrects an "
+                        "angle at a standard amino acid against a map has "
+                        "not been judged by the service, and "
+                        "`validation_by_route` marks it unvalidated.",
+        validation_by_route={"rigid": VALIDATED,
+                             "zone_real_space_refinement": UNVALIDATED},
     ),
     Operation(
         id="refine.external.solve",
@@ -1024,7 +1080,19 @@ OPERATIONS = (
                       why="the ideal and its sigma come from the library"),
         ),
         cannot=(
-            "change an angle or a torsion.",
+            "change an angle or a torsion at a ligand or a modified "
+            "residue, where the fragment is translated along the bond. At "
+            "a standard amino acid inside a polymer the correction refines "
+            "the zone around the bond against the map, and angles and "
+            "torsions inside the zone move under the library's restraints. "
+            "What decides there is as for geometry.angle: on a driver "
+            "cycle the judge, on the targeted bond's |Z|, the restraints "
+            "and peptide links pushed past COLLATERAL_Z, the contacts at "
+            "the moved atoms that worsened, the clashscore and the "
+            "rotamer outliers; on a call no judge follows, the operation's "
+            "own conditions. A zone with a declared covalent, disulfide, "
+            "metal or unknown-type link at any of its residues is not "
+            "refined.",
             "decide that a long bond is a modelling error rather than a real "
             "feature. A metal coordination or a covalent modification can "
             "read as an outlier against a library entry that does not "
@@ -1040,8 +1108,13 @@ OPERATIONS = (
         validation=VALIDATED,
         validation_note="Same route and same acceptance path as "
                         "geometry.angle. The 12 independently judged "
-                        "operations were angles; the bond arm shares the "
-                        "code and has not itself been judged separately.",
+                        "operations were rigid angle rotations; the bond arm "
+                        "shares the code and has not itself been judged "
+                        "separately, and neither has the zone refinement "
+                        "that corrects a bond at a standard amino acid, "
+                        "which `validation_by_route` marks unvalidated.",
+        validation_by_route={"rigid": VALIDATED,
+                             "zone_real_space_refinement": UNVALIDATED},
     ),
     Operation(
         id="geometry.tau",
@@ -2960,6 +3033,8 @@ def record_for(op: Operation) -> dict:
                  **({"note": op.cost_note} if op.cost_note else {})},
         "independently_tested": op.validation,
         "independently_tested_note": op.validation_note,
+        "independently_tested_by_route": (dict(op.validation_by_route)
+                                          or None),
         "summary_from_docstring": summary_of(op.module, op.function),
         "provenance": {
             "asserts": HAND_WRITTEN,
@@ -2986,9 +3061,14 @@ def record_for(op: Operation) -> dict:
 
 _CLAIM_MEANS = {
     CLAIM_RESTRAINT: "a measured value should sit closer to its library "
-                     "ideal. The move is a fraction of an Angstrom and says "
-                     "nothing about where the group belongs, so the density "
-                     "condition is that the support must not get WORSE.",
+                     "ideal. A rigid move is a fraction of an Angstrom and "
+                     "says nothing about where the group belongs, so the "
+                     "density condition is that the support must not get "
+                     "WORSE. A bond or angle at a standard amino acid is "
+                     "corrected by refining the zone around it against the "
+                     "map; there the density is recorded and is not a "
+                     "condition, and the cycle's judge decides whether the "
+                     "result is kept.",
     CLAIM_CONFORMATION: "the atoms belong somewhere else. The RECIPIENT site "
                         "must support them in absolute terms; better support "
                         "in another copy is not evidence about this site.",
@@ -3050,7 +3130,10 @@ def catalogue() -> dict:
                                     "runs-but-not-attributable, and "
                                     "`independently_tested_note` says what "
                                     "the judgement was where there has been "
-                                    "one.",
+                                    "one. Where one record covers routes "
+                                    "judged differently, "
+                                    "`independently_tested_by_route` gives "
+                                    "the status per route.",
         },
         "how_to_build_the_state_this_reads": {
             "producer": "depverdict.orchestrate.state.state_brief(model, "
@@ -3443,7 +3526,8 @@ LOOP_STEPS = {
         "refined coordinates, occupancies and B factors in the rows of the "
         "model the refinement started from, as one data block. Called by "
         "`orchestrate.driver.one_block_model` after an operation returns a "
-        "model of more than one data block.",
+        "model of more than one data block, or a single-block model without "
+        "the `_exptl.method` the model it was refined from states.",
 }
 
 

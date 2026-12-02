@@ -838,8 +838,13 @@ OPERATIONS = (
         "covalent_geometry",
         "moves a bond, angle or plane toward the restraint library's "
         "ideal. Asserts that a measured value should sit at its ideal, "
-        "and nothing about where the group belongs, so the condition is "
-        "that the support must not get WORSE",
+        "and nothing about where the group belongs. At a standard amino "
+        "acid inside a polymer a bond or angle is corrected by refining "
+        "the zone around it against the map, applied wherever the "
+        "refinement ran, with the density at the moved atoms recorded "
+        "and not a condition, and the cycle's judge decides whether it "
+        "is kept; elsewhere the move is rigid and the condition is that "
+        "the support must not get WORSE",
         sf_is=SF_COEFFICIENTS),
     Operation(
         "geometry.plane", "depverdict.geometry.fix", "apply",
@@ -1853,8 +1858,8 @@ def _s00(state, ctx):
             f"{fixed} fixed-target restraint(s) are at or above the "
             f"archive's bar and {len(ops)} bond site(s) could be "
             f"addressed, but no map was read for this state. The "
-            f"correction moves atoms and is scored on the density when "
-            f"it is called, so recommending it from here would be "
+            f"correction moves atoms against the map when it is called, "
+            f"so recommending it from here would be "
             f"recommending a call that is refused. Supply map "
             f"coefficients, or reflections they can be computed from. "
             f"The measurement of the geometry stands",
@@ -3646,6 +3651,22 @@ def _a_declared_link_is_not_a_bond(state) -> dict | None:
                      f"{far}")}
 
 
+def _standard_residue_row(row) -> bool:
+    """Whether a covalent-geometry row lies at a standard amino acid
+    inside a polymer, as the geometry writer classifies it.
+
+    Read from `standard_polymer_residue` on the row, which the state
+    record stamps from `depverdict.geometry.fix.standard_polymer_residue`,
+    the classification the writer routes on, so the two cannot disagree
+    about a residue. At such a residue a bond or angle is corrected by a
+    zone refinement whose density is recorded and decides nothing, so no
+    branch refuses the correction on a fall in density. A row that does
+    not carry the classification is not treated as one: the density
+    keeps its say here and the rigid route's wording applies.
+    """
+    return row.get("standard_polymer_residue") is True
+
+
 def _is_backbone_row(row) -> bool:
     """Whether a covalent outlier lies in the main chain.
 
@@ -3753,9 +3774,10 @@ def _external_target(row) -> tuple:
 def _s09(row, state, ctx):
     """A main-chain covalent outlier goes to a restrained refinement.
 
-    The local density is not consulted. `R15` consults it, because a
-    rotation moves one atom and the map is what can say whether the new
-    position is supported. A refinement under the report's target moves
+    The local density is not consulted. `R15`'s rigid route consults it
+    away from a standard amino acid, because a rotation moves one
+    fragment and the map is what can say whether the new position is
+    supported. A refinement under the report's target moves
     the neighbourhood together, so the question of one atom falling in
     sigma does not arise.
 
@@ -3901,6 +3923,10 @@ def _r14(row, state, ctx):
     d = row.get("density")
     if not isinstance(d, dict):
         return None
+    # Standard geometry at a standard amino acid is corrected, not
+    # weighed: the density there is reported and is not a condition.
+    if _standard_residue_row(row):
+        return None
     fall = d.get("worst_fall_sigma")
     if fall is None or float(fall) <= bar("MAX_FALL_SIGMA"):
         return None
@@ -3923,20 +3949,19 @@ def _r14(row, state, ctx):
 
 
 @branch("R15_geometry_correction_is_indicated", scope="row", order=240,
-        question="Is this a per-monomer restraint outlier the density "
-                 "supports correcting?",
+        question="Is this a per-monomer restraint outlier this package "
+                 "corrects?",
         cites="still_past_the_report_s_bar, ceiling_against_report against "
-        "CEILING_CLEARS_Z, and worst_fall_sigma against MAX_FALL_SIGMA")
+        "CEILING_CLEARS_Z, and worst_fall_sigma against MAX_FALL_SIGMA "
+        "away from a standard amino acid")
 def _r15(row, state, ctx):
     if row["kind"] not in ("angle", "bond"):
         return None
     if row.get("spans_a_peptide_bond"):
         return None
-    # A main-chain row belongs to `S09`. This operation rotates a bond
-    # graph onto the library ideal, which moves one atom, and the
-    # density refuses that on a weakly ordered site. A backbone outlier
-    # is routed to a restrained refinement instead, and this branch
-    # does not also recommend it by a different instrument.
+    # A main-chain row belongs to `S09`, which routes it to a refinement
+    # under the report's own target, and this branch does not also
+    # recommend it by a different instrument.
     if _is_backbone_row(row):
         return None
     # A flag the model in hand has already cleared is not work to do.
@@ -4008,12 +4033,16 @@ def _r15(row, state, ctx):
     if abs(float(ceiling)) > bar("CEILING_CLEARS_Z"):
         return None
     zl = row.get("z_library")
-    # The density is enforced by the writer at call time. Where the state
-    # carries a measured fall it is honoured here too; where it does not,
-    # this does not stand in for it.
+    # Away from a standard amino acid the density is enforced by the
+    # writer at call time. Where the state carries a measured fall it is
+    # honoured here too; where it does not, this does not stand in for
+    # it. At a standard amino acid the writer refines the zone and the
+    # density is reported, so a fall decides nothing here either.
+    standard = _standard_residue_row(row)
     d = row.get("density")
     fall = None
-    if isinstance(d, dict) and d.get("worst_fall_sigma") is not None:
+    if not standard and isinstance(d, dict) \
+            and d.get("worst_fall_sigma") is not None:
         fall = float(d["worst_fall_sigma"])
         if fall > bar("MAX_FALL_SIGMA"):
             return None
@@ -4045,7 +4074,26 @@ def _r15(row, state, ctx):
                 f"against {_words(row)['mean_and_sigma']}, inside the "
                 f"{bar('CEILING_CLEARS_Z')} this package treats as "
                 f"clearing the flag"
-                + (f". The density permits the move: the worst moved atom "
+                + (". The residue is a standard amino acid inside the "
+                   "polymer, so the writer refines the residues within "
+                   "`fix.ZONE_HALF_WIDTH` of it, stopping short of any "
+                   "residue that is not a standard amino acid, against "
+                   "the map with the library's geometry weighted over the "
+                   "map. The density at every moved atom is recorded and "
+                   "is not a condition. On a driver cycle the result is "
+                   "applied wherever the refinement ran and the cycle's "
+                   "judge keeps it only where the targeted restraint's "
+                   "|Z| against the library is lower, no restraint of the "
+                   "zone or peptide-link restraint is pushed past "
+                   "COLLATERAL_Z, at most 2 contacts at the moved atoms, "
+                   "symmetry mates included, are new or deeper by more "
+                   "than 0.1 A, and the clashscore and the rotamer "
+                   "outliers are no worse. A declared covalent, "
+                   "disulfide, metal or unknown-type link at any residue "
+                   "of the zone refuses it, whatever the partner, as does "
+                   "an engine that cannot run"
+                   if standard else
+                   f". The density permits the move: the worst moved atom "
                    f"falls {fall:.2f} sigma against the "
                    f"{bar('MAX_FALL_SIGMA')} allowed"
                    if fall is not None else
@@ -4054,12 +4102,22 @@ def _r15(row, state, ctx):
                 + (f". Against the restraint library this angle is Z {zl}, "
                    f"which is reported and is not what the recommendation "
                    f"turns on" if zl is not None else "")
-                + ". This is the only route here whose corrections have "
-                  "been judged by an instrument that had no part in "
-                  "selecting them, and it cleared 13 of 13 across two "
-                  "structures with 0 introduced. It does not survive the "
-                  "refinement that follows it, which is a separate "
-                  "question a depositor has to answer",
+                + (". The cycle's judge decides whether it is kept: "
+                   "MolProbity's clashscore and rotamer outliers, the "
+                   "targeted restraint's |Z| and the restraints pushed "
+                   "past COLLATERAL_Z, and at most "
+                   "`cycle.ZONE_CONTACT_BAR` contacts at the atoms it "
+                   "moved, symmetry mates included, new or deeper by more "
+                   "than `cycle.ZONE_CONTACT_DEEPEN_A`. The zone "
+                   "refinement has not been judged by an "
+                   "instrument that had no part in selecting it"
+                   if standard else
+                   ". This is the only route here whose corrections have "
+                   "been judged by an instrument that had no part in "
+                   "selecting them, and it cleared 13 of 13 across two "
+                   "structures with 0 introduced. It does not survive the "
+                   "refinement that follows it, which is a separate "
+                   "question a depositor has to answer"),
                 why,
                 where=row["where"], operation="geometry.apply",
                 # One function, several catalogue rows, differing in the
@@ -4131,9 +4189,15 @@ def _r22(row, state, ctx):
 
     The best case is therefore not known in advance, and the
     recommendation says so. What is known is that the report lists the
-    bond past its own bar and that the library defines it. The writer
-    measures the move against the density and against the ring it may
-    sit in, and declines with its reason where either refuses.
+    bond past its own bar and that the library defines it. At a standard
+    amino acid inside a polymer the writer refines the zone around the
+    bond against the map and records the density, and on a driver cycle
+    the cycle's judge decides whether it is kept on the targeted bond's
+    |Z|, the restraints and peptide links pushed past `COLLATERAL_Z`, the
+    contacts at the moved atoms that worsened, the clashscore and the
+    rotamer outliers; elsewhere it measures the move against the density
+    and against the ring the bond may sit in, and declines with its
+    reason where either refuses.
     """
     if row["kind"] != "bond":
         return None
@@ -4167,8 +4231,22 @@ def _r22(row, state, ctx):
         f". The library defines this bond, so the correction applies. No "
         f"best-case figure was computed for it on this record, so whether "
         f"the library's ideal clears the report's bar is NOT known in "
-        f"advance. The writer measures the move against the density and "
-        f"declines a bond it cannot correct without distorting a ring",
+        f"advance. "
+        + ("The residue is a standard amino acid inside the polymer, so "
+           "the writer refines the residues within `fix.ZONE_HALF_WIDTH` "
+           "of the bond, stopping short of any residue that is not a "
+           "standard amino acid, against the map; the density at every "
+           "moved atom is recorded and is not a condition, and on a "
+           "driver cycle the result is applied wherever the refinement "
+           "ran and the cycle's judge keeps it only where the bond's |Z| "
+           "against the library is lower, no restraint of the zone or "
+           "peptide-link restraint is pushed past COLLATERAL_Z, at most 2 "
+           "contacts at the moved atoms, symmetry mates included, are new "
+           "or deeper by more than 0.1 A, and the clashscore and the "
+           "rotamer outliers are no worse"
+           if _standard_residue_row(row) else
+           "The writer measures the move against the density and declines "
+           "a bond it cannot correct without distorting a ring"),
         [ev(f"{_row_list(row)}.outliers[{row['index']}].z", z,
             "abs >=", limit, f"{_w['own_bar']} for this row")],
         where=row["where"], operation="geometry.apply",

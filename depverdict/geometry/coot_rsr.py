@@ -104,8 +104,12 @@ def find_mini_rsr() -> str:
         f"real-space refinement can run. NOTHING was refined.")
 
 
-def polymer_pdb(model: str, dest: pathlib.Path) -> dict:
+def polymer_pdb(model, dest: pathlib.Path) -> dict:
     """The chains that hold a polymer, as a PDB mini-rsr can read.
+
+    `model` is a path, or a `gemmi.Structure`, which is copied and left
+    unchanged, so a caller holding edits in memory refines the model as
+    it now stands.
 
     A chain with no polymer residue is removed, because mini-rsr aborts
     on a component whose group its geometry library does not know and
@@ -117,7 +121,8 @@ def polymer_pdb(model: str, dest: pathlib.Path) -> dict:
     The chains and residues removed are named in the result, which shows
     that the refinement had no opportunity to move them.
     """
-    st = gemmi.read_structure(str(model))
+    st = (model.clone() if isinstance(model, gemmi.Structure)
+          else gemmi.read_structure(str(model)))
     st.setup_entities()
     kept, dropped, residues_dropped = [], [], []
     for mo in st:
@@ -190,18 +195,20 @@ def refine_one(pdb_in: pathlib.Path, pdb_out: pathlib.Path, mtz: str,
                chain: str, resno: int, *, weight: float = WEIGHT,
                f_col: str = "FWT", phi_col: str = "PHWT",
                exe: str | None = None, timeout: int = 600,
-               dictin: str = "") -> dict:
-    """Refine one residue and return what the run did.
+               dictin: str = "", resno_end: int | None = None) -> dict:
+    """Refine one residue, or the residues `resno` to `resno_end`, and
+    return what the run did.
 
     A run that leaves no output file is reported as `ran: False` with
     its return code. mini-rsr can abort and write nothing, and a missing
     output is not a refinement that changed nothing.
     """
     exe = exe or find_mini_rsr()
+    last = resno if resno_end is None else int(resno_end)
     argv = [exe, "--pdbin", str(pdb_in), "--pdbout", str(pdb_out),
             "--hklin", str(mtz), "--f", f_col, "--phi", phi_col,
             "--chain-id", chain,
-            "--resno-start", str(resno), "--resno-end", str(resno),
+            "--resno-start", str(resno), "--resno-end", str(last),
             "--weight", str(weight)]
     # `--dictin` is what allows a ligand to be refined. Without it
     # mini-rsr aborts in protein_geometry::get_group on a component whose

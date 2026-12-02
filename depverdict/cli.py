@@ -2183,10 +2183,14 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             targets, report_targets = _gfix.targets_from_report(
                 a.valreport, st)
-            ops = _gfix.propose(targets)
+            ops = _gfix.propose(targets, st=st,
+                                zone_refinement=bool(a.sf)
+                                and not a.geometry_only)
             target_source = f"the validation report {a.valreport}"
         else:
-            ops = _gfix.propose(m["outliers"])
+            ops = _gfix.propose(m["outliers"], st=st,
+                                zone_refinement=bool(a.sf)
+                                and not a.geometry_only)
         if not a.fix_geometry:
             if a.json:
                 print(json.dumps({**m, "proposed_operations": ops,
@@ -2300,6 +2304,8 @@ def main(argv: list[str] | None = None) -> int:
                 if len(rec["operations_declined"]) > 20:
                     print(f"  ... and {len(rec['operations_declined']) - 20} "
                           f"more; use --json")
+            for line in _gfix.zone_report_lines(rec):
+                print(line)
             print(f"\ninputs unchanged: "
                   f"{rec['inputs_unchanged']['intact']}")
             print(f"\n{rec['scope']}")

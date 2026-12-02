@@ -210,7 +210,7 @@ A check whose declared input is absent is reported `UNCHECKED` and named in the 
 
 **`geometry.apply`** (`depverdict.geometry.fix.apply`)
 
-Moves a bond, angle or plane toward the restraint library's ideal. It asserts that a measured value should sit at its ideal, and nothing about where the group belongs, so the condition is that the density support must not get worse.
+Moves a bond, angle or plane toward the restraint library's ideal. It asserts that a measured value should sit at its ideal, and nothing about where the group belongs. At a standard amino acid inside a polymer a bond or angle is corrected by refining the residues within two of it, stopping short of any residue that is not a standard amino acid, against the map (coot-mini-rsr at 0.3 of its default map weight). The density at every moved atom is recorded and is not a condition. On a driver cycle the refinement is applied wherever the engine ran and the cycle's judge keeps it only where every targeted restraint's |Z| against the library is lower, no restraint of the zone and no peptide-link restraint of the zone and its two junctions goes from inside COLLATERAL_Z to past it, at most 2 contacts at the moved atoms, symmetry mates included, are new or deeper by more than 0.1 A, and the clashscore and the rotamer outliers are no worse. On a call no judge follows (fix_geometry, --fix-geometry) the operation refuses a zone whose target does not reach TARGET_Z, which pushes a restraint or peptide-link restraint past COLLATERAL_Z, or which worsens a contact past the clash bar, symmetry mates included. A declared covalent, disulfide, metal or unknown-type link at any residue of the zone, whatever the partner, and an engine that cannot run, leave the operation not run. The zone route has not been judged by the validation service and the catalogue marks it unvalidated. Elsewhere the move is rigid and the condition is that the density support must not get worse.
 
 - does not establish: Where the group belongs. Six catalogue rows share this callable (geometry.angle, bond, tau, idealise, flip, rotamer), and the catalogue labels tau, idealise, flip and rotamer as claim `conformation`.
 
@@ -307,7 +307,7 @@ Each branch asks one question of the state record and returns a recommendation, 
 | `S09_backbone_geometry_goes_to_a_restrained_refinement` | row | Is this covalent outlier in the main chain? |
 | `R12_angle_spans_a_peptide_bond` | row | Question: "Does this angle lie in two residues?" |
 | `R14_the_density_refuses_this_correction` | row | Question: "Does the density support moving these atoms?" |
-| `R15_geometry_correction_is_indicated` | row | Question: "Is this a per-monomer restraint outlier the density supports correcting?" |
+| `R15_geometry_correction_is_indicated` | row | Question: "Is this a per-monomer restraint outlier this package corrects?" |
 | `R22_a_flagged_bond_with_no_ceiling_is_still_a_bond_to_correct` | row | Is this a report-flagged bond inside one residue for which no best-case figure was computed? |
 | `R23_a_planarity_outlier_is_regularised` | row | Is this a planarity outlier the library defines? |
 | `R16_no_density_evidence_for_a_coordinate_edit` | row | Question: "Is there density evidence for an edit that would move atoms here?" |
@@ -401,12 +401,12 @@ Each branch asks one question of the state record and returns a recommendation, 
 
 **`R14_the_density_refuses_this_correction`**
 
-- fires when: The row carries a density dict whose worst_fall_sigma > MAX_FALL_SIGMA (0.30).
+- fires when: The row carries a density dict whose worst_fall_sigma > MAX_FALL_SIGMA (0.30), and the row does not carry standard_polymer_residue True, the geometry writer's own classification (geometry.fix.standard_polymer_residue) that the state record stamps on each covalent-geometry row.
 - returns: NO OPERATION.
 
 **`R15_geometry_correction_is_indicated`**
 
-- fires when: kind is angle or bond, the row does not span a peptide bond, and its atoms are not all main-chain atoms. Arm 1: still_past_the_report_s_bar is False. Arm 2: library_correction_applicable is True AND ceiling_against_report is not None AND |ceiling| <= CEILING_CLEARS_Z (4.0) AND (no worst_fall_sigma on the row OR it is <= 0.30) AND (the row carries a density score OR a map was read for the state).
+- fires when: kind is angle or bond, the row does not span a peptide bond, and its atoms are not all main-chain atoms. Arm 1: still_past_the_report_s_bar is False. Arm 2: library_correction_applicable is True AND ceiling_against_report is not None AND |ceiling| <= CEILING_CLEARS_Z (4.0) AND (the row carries standard_polymer_residue True OR no worst_fall_sigma on the row OR it is <= 0.30) AND (the row carries a density score OR a map was read for the state).
 - returns: Arm 1: NO OPERATION. Arm 2: RECOMMEND geometry.apply, catalogue id geometry.angle or geometry.bond by class, route covalent_geometry, rank_within_route = (4.0 - |ceiling|) / 5.0, kwargs always empty with arguments_not_built_because set. Otherwise nothing and the row continues to R22.
 
 **`R16_no_density_evidence_for_a_coordinate_edit`**
@@ -593,7 +593,7 @@ Only one action runs per invocation. An action given alongside another is refuse
 | `drop_zero_occupancy` | Remove every atom at occupancy 0. |
 | `end_to_end` | The whole chain, with two archive metrics held out as the judge. |
 | `fetch_validation_report` | Obtain a wwPDB validation report by sending the model to the service. |
-| `fix_geometry` | Correct covalent geometry by rigid operations. |
+| `fix_geometry` | Correct covalent geometry by rigid operations or a zone refinement. |
 | `fix_ligands` | Apply ligand operations to a copy of the model, never in place. |
 | `fix_rotamers` | Apply what `rotamers` proposes, then re-run the evaluator on the file that was written. |
 | `identify_components` | Identify every modelled component and propose the corrections. |

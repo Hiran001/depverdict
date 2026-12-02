@@ -714,12 +714,30 @@ def triage_report(model: str, validation_report: str, maps: str = "") -> str:
 def fix_geometry(model: str, out_dir: str, operations_json: str = "",
                  validation_report: str = "", structure_factors: str = "",
                  geometry_only: bool = False) -> str:
-    """Correct covalent geometry by rigid operations. Writes a new file.
+    """Correct covalent geometry by rigid operations or a zone refinement.
+    Writes a new file.
 
     Moving coordinates requires density evidence. `structure_factors` is
     the reflection file the map comes from, and every accepted operation
     is measured against that map at its new coordinates; only a
-    `supported` outcome permits an automatic move. A run with neither
+    `supported` outcome permits an automatic move. The exception is a
+    bond or angle at a standard amino acid inside a polymer, which is
+    corrected by refining the residues around it, stopping short of any
+    residue that is not a standard amino acid, against the same map with
+    coot-mini-rsr. No judge runs on this call, so the operation decides:
+    the refinement is applied only where its target reaches the
+    library's bar, no restraint or peptide-link restraint satisfied on
+    the input is pushed past COLLATERAL_Z, and no contact of the zone,
+    symmetry mates included, crosses or deepens past the clash bar;
+    otherwise the zone is left as it was read and the operation is
+    declined with the reason. The density at every moved atom is
+    recorded and is not a condition. Where the engine cannot run, or an
+    atom of the zone takes part in a declared covalent, disulfide, metal
+    or unknown-type link, whatever the partner, the operation is listed
+    as not run, and the call fails and says why where nothing else was
+    applied.
+    Three or more angle and plane rows at such a residue are not
+    collapsed to idealisation when a map is given. A run with neither
     `structure_factors` nor `geometry_only=True` is refused, because a
     result measured against the restraint library alone is a different
     claim and a reader cannot tell the two apart unless the run says so.
@@ -767,7 +785,10 @@ def fix_geometry(model: str, out_dir: str, operations_json: str = "",
             st.setup_entities()
             if validation_report:
                 targets, rt = _gfix.targets_from_report(validation_report, st)
-                ops = _gfix.propose(targets)
+                ops = _gfix.propose(
+                    targets, st=st,
+                    zone_refinement=bool(structure_factors)
+                    and not geometry_only)
                 source = (f"the validation report: {rt['rows_read']} row(s) "
                           f"in the correctable classes, {rt['converted']} "
                           f"converted, "
@@ -776,7 +797,10 @@ def fix_geometry(model: str, out_dir: str, operations_json: str = "",
                           f"{rt['skipped_residue_not_in_model']} naming a "
                           f"residue absent from the model")
             else:
-                ops = _gfix.propose(_gmeas.measure(st)["outliers"])
+                ops = _gfix.propose(
+                    _gmeas.measure(st)["outliers"], st=st,
+                    zone_refinement=bool(structure_factors)
+                    and not geometry_only)
                 source = ("the restraint library's own measurement, whose "
                           "standard deviations are tighter than the "
                           "archive's")
@@ -804,6 +828,7 @@ def fix_geometry(model: str, out_dir: str, operations_json: str = "",
             out.append(f"      {d.get('declined')}")
             if d.get("identity_in_question"):
                 out.append(f"      {d['identity_in_question']}")
+    out += _gfix.zone_report_lines(rec)
     out += ["", f"inputs unchanged: {rec['inputs_unchanged']['intact']}",
             "", rec["scope"]]
     return "\n".join(out)

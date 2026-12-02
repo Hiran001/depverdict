@@ -210,13 +210,20 @@ def test_exactly_one_measure_declares_its_own_evaluator():
     so the set of entries doing so is pinned: a further entry acquiring
     the field would stop being compared by the loop."""
     declaring = [m["key"] for m in cycle.MEASURES if m.get("evaluated_by")]
-    # Three entries declare one, each for a stated reason. R-free is
+    # Six entries declare one, each for a stated reason. R-free is
     # three-valued against a per-run interval. The total of validation
     # outliers is a sum that decides only for a refinement. Agreement
     # with the declared component is three-valued and decides only for
-    # an operation whose claim is `declared_composition`.
+    # an operation whose claim is `declared_composition`. The contacts at
+    # a zone refinement's moved atoms, its targets and its collateral
+    # restraints are evaluated only for a correction by zone refinement,
+    # and a measurement not made leaves each NOT JUDGED.
     assert declaring == ["total_validation_outliers", "r_free",
-                         "declared_composition"], declaring
+                         "declared_composition",
+                         "zone_contacts_at_moved_atoms",
+                         "zone_targets_closer_to_the_ideal",
+                         "zone_restraints_kept_inside_collateral_z"
+                         ], declaring
     for m in cycle.MEASURES:
         if not m.get("evaluated_by"):
             assert m["tolerance"] is not None, m["key"]
@@ -356,13 +363,17 @@ def test_which_criteria_no_gate_runs_is_computed_over_the_table():
         if m.get("selected_by_claim"):
             assert m["selected_by_claim"] in catalogue._CLAIM_MEANS, m["key"]
     assert ungated == {"clashing_pairs", "r_free",
-                       "total_validation_outliers"}, (
-        f"the prose in this module names `clashing_pairs`, R-free and "
-        f"the total of validation outliers as the criteria no "
-        f"operation's gate runs; the table now says {sorted(ungated)}")
-    assert "Three criteria here are run by no operation's" in (
-        cycle.__doc__ or ""), "the module prose no longer says three"
-    # Of the three, `clashing_pairs` reaches a verdict and R-free is
+                       "total_validation_outliers",
+                       "zone_contacts_at_moved_atoms",
+                       "zone_targets_closer_to_the_ideal",
+                       "zone_restraints_kept_inside_collateral_z"}, (
+        f"the prose in this module names `clashing_pairs`, R-free, the "
+        f"total of validation outliers and the three criteria of a zone "
+        f"refinement as the criteria no operation's gate runs; the table "
+        f"now says {sorted(ungated)}")
+    assert "Six criteria here are run by no operation's" in (
+        cycle.__doc__ or ""), "the module prose no longer says six"
+    # Of these, `clashing_pairs` reaches a verdict and R-free is
     # UNDECIDED without a caller-supplied interval.
     j = cycle.judge(BOTH, {**BOTH, "r_free": 0.3427})
     assert j["verdicts"]["r_free"] == "UNDECIDED"

@@ -2520,6 +2520,53 @@ def _still_past_the_bar(o: dict, model: str | None) -> dict:
 #: applied to both either misses real outliers or invents them.
 _OUTLIER_BAR_BY_SOURCE = {"standard_geometry": 5.0, "mogul": 2.0}
 
+#: Structures read for `_standard_polymer_residue_at`, keyed by the
+#: file's resolved path, modification time and size.
+_STANDARD_RESIDUE_CACHE: dict = {}
+
+
+def _standard_polymer_residue_at(model, where_s: str):
+    """Whether the residue at `where_s` (`CHAIN/NUMBER[ICODE]`) is a
+    standard amino acid inside a polymer, by the geometry writer's own
+    classification (`geometry.fix.standard_polymer_residue`), or None
+    where the model cannot be read or holds no such residue.
+
+    The policy reads this from the row and routes on it, so the policy
+    and the writer classify a residue by one function.
+    """
+    try:
+        p = pathlib.Path(str(model))
+        stat = p.stat()
+        key = (str(p.resolve()), stat.st_mtime_ns, stat.st_size)
+    except (OSError, TypeError, ValueError):
+        return None
+    st = _STANDARD_RESIDUE_CACHE.get(key)
+    if st is None:
+        try:
+            st = gemmi.read_structure(str(p))
+            st.setup_entities()
+        except Exception:                                     # noqa: BLE001
+            return None
+        _STANDARD_RESIDUE_CACHE.clear()
+        _STANDARD_RESIDUE_CACHE[key] = st
+    chain, _, rest = str(where_s or "").partition("/")
+    i = 1 if rest[:1] == "-" else 0
+    while i < len(rest) and rest[i].isdigit():
+        i += 1
+    try:
+        num, icode = int(rest[:i]), rest[i:].strip()
+    except ValueError:
+        return None
+    from ..geometry import fix as _fix
+    for ch in st[0]:
+        if ch.name != chain:
+            continue
+        for r in ch:
+            if r.seqid.num == num and (r.seqid.icode or "").strip() == icode:
+                return bool(_fix.standard_polymer_residue(ch, r))
+    return None
+
+
 def _flag_row(where_s: str, o: dict, cls: str,
               model: str | None = None) -> dict:
     """One covalent-geometry flag, with what each reference says about it.
@@ -2576,6 +2623,11 @@ def _flag_row(where_s: str, o: dict, cls: str,
     # plane it measured, so a decision can tell a protein side chain
     # from a ligand and a side-chain plane from the peptide plane.
     row["resname"] = o.get("resname")
+    # The geometry writer's classification of the residue, which the
+    # policy routes on. Absent where no model was given for the row.
+    if model is not None:
+        row["standard_polymer_residue"] = _standard_polymer_residue_at(
+            model, where_s)
     if cls == "plane":
         for _k in ("plane_type", "plane_rmsd", "omega"):
             row[_k] = o.get(_k)

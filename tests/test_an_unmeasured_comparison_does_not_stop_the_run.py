@@ -577,11 +577,12 @@ def test_a_series_input_unmeasured_beside_measured_models_decides_nothing(
     measured: the comparison with the input is NOT COMPARED and decides no
     cycle, and the refinement is judged on its own pair. That is the
     registered rule (criteria version 8, unchanged for a refinement in
-    versions 9 and 10, which change only the rule for a correction toward
-    the declared component), the same as a first round whose input alone
-    lacks R-free; a measured comparison that rises past its interval
-    rejects (`test_against_input_not_compared.py`)."""
-    assert cycle.CRITERIA_VERSION in (8, 9, 10)
+    versions 9, 10, 11 and 12, which change only the rules for a
+    correction toward the declared component and for a correction by
+    zone refinement), the same as a first round whose input alone lacks
+    R-free; a measured comparison that rises past its interval rejects
+    (`test_against_input_not_compared.py`)."""
+    assert cycle.CRITERIA_VERSION == 12
     series_input = _series_input(tmp_path)
     out, rows, asked = _round(
         tmp_path, monkeypatch, claim="refinement", compare_to=series_input,

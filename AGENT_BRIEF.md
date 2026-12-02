@@ -209,11 +209,11 @@ three add atoms at a position you supply or delete them (`add_instance`,
 
 The operations that write: `geometry.angle`, `refine.external.solve`, `geometry.bond`, `geometry.tau`, `geometry.plane`, `geometry.idealise`, `model.drop_zero_occupancy`, `geometry.declash`, `geometry.flip`, `geometry.rotamer`, `solvent.prune`, `real_space.torsion_refit`, `coot_rsr.all_atom_refit`, `coot_rsr.ligand_refit`, `sidechain.truncate`, `refine.refmac`, `refine.local`, `refine.paired`, `refine.waters`, `refine.carry`, `ligand.identify`, `ligand.edit`, `ligand.retarget`, `rotamer.propose`, `refine.place_waters`, `ligand.rebuild_hand`, `protein.fix_ca_hand`.
 
-How a write reaches the disk, over the 50 function(s) the source walk found, which includes helpers that are not catalogue entries:
+How a write reaches the disk, over the 52 function(s) the source walk found, which includes helpers that are not catalogue entries:
 
 - **writes through an external program** (`external_process`): 2 function(s)
 - **writes the file itself** (`in_process`): 29 function(s)
-- **drives something that writes** (`transitively`): 19 function(s)
+- **drives something that writes** (`transitively`): 21 function(s)
 
 Operations whose declared kind is not a write and which write anyway, so their output is easy to miss: `rotamer.propose` (proposes).
 

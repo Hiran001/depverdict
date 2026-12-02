@@ -29,10 +29,17 @@ What each criterion is and is not independent of is on its own row in
 no single statement covers them. The coordinate-writing operations a row
 names refuse their own write on clashscore and the rotamer percentage, so
 for those this judge re-applies a test the operation already applied to
-the same pair of files. Three criteria here are run by no operation's
-gate: `clashing_pairs`, R-free and the total of validation outliers.
-`clashing_pairs` reaches a verdict wherever it is measured on both
-models. R-free is judged against an interval: the caller's, or the one
+the same pair of files. Six criteria here are run by no operation's
+gate: `clashing_pairs`, R-free, the total of validation outliers, and
+the three of a zone refinement: the contacts at the atoms it moved,
+symmetry mates included, whether its targets moved toward the library's
+ideal, and whether it pushed a restraint or peptide link past the
+collateral bar. On a driver cycle the zone refinement applies its result
+wherever its engine ran (`geometry.fix.apply(judged=True)`), so those
+three are the judge's alone. `clashing_pairs` reaches a verdict wherever
+it is measured on both models. The three zone criteria are evaluated
+only for a correction by zone refinement, and decide there. R-free is
+judged against an interval: the caller's, or the one
 `driver.iterate` computes for every cycle from that cycle's own free set
 (`paired.free_set_interval`, half the width of the paired bootstrap 95
 per cent interval). The total decides for a refinement and is reported
@@ -185,7 +192,34 @@ from ..validate import molprobity as _mp
 #: AT_THE_BAR, and a list that cannot be read leaves the cycle NOT JUDGED.
 #: Density is measured and reported and never decides. Every other
 #: operation is judged as in version `9`.
-CRITERIA_VERSION = 10
+#:
+#: Version `11`: a cycle whose operation corrected standard geometry by
+#: zone refinement (`zone_corrections_applied`) is judged as in version
+#: `10` and, in addition, on the contacts at the atoms the operation
+#: moved, symmetry mates included (`zone_contacts`): van der Waals
+#: overlaps of at least `ZONE_CONTACT_OVERLAP_A` that involve at least
+#: one moved atom, counted on the cycle's input and on its result. The
+#: cycle is kept only where the result carries at most `ZONE_CONTACT_BAR`
+#: more of them than the input; a count that cannot be made leaves the
+#: cycle NOT JUDGED. This criterion decides alongside the clashscore and
+#: is not demoted where the clashscore passes, because MolProbity's
+#: clashscore does not see symmetry mates. Every other operation is
+#: judged as in version `10`.
+#:
+#: Version `12`: a cycle whose operation corrected standard geometry by
+#: zone refinement is judged as in version `11` and, in addition, on the
+#: geometry the operation recorded (`zone_geometry`): every targeted
+#: restraint's |Z| against the library is lower on the result than on
+#: the input, and no restraint of the zone and no peptide-link restraint
+#: of the zone and its two junctions goes from inside `COLLATERAL_Z` to
+#: past it. A measurement that was not made leaves the cycle NOT JUDGED.
+#: The contact criterion counts the pairs at the moved atoms that
+#: WORSENED, new on the result or deeper by more than
+#: `ZONE_CONTACT_DEEPEN_A`, and the cycle is kept only where they number
+#: at most `ZONE_CONTACT_BAR`; the net change in the count is reported
+#: and does not decide. Every other operation is judged as in version
+#: `11`.
+CRITERIA_VERSION = 12
 
 #: The claim an operation declares when it corrects the model toward the
 #: component the model already names. The same string as
@@ -213,6 +247,38 @@ AT_THE_BAR_R_FREE = 0.0001
 #: its paired twin; a difference of exactly that is AT_THE_BAR.
 LOCAL_CONTACT_OVERLAP_A = 0.4
 LOCAL_CONTACT_BAR = 2
+
+#: The contact check of a zone refinement, modelled on the local contact
+#: check above and extended to symmetry mates: a contact is a van der
+#: Waals overlap of at least `ZONE_CONTACT_OVERLAP_A` between heavy atoms,
+#: measured by `geometry.fix._overlaps` across the asymmetric unit, its
+#: symmetry images and its lattice translations, and it is counted when
+#: at least one of its atoms moved. At most `ZONE_CONTACT_BAR` of them may
+#: be worsened on the result: new, or deeper than on the cycle's input by
+#: more than `ZONE_CONTACT_DEEPEN_A`.
+ZONE_CONTACT_OVERLAP_A = LOCAL_CONTACT_OVERLAP_A
+ZONE_CONTACT_BAR = LOCAL_CONTACT_BAR
+
+#: How much deeper a contact present on both files must be on the result,
+#: in Angstrom of overlap, to count as worsened (version 12). Compared at
+#: the instrument's printed precision of `ZONE_CONTACT_DECIMALS`, so a
+#: deepening of exactly this much is not worsened.
+ZONE_CONTACT_DEEPEN_A = 0.1
+ZONE_CONTACT_DECIMALS = 3
+
+#: The restraint tolerance a zone correction may not push a satisfied
+#: restraint past (version 12). The same value as
+#: `geometry.fix.COLLATERAL_Z`, which records the comparison.
+ZONE_COLLATERAL_Z = 5.0
+
+#: The record value naming a correction made by zone refinement.
+ZONE_ROUTE = "zone_real_space_refinement"
+
+#: The smallest displacement between the cycle's input and its result
+#: that counts an atom as moved, in Angstrom. The writer rewrites only the
+#: rows of atoms it moved, at three decimals, so an unmoved atom differs
+#: by zero.
+ZONE_CONTACT_MOVED_EPS = 1.0e-4
 
 #: The decimals each instrument prints. A difference of two printed values
 #: is compared at this precision, so a change equal to a bar in the printed
@@ -249,6 +315,274 @@ TOTAL_OUTLIER_COUNTS = ("molprobity_clashes", "rotamer_outliers",
 #: claims a restraint and is still a refinement of every atom it frees.
 JUDGED_AS_A_REFINEMENT = ("refine.refmac", "refine.external.solve",
                           "refine.local")
+
+
+def zone_corrections_applied(record) -> bool:
+    """Whether an operation record carries an applied correction made by
+    zone refinement (`geometry.fix.op_zone`), which brings in the
+    version 11 contact check."""
+    if not isinstance(record, dict):
+        return False
+    return any(isinstance(r, dict) and r.get("correction_route") == ZONE_ROUTE
+               for r in record.get("operations_applied") or [])
+
+
+ZONE_CONTACTS_MEANS = (
+    "the van der Waals contacts between heavy atoms with an overlap of at "
+    "least %.1f A (geometry.fix._overlaps: hydrogen bonds by element and "
+    "distance, the peptide bond and declared links excluded, as for every "
+    "contact this package measures) that involve at least one atom that "
+    "differs in position between the cycle's input and its result, counted "
+    "once per pair on each of the two files across the asymmetric unit, "
+    "its symmetry images and its lattice translations. No hydrogens are "
+    "placed and the radii are this package's heavy-atom radii, so the "
+    "members are not a validation report's clash list, and a pair is "
+    "compared only with the same pair on the other file: it is worsened "
+    "where it is new on the result or deeper there by more than %.1f A"
+    % (ZONE_CONTACT_OVERLAP_A, ZONE_CONTACT_DEEPEN_A))
+
+
+def zone_contacts(model_before: str, model_after: str) -> dict:
+    """The contacts at the atoms a cycle moved, symmetry mates included,
+    on the cycle's input and on its result (`ZONE_CONTACTS_MEANS`).
+
+    The moved atoms are those whose positions differ by more than
+    `ZONE_CONTACT_MOVED_EPS` between the two files, identified by chain,
+    residue number, insertion code, atom name and alternative location,
+    so the set is measured rather than taken from the operation's record.
+
+    Returns `counted`; where True, `before` and `after` (each `n` and its
+    `pairs`, every member listed with its overlap and whether the partner
+    is a copy outside the asymmetric unit), `worsened` (every pair new on
+    the result or deeper on it by more than `ZONE_CONTACT_DEEPEN_A`, each
+    with `why` and its overlap before), `n_worsened`, which decides,
+    `difference` (after less before), `added` and `gone`, which are
+    reported, and `n_moved_atoms`.
+
+    ON NOTHING: a file that cannot be read, a structure whose symmetry is
+    not set up, atoms present in one file and not the other, and no atom
+    moved each return `counted: False` with `why_not`. That is NOT JUDGED
+    for the rule, never a count of none.
+    """
+    from ..geometry import fix as _fix
+    from ..geometry import measure as _measure
+    from .. import symmetry as _symmetry
+
+    out = {"counted": False, "what_this_is": ZONE_CONTACTS_MEANS,
+           "overlap_at_least_A": ZONE_CONTACT_OVERLAP_A,
+           "bar": ZONE_CONTACT_BAR}
+    try:
+        sts = []
+        for path in (model_before, model_after):
+            s = gemmi.read_structure(str(path))
+            s.setup_entities()
+            sts.append(s)
+    except Exception as exc:                                  # noqa: BLE001
+        out["why_not"] = (f"a model could not be read "
+                          f"({type(exc).__name__}: {exc})")
+        return out
+
+    def positions(s):
+        got = {}
+        for ch in s[0]:
+            for r in ch:
+                for a in r:
+                    got[(ch.name, r.seqid.num, (r.seqid.icode or "").strip(),
+                         a.name, _measure.altloc_of(a))] = a.pos
+        return got
+
+    p0, p1 = positions(sts[0]), positions(sts[1])
+    if set(p0) != set(p1):
+        out["why_not"] = (
+            f"the two files do not hold the same atoms "
+            f"({len(set(p0) - set(p1))} only in the input, "
+            f"{len(set(p1) - set(p0))} only in the result), so the atoms "
+            f"the operation moved cannot be identified")
+        return out
+    moved = {k for k in p0 if p0[k].dist(p1[k]) > ZONE_CONTACT_MOVED_EPS}
+    out["n_moved_atoms"] = len(moved)
+    if not moved:
+        out["why_not"] = ("no atom differs in position between the two "
+                          "files, so no contact can be at a moved atom")
+        return out
+    residues = {k[:3] for k in moved}
+    try:
+        counted = _count_zone_contacts(sts, moved, residues, _fix, _symmetry)
+    except _ZoneCountFailed as exc:
+        out["why_not"] = str(exc)
+        return out
+    except Exception as exc:                                  # noqa: BLE001
+        out["why_not"] = (f"the contacts could not be counted "
+                          f"({type(exc).__name__}: {exc})")
+        return out
+    b, a = counted["before"], counted["after"]
+    worsened = []
+    for k in sorted(a):
+        if k not in b:
+            worsened.append({**a[k], "why": "new",
+                             "overlap_before_A": None})
+        elif round(a[k]["overlap_A_unrounded"]
+                   - b[k]["overlap_A_unrounded"],
+                   ZONE_CONTACT_DECIMALS) > ZONE_CONTACT_DEEPEN_A:
+            worsened.append({**a[k], "why": "deeper",
+                             "overlap_before_A": b[k]["overlap_A"]})
+    out.update({
+        "counted": True,
+        "before": {"n": len(b), "pairs": [b[k] for k in sorted(b)]},
+        "after": {"n": len(a), "pairs": [a[k] for k in sorted(a)]},
+        "worsened": worsened,
+        "n_worsened": len(worsened),
+        "deepen_at_least_A": ZONE_CONTACT_DEEPEN_A,
+        "difference": len(a) - len(b),
+        "added": [a[k] for k in sorted(set(a) - set(b))],
+        "gone": [b[k] for k in sorted(set(b) - set(a))]})
+    return out
+
+
+class _ZoneCountFailed(RuntimeError):
+    """A side of `zone_contacts` could not be searched."""
+
+
+def _count_zone_contacts(sts, moved, residues, _fix, _symmetry) -> dict:
+    """`{"before": {pair: member}, "after": {...}}` for `zone_contacts`."""
+    counted = {}
+    for side, s in (("before", sts[0]), ("after", sts[1])):
+        try:
+            ns = _symmetry.neighbor_search(s, 5.0)
+        except Exception as exc:                              # noqa: BLE001
+            raise _ZoneCountFailed(
+                f"the {side} model's symmetry could not be set up for the "
+                f"search ({type(exc).__name__}: {exc})") from exc
+        linked = _fix.linked_pairs(s)
+        names = {(ch.name, r.seqid.num, (r.seqid.icode or "").strip()):
+                 r.name for ch in s[0] for r in ch}
+        pairs = {}
+        for ch in s[0]:
+            for r in ch:
+                rk = (ch.name, r.seqid.num, (r.seqid.icode or "").strip())
+                if rk not in residues:
+                    continue
+                full = {}
+                _fix._overlaps(s, list(r), r, ns=ns, chain_name=ch.name,
+                               linked=linked, pairs=full)
+                for (an, al, pres, bn, bl, mate), d in full.items():
+                    if d < ZONE_CONTACT_OVERLAP_A:
+                        continue
+                    me = rk + (an, al)
+                    other = tuple(pres) + (bn, bl)
+                    if me not in moved and other not in moved:
+                        continue
+                    ident = (tuple(sorted((me, other))), bool(mate))
+                    pairs[ident] = max(pairs.get(ident, 0.0), d)
+
+        def text(atom):
+            c, n, ic, nm, alt = atom
+            return (f"{c}/{n}{ic} {names.get((c, n, ic), '?')} {nm}"
+                    + (f" alt {alt}" if alt else ""))
+        counted[side] = {
+            ident: {"atoms": [text(ident[0][0]), text(ident[0][1])],
+                    "overlap_A": round(d, ZONE_CONTACT_DECIMALS),
+                    "overlap_A_unrounded": d,
+                    "partner_outside_the_asymmetric_unit": ident[1]}
+            for ident, d in pairs.items()}
+    return counted
+
+
+def _zone_pair_text(p: dict) -> str:
+    return ("%s - %s %s A%s%s" % (
+        p["atoms"][0], p["atoms"][1],
+        p["overlap_A"] if p.get("why") != "deeper"
+        else "%s -> %s" % (p.get("overlap_before_A"), p["overlap_A"]),
+        " (new)" if p.get("why") == "new" else
+        " (deeper)" if p.get("why") == "deeper" else "",
+        " (a symmetry mate)" if p["partner_outside_the_asymmetric_unit"]
+        else ""))
+
+
+ZONE_GEOMETRY_MEANS = (
+    "the geometry each applied zone correction recorded, read from the "
+    "operation's record (geometry.fix.op_zone): the targeted restraint's "
+    "Z against the library on the cycle's input and on its result, "
+    "unrounded, and the restraints of the zone and the peptide-link "
+    "restraints of the zone and its two junctions that go from inside "
+    "COLLATERAL_Z (%.1f) on the input to past it on the result. A "
+    "restraint the operation could not compare on both files is listed "
+    "as not measured. Omega is recorded as a dihedral and carries no Z, "
+    "so it is not compared" % ZONE_COLLATERAL_Z)
+
+#: The keys of an applied zone correction's `collateral` record that
+#: `zone_geometry` reads. A record without one of them was not measured.
+ZONE_COLLATERAL_KEYS = (
+    "restraints_of_the_zone_pushed_past_collateral_z",
+    "peptide_link_restraints_pushed_past_collateral_z",
+    "restraints_of_the_zone_not_measured",
+    "peptide_link_restraints_not_measured")
+
+
+def zone_geometry(record) -> dict:
+    """The geometry the zone corrections of one operation record carry,
+    for the version 12 criteria (`ZONE_GEOMETRY_MEANS`).
+
+    Returns `targets` (one per applied zone correction: where, Z before
+    and after, and `closer_to_the_ideal`, |Z| after < |Z| before on the
+    unrounded values), `targets_not_measured`, `pushed` (each restraint
+    or peptide-link restraint pushed from inside the collateral bar to
+    past it, once per zone), `restraints_not_measured`, and `measured`,
+    False where anything was not measured, with `why_not`.
+
+    ON NOTHING: a record with no applied zone correction returns
+    `measured: False` with `why_not`, never a pass.
+    """
+    rows = [r for r in ((record or {}).get("operations_applied") or []
+                        if isinstance(record, dict) else [])
+            if isinstance(r, dict) and r.get("correction_route") == ZONE_ROUTE]
+    out = {"what_this_is": ZONE_GEOMETRY_MEANS,
+           "collateral_z": ZONE_COLLATERAL_Z,
+           "n_zone_operations": len(rows), "targets": [],
+           "targets_not_measured": [], "pushed": [],
+           "restraints_not_measured": []}
+    if not rows:
+        out.update({"measured": False, "why_not": (
+            "the operation record carries no applied zone correction, so "
+            "there is no recorded geometry to judge")})
+        return out
+    pushed, not_measured = {}, {}
+    for r in rows:
+        where = (f"{r.get('chain')}/{r.get('seqid')}"
+                 f"{(r.get('icode') or '').strip()} {r.get('op')} "
+                 f"{'-'.join(str(x) for x in r.get('atoms') or [])}")
+        z0, z1 = r.get("z_before_unrounded"), r.get("z_after_unrounded")
+        if isinstance(z0, (int, float)) and isinstance(z1, (int, float)) \
+                and not isinstance(z0, bool) and not isinstance(z1, bool):
+            out["targets"].append({
+                "where": where, "z_before": round(z0, 2),
+                "z_after": round(z1, 2),
+                "closer_to_the_ideal": bool(abs(z1) < abs(z0))})
+        else:
+            out["targets_not_measured"].append(
+                f"{where}: the record carries no unrounded Z against the "
+                f"library on both files")
+        c = r.get("collateral")
+        absent = [k for k in ZONE_COLLATERAL_KEYS
+                  if not isinstance((c or {}).get(k), list)]
+        if not isinstance(c, dict) or absent:
+            not_measured[f"{where}: the record carries no "
+                         f"{', '.join(absent) or 'collateral'}"] = None
+            continue
+        for w in (c["restraints_of_the_zone_pushed_past_collateral_z"]
+                  + c["peptide_link_restraints_pushed_past_collateral_z"]):
+            pushed[str(w)] = None
+        for w in (c["restraints_of_the_zone_not_measured"]
+                  + c["peptide_link_restraints_not_measured"]):
+            not_measured[str(w)] = None
+    out["pushed"] = list(pushed)
+    out["restraints_not_measured"] = list(not_measured)
+    out["measured"] = not (out["targets_not_measured"]
+                           or out["restraints_not_measured"])
+    if not out["measured"]:
+        out["why_not"] = "; ".join(
+            (out["targets_not_measured"] + out["restraints_not_measured"])[:4])
+    return out
 
 
 def judged_as_standard_geometry(claim: str = "") -> bool:
@@ -470,6 +804,49 @@ CRITERIA = {
             % (DECLARED_COMPOSITION_CLASHSCORE_BAR, LOCAL_CONTACT_OVERLAP_A,
                LOCAL_CONTACT_BAR, LOCAL_CONTACT_BAR, AT_THE_BAR_CLASHSCORE,
                AT_THE_BAR_R_FREE)),
+        "zone_contacts_at_moved_atoms": (
+            "FOR A CORRECTION BY ZONE REFINEMENT, AND DECIDING THERE: of "
+            "the van der Waals contacts between heavy atoms with an "
+            "overlap of at least %.1f A that involve at least one atom "
+            "the operation moved, counted across the asymmetric unit, "
+            "its symmetry images and its lattice translations on the "
+            "cycle's input and on its result, at most %d WORSENED: a pair "
+            "is worsened where it is new on the result or its overlap is "
+            "deeper on the result by more than %.1f A, compared at %d "
+            "decimals. Every worsened pair is named, with whether its "
+            "partner is a symmetry mate. The net change in the number of "
+            "pairs is reported and does not decide, so a contact that "
+            "disappears does not pay for one that appears or deepens. "
+            "The moved atoms are read from the two files. A count that "
+            "cannot be made leaves the cycle NOT JUDGED. It decides "
+            "alongside the clashscore, which does not see symmetry "
+            "mates, and is not demoted where the clashscore passes. It "
+            "places no hydrogens, skips polar pairs at hydrogen-bond "
+            "distance and uses this package's heavy-atom radii, so its "
+            "members are not a validation report's clash list; the "
+            "criterion is a difference between two files measured by one "
+            "instrument"
+            % (ZONE_CONTACT_OVERLAP_A, ZONE_CONTACT_BAR,
+               ZONE_CONTACT_DEEPEN_A, ZONE_CONTACT_DECIMALS)),
+        "zone_targets_closer_to_the_ideal": (
+            "FOR A CORRECTION BY ZONE REFINEMENT, AND DECIDING THERE: "
+            "every restraint the operation targeted has a lower |Z| "
+            "against the monomer library on the result than on the "
+            "cycle's input, compared on the unrounded values the "
+            "operation records. Reaching TARGET_Z or clearing the "
+            "report's bar is recorded and does not decide. A target "
+            "whose Z was not recorded on both files leaves the cycle NOT "
+            "JUDGED"),
+        "zone_restraints_kept_inside_collateral_z": (
+            "FOR A CORRECTION BY ZONE REFINEMENT, AND DECIDING THERE: no "
+            "restraint of the refined zone, and no peptide-link "
+            "restraint (the link's angles and its C-N bond) of the zone "
+            "and its two junctions, goes from |Z| <= %.1f on the cycle's "
+            "input to |Z| > %.1f on the result, as the operation "
+            "recorded them. A restraint that could not be compared on "
+            "both files leaves the cycle NOT JUDGED. Omega is recorded "
+            "as a dihedral, carries no Z and is not compared"
+            % (ZONE_COLLATERAL_Z, ZONE_COLLATERAL_Z)),
     },
     "r_free_policy": (
         "R-FREE IS OPTIONAL HERE, AND WHERE IT IS MEASURED IT DECIDES. "
@@ -727,6 +1104,66 @@ MEASURES = (
          "it is not independent of the operation: the other "
          "conditions, R-free and the clashscore against the paired twin "
          "and of the twin against the cycle's input, are",)},
+    # Last, and evaluated by its own branch, so the generic loop skips it
+    # and the order of every other verdict is unchanged.
+    {"key": "zone_contacts_at_moved_atoms",
+     "name": "contacts at the atoms the zone refinement moved, symmetry "
+             "mates included, that worsened",
+     "tolerance": None, "primary": False,
+     "measured_by": (
+         "depverdict.refine.cycle.zone_contacts on the cycle's input and "
+         "its result: geometry.fix._overlaps over heavy atoms, symmetry "
+         "images and lattice translations included, at the atoms that "
+         "differ between the two files; a pair is worsened where it is "
+         "new on the result or deeper by more than "
+         "ZONE_CONTACT_DEEPEN_A"),
+     "evaluated_by": (
+         "the zone branch of `judge`, because it is evaluated only for a "
+         "correction by zone refinement and a count that cannot be made "
+         "leaves the cycle NOT JUDGED"),
+     "selects_for_operations": (),
+     "checked_after_for_operations": (
+         "only a cycle whose operation record carries a correction by "
+         "zone refinement (`geometry.angle` and `geometry.bond` at a "
+         "standard amino acid). No operation selects on it",)},
+    {"key": "zone_targets_closer_to_the_ideal",
+     "name": "targeted restraints of the zone refinement closer to the "
+             "library's ideal",
+     "tolerance": None, "primary": False,
+     "measured_by": (
+         "depverdict.refine.cycle.zone_geometry over the operation "
+         "record: each targeted restraint's unrounded Z against the "
+         "library on the cycle's input and on its result, as "
+         "geometry.fix.op_zone measured them"),
+     "evaluated_by": (
+         "the zone branch of `judge`, because it is evaluated only for a "
+         "correction by zone refinement and a measurement that was not "
+         "made leaves the cycle NOT JUDGED"),
+     "selects_for_operations": (),
+     "checked_after_for_operations": (
+         "only a cycle whose operation record carries a correction by "
+         "zone refinement. The operation targets this quantity, so it is "
+         "not independent of it: it states that the correction moved "
+         "its target toward the ideal, and the criteria the operation "
+         "does not optimise decide whether that cost anything",)},
+    {"key": "zone_restraints_kept_inside_collateral_z",
+     "name": "restraints and peptide links of the zone refinement kept "
+             "inside the collateral bar",
+     "tolerance": None, "primary": False,
+     "measured_by": (
+         "depverdict.refine.cycle.zone_geometry over the operation "
+         "record: the restraints of the zone and the peptide-link "
+         "restraints of the zone and its two junctions that "
+         "geometry.fix.op_zone recorded as going from inside "
+         "COLLATERAL_Z to past it, and those it could not compare"),
+     "evaluated_by": (
+         "the zone branch of `judge`, because it is evaluated only for a "
+         "correction by zone refinement and a measurement that was not "
+         "made leaves the cycle NOT JUDGED"),
+     "selects_for_operations": (),
+     "checked_after_for_operations": (
+         "only a cycle whose operation record carries a correction by "
+         "zone refinement. No operation selects on it",)},
 )
 
 #: The criteria a driver requires to have been evaluated before it keeps
@@ -1403,7 +1840,9 @@ def judge(before: dict, after: dict,
           standard_geometry: bool = False,
           against_input: dict | None = None,
           declared_composition: dict | None = None,
-          paired_twin: dict | None = None) -> dict:
+          paired_twin: dict | None = None,
+          zone_contacts: dict | None = None,
+          zone_geometry: dict | None = None) -> dict:
     """Accept or reject one cycle, on quantities the refit did not optimise.
 
     Every verdict and every reason is computed from the two measurements
@@ -1466,6 +1905,21 @@ def judge(before: dict, after: dict,
     judgement is unchanged. Combined with `refinement` or
     `standard_geometry` it raises `ValueError`: the three rules disagree
     about what decides, and a cycle is judged under one.
+
+    `zone_contacts` and `zone_geometry`, for a cycle whose operation
+    corrected standard geometry by zone refinement, are
+    `zone_contacts(input, result)` and `zone_geometry(record)`. Either
+    one given brings in three criteria, each never demoted to advisory:
+    `zone_contacts_at_moved_atoms` FAILS where more than
+    `ZONE_CONTACT_BAR` pairs at the moved atoms worsened (new on the
+    result, or deeper by more than `ZONE_CONTACT_DEEPEN_A`), naming every
+    worsened pair; `zone_targets_closer_to_the_ideal` FAILS where a
+    targeted restraint's |Z| against the library is not lower on the
+    result; `zone_restraints_kept_inside_collateral_z` FAILS where a
+    restraint or peptide-link restraint of a zone went from inside
+    `ZONE_COLLATERAL_Z` to past it. A count or a measurement that was not
+    made, including the other argument being absent, leaves the cycle NOT
+    JUDGED with the reason.
     """
     if declared_composition is not None and (refinement
                                              or standard_geometry):
@@ -1760,6 +2214,99 @@ def judge(before: dict, after: dict,
             "density_is": ("measured and reported, never the reason a "
                            "correction toward the declared component is "
                            "kept or rejected")}
+    # THE CONTACTS AT A ZONE REFINEMENT'S MOVED ATOMS (version 11),
+    # symmetry mates included. Deciding wherever it is given, and not
+    # demoted where the clashscore passes, which cannot see a mate.
+    zone_record, zone_missing, zone_why = None, [], []
+    geometry_record = None
+    if zone_contacts is not None or zone_geometry is not None:
+        _names = {m["key"]: m["name"] for m in MEASURES}
+
+        def _not_compared(key, why):
+            verdicts[key] = "UNDECIDED"
+            zone_missing.append(key)
+            zone_why.append("%s: %s" % (_names[key], why))
+            reasons.append("%s was NOT COMPARED, so the correction is NOT "
+                           "JUDGED: %s" % (_names[key], why))
+        # (1) The contacts at the moved atoms that worsened.
+        _zk = "zone_contacts_at_moved_atoms"
+        zone_record = None if zone_contacts is None else dict(zone_contacts)
+        if zone_contacts is None:
+            _not_compared(_zk, "no contact count was given")
+        elif not zone_contacts.get("counted"):
+            _not_compared(_zk, zone_contacts.get("why_not"))
+        elif not isinstance(zone_contacts.get("worsened"), list):
+            _not_compared(_zk, "the count names no worsened pairs")
+        else:
+            _w = zone_contacts["worsened"]
+            _d = int(zone_contacts["difference"])
+            verdicts[_zk] = "FAIL" if len(_w) > ZONE_CONTACT_BAR else "PASS"
+            compared.append(_zk)
+            direction["worsened" if _w else "unchanged"].append(_zk)
+            _txt = ("%s: %d pair(s) worsened, new or deeper by more than "
+                    "%.1f A (bar %d); %d -> %d pairs in all (%+d, "
+                    "reported)" % (
+                        _names[_zk], len(_w), ZONE_CONTACT_DEEPEN_A,
+                        ZONE_CONTACT_BAR, zone_contacts["before"]["n"],
+                        zone_contacts["after"]["n"], _d))
+            if _w:
+                _txt += "; worsened: " + "; ".join(
+                    _zone_pair_text(p) for p in _w)
+            reasons.append(_txt)
+        # (2) and (3): the geometry the zone corrections recorded.
+        _tk = "zone_targets_closer_to_the_ideal"
+        _ck = "zone_restraints_kept_inside_collateral_z"
+        geometry_record = (None if zone_geometry is None
+                           else dict(zone_geometry))
+        if zone_geometry is None:
+            _not_compared(_tk, "no zone geometry record was given")
+            _not_compared(_ck, "no zone geometry record was given")
+        else:
+            _targets = zone_geometry.get("targets") or []
+            _far = [t for t in _targets if not t.get("closer_to_the_ideal")]
+            if _far:
+                verdicts[_tk] = "FAIL"
+                compared.append(_tk)
+                direction["worsened"].append(_tk)
+                reasons.append("%s: not closer for %s" % (
+                    _names[_tk], "; ".join(
+                        "%s |Z| %.2f -> %.2f" % (
+                            t["where"], abs(t["z_before"]),
+                            abs(t["z_after"])) for t in _far)))
+            elif zone_geometry.get("targets_not_measured") or not _targets:
+                _not_compared(_tk, "; ".join(
+                    zone_geometry.get("targets_not_measured")
+                    or [zone_geometry.get("why_not")
+                        or "the record carries no target"]))
+            else:
+                verdicts[_tk] = "PASS"
+                compared.append(_tk)
+                direction["improved"].append(_tk)
+                reasons.append("%s: %s" % (_names[_tk], "; ".join(
+                    "%s |Z| %.2f -> %.2f" % (t["where"], abs(t["z_before"]),
+                                             abs(t["z_after"]))
+                    for t in _targets)))
+            _pushed = zone_geometry.get("pushed") or []
+            if _pushed:
+                verdicts[_ck] = "FAIL"
+                compared.append(_ck)
+                direction["worsened"].append(_ck)
+                reasons.append("%s: %d pushed from inside %.1f to past it: "
+                               "%s" % (_names[_ck], len(_pushed),
+                                       ZONE_COLLATERAL_Z,
+                                       "; ".join(_pushed)))
+            elif zone_geometry.get("restraints_not_measured") \
+                    or not zone_geometry.get("n_zone_operations"):
+                _not_compared(_ck, "; ".join(
+                    zone_geometry.get("restraints_not_measured")
+                    or [zone_geometry.get("why_not")
+                        or "the record carries no zone correction"]))
+            else:
+                verdicts[_ck] = "PASS"
+                compared.append(_ck)
+                direction["unchanged"].append(_ck)
+                reasons.append("%s: none pushed past %.1f" % (
+                    _names[_ck], ZONE_COLLATERAL_Z))
     # STANDARD GEOMETRY IS CORRECTED, NOT WEIGHED AGAINST THE FIT. A
     # correction whose claim is a restraint is judged on geometry: an
     # R-free rise is reported and does not reject it, while a worse
@@ -1778,6 +2325,8 @@ def judge(before: dict, after: dict,
     if composition_missing:
         missing_required = sorted(set(missing_required)
                                   | set(composition_missing))
+    if zone_missing:
+        missing_required = sorted(set(missing_required) | set(zone_missing))
     if refinement and not rule["compared"]:
         # Not judged, and so not kept, on an absent count. The rule for
         # a refinement needs R-free and all three counts on both models.
@@ -1815,6 +2364,20 @@ def judge(before: dict, after: dict,
                           % (DECLARED_COMPOSITION_CLASHSCORE_BAR,
                              LOCAL_CONTACT_BAR)
                           if composition is not None else
+                          "a standard-geometry correction by zone "
+                          "refinement: every targeted restraint's |Z| "
+                          "against the library is lower, no restraint of "
+                          "the zone or peptide-link restraint goes from "
+                          "inside %.1f to past it, no geometry criterion "
+                          "got worse, and at most %d contacts at the atoms "
+                          "it moved, symmetry mates included, are new or "
+                          "deeper by more than %.1f A; R-free reported"
+                          % (ZONE_COLLATERAL_Z, ZONE_CONTACT_BAR,
+                             ZONE_CONTACT_DEEPEN_A)
+                          if standard_geometry
+                          and (zone_record is not None
+                               or geometry_record is not None)
+                          else
                           "a standard-geometry correction: no geometry "
                           "criterion got worse, R-free reported"
                           if standard_geometry else
@@ -1822,6 +2385,8 @@ def judge(before: dict, after: dict,
                           "does not optimise got worse"),
             "refinement_rule": rule,
             "declared_composition": composition,
+            "zone_contacts": zone_record,
+            "zone_geometry": geometry_record,
             "advisory": advisory,
             "criteria_version": CRITERIA_VERSION,
             "failed_criteria": failed, "reasons": reasons,
@@ -1850,7 +2415,9 @@ def judge(before: dict, after: dict,
                 if judged_on_r_free_alone and not missing_required else
                 "these criteria were required and were not compared, so "
                 "nothing was established about this cycle: "
-                + ", ".join(missing_required)),
+                + ", ".join(missing_required)
+                + ("; for the zone refinement, " + "; ".join(zone_why)
+                   if zone_missing else "")),
             "nothing_was_compared": not compared,
             "what_acceptance_means": (
                 "no criterion the refitting does not optimise got worse. "
