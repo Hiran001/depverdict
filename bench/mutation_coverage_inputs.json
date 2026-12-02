@@ -1,5 +1,5 @@
 {
- "digest": "cf948705933a641b",
+ "digest": "d6a2500b73994649",
  "dirs": [
   "depverdict",
   "tests",
@@ -98,7 +98,7 @@
   "bench/water_b_rules.json": "a1c0a6f5659c9a3e",
   "bench/waters_calibration.json": "934fa10ba5ea7e05",
   "bench/waters_end_to_end.json": "012c7c448a0c2de8",
-  "depverdict/__init__.py": "b26a7f5debe18af4",
+  "depverdict/__init__.py": "3aacfbfaf306373d",
   "depverdict/__main__.py": "256446e352258487",
   "depverdict/advise/__init__.py": "bc56fc13fd81ad1c",
   "depverdict/advise/present.py": "6b6f7a760aea543a",
@@ -545,7 +545,7 @@
   "tests/test_sidechain_evidence.py": "cb079d1bc1507b31",
   "tests/test_stale_report_withheld.py": "d5246aeb59f077fb",
   "tests/test_standalone_controls.py": "36087fd0cf9183ea",
-  "tests/test_standard_geometry_zone_refinement.py": "5048cb4ca7fab923",
+  "tests/test_standard_geometry_zone_refinement.py": "ad27af9ac1b1ca92",
   "tests/test_stereo_declared_centres.py": "42ec346d8af1d535",
   "tests/test_stereo_identity.py": "8f00945a59a2450d",
   "tests/test_stop_conditions_named.py": "1f752f6cd186eee2",

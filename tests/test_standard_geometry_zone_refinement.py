@@ -1317,6 +1317,7 @@ def test_a_direct_call_says_no_judge_ran(tmp_path, monkeypatch):
     """`fix_geometry` on the server prints each zone correction it applied
     under the operation's own conditions, with what it recorded, and
     says that no judge ran on the written file."""
+    pytest.importorskip("mcp", reason="NOT RUN, not a pass: the MCP SDK is not installed")
     from depverdict import server
     _library_or_skip({"TYR"})
     model, maps, n = _synthetic(tmp_path)
@@ -1626,6 +1627,7 @@ def test_the_server_refuses_a_zone_into_a_symmetry_mate(tmp_path,
                                                         monkeypatch):
     """`fix_geometry` on the server, where no judge runs, writes no model
     for a zone refinement that puts an atom 1.0 A from a symmetry copy."""
+    pytest.importorskip("mcp", reason="NOT RUN, not a pass: the MCP SDK is not installed")
     from depverdict import server
     _library_or_skip({"TYR"})
     model, maps, n = _synthetic(tmp_path)
