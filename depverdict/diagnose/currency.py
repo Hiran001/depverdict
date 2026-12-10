@@ -116,6 +116,89 @@ __all__ = ["map_currency", "SAME_POSITION_A", "CELL_TOLERANCE_FRACTION",
 #: sits near its bar.
 SAME_POSITION_A = 0.001
 
+#: An atom this close to one of its own symmetry images sits near a
+#: special position, in Angstrom.
+SPECIAL_POSITION_NEAR_A = 0.8
+
+#: How close a displaced atom must lie to the special position to count as
+#: projected onto it, in Angstrom: within this of the centroid of its
+#: position and its images within `SPECIAL_POSITION_NEAR_A`, and within
+#: this of its own nearest image.
+SPECIAL_POSITION_ON_A = 0.002
+
+#: A refinement program writes an atom that starts near a special position
+#: exactly onto it, even at zero cycles: on nine refined models every
+#: atom that differed between a model and the coordinates beside its own
+#: zero-cycle map (waters and zinc ions, 1 to 7 per entry, shifts of 0.0010
+#: to 0.0991 A, on two-fold and three-fold axes) met all three conditions.
+#: Such a displacement is a projection the program applies, not a change of
+#: conformation, so it does not make the map stale. Each atom accepted this
+#: way is named in the record. An atom at a general position that moves is
+#: still a difference, however small.
+SPECIAL_POSITION_RULE = (
+    "a displaced atom is the same atom where (1) in the model it lies within "
+    "%.1f A of one of its own symmetry images, (2) in the map's model it "
+    "lies within %.3f A of its own nearest image, and (3) in the map's model "
+    "it lies within %.3f A of the centroid of its model position and its "
+    "images within %.1f A, which is the special position it is nearest"
+    % (SPECIAL_POSITION_NEAR_A, SPECIAL_POSITION_ON_A,
+       SPECIAL_POSITION_ON_A, SPECIAL_POSITION_NEAR_A))
+
+
+def _orbit_centroid(st, pos):
+    """The centroid of `pos` and its symmetry images within
+    `SPECIAL_POSITION_NEAR_A`, and how many points that is."""
+    sg = st.find_spacegroup()
+    if sg is None:
+        return None, 0
+    f0 = st.cell.fractionalize(pos)
+    pts = []
+    for op in sg.operations():
+        f = gemmi.Fractional(*op.apply_to_xyz([f0.x, f0.y, f0.z]))
+        best = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    g = gemmi.Fractional(f.x - round(f.x - f0.x) + dx,
+                                         f.y - round(f.y - f0.y) + dy,
+                                         f.z - round(f.z - f0.z) + dz)
+                    q = st.cell.orthogonalize(g)
+                    d = q.dist(pos)
+                    if best is None or d < best[0]:
+                        best = (d, q)
+        if best[0] <= SPECIAL_POSITION_NEAR_A:
+            pts.append(best[1])
+    n = len(pts)
+    if n == 0:
+        return None, 0
+    return gemmi.Position(sum(q.x for q in pts) / n,
+                          sum(q.y for q in pts) / n,
+                          sum(q.z for q in pts) / n), n
+
+
+def projected_onto_a_special_position(st, model_xyz, map_xyz) -> dict:
+    """Whether the move from `model_xyz` to `map_xyz` only puts the atom on
+    the special position it sits near (`SPECIAL_POSITION_RULE`)."""
+    a = gemmi.Position(*model_xyz)
+    b = gemmi.Position(*map_xyz)
+    img_before = st.cell.find_nearest_image(a, a, gemmi.Asu.Different).dist()
+    img_after = st.cell.find_nearest_image(b, b, gemmi.Asu.Different).dist()
+    cen, n = _orbit_centroid(st, a)
+    to_centroid = cen.dist(b) if cen is not None else None
+    ok = bool(img_before <= SPECIAL_POSITION_NEAR_A
+              and img_after <= SPECIAL_POSITION_ON_A
+              and to_centroid is not None
+              and to_centroid <= SPECIAL_POSITION_ON_A
+              and n >= 2)
+    return {"projected": ok,
+            "image_distance_before_A": round(img_before, 4),
+            "image_distance_after_A": round(img_after, 4),
+            "to_the_special_position_A": (round(to_centroid, 4)
+                                          if to_centroid is not None
+                                          else None),
+            "points_in_the_orbit": n}
+
+
 #: Thresholds the record also reports the count at, so the verdict's
 #: sensitivity to its own bar is visible beside it.
 REPORTED_THRESHOLDS_A = (0.0, 0.0005, 0.001, 0.005, 0.05)
@@ -341,8 +424,14 @@ def _candidate_map_models(map_path: pathlib.Path, supplied) -> tuple:
 # ---------------------------------------------------------- the compare
 
 def _compare_coordinates(model_atoms: dict, map_atoms: dict,
-                         tolerance_A: float) -> dict:
-    """Heavy-atom displacements between two coordinate sets, by name."""
+                         tolerance_A: float, st=None) -> dict:
+    """Heavy-atom displacements between two coordinate sets, by name.
+
+    With `st`, the model's structure, a displacement that only projects
+    the atom onto the special position it sits near
+    (`SPECIAL_POSITION_RULE`) is not counted as differing, and each such
+    atom is listed in `on_special_positions`.
+    """
     shared = sorted(set(model_atoms) & set(map_atoms))
     only_model = sorted(set(model_atoms) - set(map_atoms))
     only_map = sorted(set(map_atoms) - set(model_atoms))
@@ -353,7 +442,18 @@ def _compare_coordinates(model_atoms: dict, map_atoms: dict,
              + (a[2] - b[2]) ** 2) ** 0.5
         displacements.append((d, k))
     displacements.sort(reverse=True)
-    differing = [(d, k) for d, k in displacements if d > tolerance_A]
+    differing, on_special = [], []
+    for d, k in displacements:
+        if not d > tolerance_A:
+            continue
+        if st is not None:
+            sp = projected_onto_a_special_position(st, model_atoms[k],
+                                                   map_atoms[k])
+            if sp["projected"]:
+                on_special.append({"where": _where(k),
+                                   "displacement_A": round(d, 4), **sp})
+                continue
+        differing.append((d, k))
     nonzero = [d for d, _ in displacements if d > 0.0]
     # The distribution is reported beside the summary. A maximum does not
     # describe the distribution it comes from, and the count at a single
@@ -369,6 +469,7 @@ def _compare_coordinates(model_atoms: dict, map_atoms: dict,
     return {
         "shared": shared, "only_model": only_model, "only_map": only_map,
         "differing": differing, "distribution": dist,
+        "on_special_positions": on_special,
         "residues_affected": [f"{c}/{n}{i}/{r}" for c, n, i, r in residues],
         "largest": [{"where": _where(k), "displacement_A": round(d, 4)}
                     for d, k in displacements[:10] if d > tolerance_A],
@@ -623,7 +724,7 @@ def map_currency(model: str, maps: str, map_model: str | None = None,
                              f"{len(dups)} duplicate atom key(s), e.g. "
                              f"{_where(dups[0])}", "current": None})
             continue
-        cmp = _compare_coordinates(model_atoms, atoms, tolerance_A)
+        cmp = _compare_coordinates(model_atoms, atoms, tolerance_A, st=st)
         is_current = (not cmp["only_model"] and not cmp["only_map"]
                       and not cmp["differing"])
         compared.append({**cand, "error": None,
@@ -696,6 +797,10 @@ def map_currency(model: str, maps: str, map_model: str | None = None,
     record["atoms_differing"] = measured(
         len(cmp["differing"]), f"{by}, above {tolerance_A} A",
         largest=cmp["largest"])
+    record["atoms_projected_onto_special_positions"] = measured(
+        cmp["on_special_positions"],
+        f"{by}: displaced by more than {tolerance_A} A and not counted as "
+        f"differing, because {SPECIAL_POSITION_RULE}")
     record["max_displacement_A"] = (
         measured(cmp["distribution"]["max_A"], by)
         if cmp["distribution"]["max_A"] is not None else
@@ -732,13 +837,20 @@ def map_currency(model: str, maps: str, map_model: str | None = None,
             f"were computed from a different conformation, so a density "
             f"value sampled from them is a value somewhere else")
     else:
+        _sp = cmp["on_special_positions"]
         record["current"] = measured(
             True, f"every one of {len(cmp['shared'])} shared heavy atoms is "
-                  f"within {tolerance_A} A")
+                  f"within {tolerance_A} A"
+                  + (f", or projected onto the special position it sits "
+                     f"near ({len(_sp)} atom(s))" if _sp else ""))
         record["verdict"] = (
             f"CURRENT: all {len(cmp['shared'])} heavy atoms are in the same "
             f"place, so nothing distinguishes the model under assessment "
-            f"from the model this map was computed from")
+            f"from the model this map was computed from"
+            + (f". {len(_sp)} atom(s) differ only by projection onto the "
+               f"special position they sit near, which the refinement "
+               f"program applies when it writes coordinates: "
+               + ", ".join(x["where"] for x in _sp[:5]) if _sp else ""))
     record["verdict"] += (
         f". THE PAIRING rests on route `{chosen['route']}`: "
         f"{chosen['rests_on']}, which is {chosen['strength']}.")

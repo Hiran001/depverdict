@@ -77,7 +77,16 @@ class PlacementError(RuntimeError):
 
 
 class MapNotCurrent(PlacementError):
-    """The map was not shown to have been computed from this model."""
+    """The map was not shown to have been computed from this model. The
+    run's evidence cannot serve, so the scope is RUN_EVIDENCE."""
+    scope = "RUN_EVIDENCE"
+
+
+class ResolutionBeyondTheLimit(PlacementError):
+    """The data do not reach the resolution at which ordered water is
+    placed. That holds for every site of the model, so the scope is
+    ROUTE."""
+    scope = "ROUTE"
 
 
 class NothingToPlace(PlacementError):
@@ -303,6 +312,22 @@ SPECIES_ASSUMPTION = (
     "metallic are refused rather than assigned, which narrows the assumption "
     "and does not remove it. Anomalous data, or the crystallisation record, "
     "is what settles a species, and neither is read here.")
+
+
+#: The resolution is compared at the precision a model's header states it
+#: to. A map's own high-resolution limit carries the reflections' last
+#: digits (2.80003 A for data stated as 2.8 A), and compared unrounded the
+#: policy, which reads the header, and this operation, which reads the map,
+#: disagreed at the boundary.
+RESOLUTION_DECIMALS = 2
+
+
+def beyond_the_resolution_limit(resolution_A) -> bool:
+    """Whether data at `resolution_A` fall short of
+    `LOW_RESOLUTION_LIMIT_A`, compared at `RESOLUTION_DECIMALS`. The policy
+    and the operation both decide through this function."""
+    return (round(float(resolution_A), RESOLUTION_DECIMALS)
+            > LOW_RESOLUTION_LIMIT_A)
 
 
 def bars(disputed: tuple = DISPUTED_RESIDUES) -> dict:
@@ -1031,8 +1056,8 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
     st.setup_entities()
     maps = _density.Maps(str(sp))
     frame = maps.assert_matches_model(st)
-    if maps.resolution > LOW_RESOLUTION_LIMIT_A:
-        raise PlacementError(
+    if beyond_the_resolution_limit(maps.resolution):
+        raise ResolutionBeyondTheLimit(
             f"the map reaches {maps.resolution:.2f} A, beyond the "
             f"{LOW_RESOLUTION_LIMIT_A} A limit below which a water picker "
             f"does not pick water even when asked ({_PHENIX}, "
@@ -1715,11 +1740,33 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
                                            copy=molprobity_copy)
     contacts = _water_contacts(verdict, written["placed"])
     if verdict.get("verdict") == molprobity.REFUSE:
+        # The operation's own gate refused its write. That is returned, not
+        # raised: the waters were applied to a staged copy, measured and
+        # refused, which is the gate working, and a caller reading the
+        # record sees `output` None beside the waters it would have placed.
+        # The decision loop reports this as REFUSED_BY_OPERATION.
         staged.unlink(missing_ok=True)
-        raise PlacementError(
-            f"the MolProbity gate refused this write: {verdict.get('why')}. "
-            f"NOTHING WAS PUBLISHED: the candidate was staged, measured, "
-            f"refused and removed, so {dest} does not exist.")
+        _why = (f"the MolProbity gate refused this write: "
+                f"{verdict.get('why')}. NOTHING WAS PUBLISHED: the "
+                f"candidate was staged, measured, refused and removed, so "
+                f"{dest} does not exist.")
+        refused = {
+            "input": str(mp), "map": a["map"], "output": None,
+            "state": "refused_by_its_molprobity_gate",
+            "why": _why,
+            "operations_applied": written["placed"],
+            "waters_placed": 0,
+            "waters_refused_with_the_write": len(written["placed"]),
+            "molprobity": verdict,
+            "molprobity_gate": verdict,
+            "new_clash_contacts_naming_a_placed_water": contacts,
+            "pruned_for_clashes": pruned,
+            "inputs_unchanged": guard.verify_unchanged(),
+        }
+        rec_path = safe_destination(out, "placed_waters.json", guard)
+        rec_path.write_text(json.dumps(refused, indent=2, default=str))
+        refused["record"] = str(rec_path)
+        return refused
 
     staged.replace(dest)
 

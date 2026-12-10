@@ -40,8 +40,11 @@ component and leaves its result as PDB files.
 """
 from __future__ import annotations
 
+import os
 import pathlib
+import shutil
 import subprocess
+import tempfile
 
 import gemmi
 
@@ -80,6 +83,28 @@ MAX_SHIFT_A = 1.0
 
 class MiniRsrUnavailable(RuntimeError):
     """coot-mini-rsr is not installed, so nothing was refined."""
+    scope = "ENVIRONMENT"
+
+
+#: Residue types a LINK record far from the zone may name and still be
+#: given to the engine: the 20 standard amino acids and selenomethionine.
+#: A LINK record naming any other type, with both of its residues outside
+#: the zone and its two flanking residues, is left out of the engine's
+#: input. The engine builds a link restraint for every LINK record in the
+#: file, looks up each residue's group in its library, and aborts the
+#: whole call on the first type it cannot type, however far it is from the
+#: zone. LINK records between residues of the types listed are kept: they
+#: are not inert, and leaving them out moves the result.
+LINK_RESIDUES_THE_ENGINE_TYPES = frozenset(
+    "ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR "
+    "TRP TYR VAL MSE".split())
+
+#: The names a call is run under, inside its own directory. The engine's
+#: result was measured to depend on the length of the path strings it is
+#: given (by up to 0.136 A on one zone, for byte-identical inputs), and
+#: run from a per-call directory under these fixed names its output was
+#: identical at four directory depths in 13 of 13 zones.
+CALL_INPUT, CALL_MAP, CALL_OUTPUT = "in.pdb", "map.mtz", "out.pdb"
 
 
 def find_mini_rsr() -> str:
@@ -104,8 +129,21 @@ def find_mini_rsr() -> str:
         f"real-space refinement can run. NOTHING was refined.")
 
 
-def polymer_pdb(model, dest: pathlib.Path) -> dict:
+def polymer_pdb(model, dest: pathlib.Path, *, zone: tuple | None = None
+                ) -> dict:
     """The chains that hold a polymer, as a PDB mini-rsr can read.
+
+    `zone`, as `(chain, first, last)`, names the residues about to be
+    refined. A covalent connection with both residues outside the zone and
+    its two flanking residues (`first - 1` to `last + 1` of that chain)
+    and a residue type outside `LINK_RESIDUES_THE_ENGINE_TYPES` is left
+    out of the file, and named in `links_left_out`. Without a zone every
+    connection is written, as before.
+
+    A chain name the PDB format cannot hold (more than one character) is
+    written under an unused one-character name, and `chain_names` maps
+    each name written to the model's own, so positions read back are
+    attributed to the right chain.
 
     `model` is a path, or a `gemmi.Structure`, which is copied and left
     unchanged, so a caller holding edits in memory refines the model as
@@ -142,10 +180,65 @@ def polymer_pdb(model, dest: pathlib.Path) -> dict:
                 residues_dropped.append((ch.name, r.seqid.num, r.name))
                 del ch[i]
     st.setup_entities()
+    links_left_out = []
+    if zone is not None:
+        zc, z0, z1 = zone[0], int(zone[1]), int(zone[2])
+
+        def near(pa):
+            return (pa.chain_name == zc
+                    and z0 - 1 <= pa.res_id.seqid.num <= z1 + 1)
+        keep_cons = []
+        for con in st.connections:
+            pa, pb = con.partner1, con.partner2
+            names = {pa.res_id.name.strip().upper(),
+                     pb.res_id.name.strip().upper()}
+            if (not near(pa) and not near(pb)
+                    and not names <= LINK_RESIDUES_THE_ENGINE_TYPES):
+                links_left_out.append(
+                    f"{pa.chain_name}/{pa.res_id.seqid.num} "
+                    f"{pa.res_id.name} {pa.atom_name} - "
+                    f"{pb.chain_name}/{pb.res_id.seqid.num} "
+                    f"{pb.res_id.name} {pb.atom_name}")
+                continue
+            keep_cons.append(con)
+        if links_left_out:
+            cons = gemmi.ConnectionList()
+            for con in keep_cons:
+                cons.append(con)
+            st.connections = cons
+    chain_names = {}
+    long_names = [ch.name for ch in st[0] if len(ch.name) > 1]
+    if long_names:
+        used = {ch.name for ch in st[0] if len(ch.name) == 1}
+        free = [c for c in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                            "abcdefghijklmnopqrstuvwxyz0123456789")
+                if c not in used]
+        if len(free) < len(long_names):
+            raise ValueError(
+                f"{len(long_names)} chain name(s) are too long for the PDB "
+                f"format and only {len(free)} one-character name(s) are "
+                f"free, so the engine's input cannot be written")
+        rename = dict(zip(long_names, free))
+        for mo in st:
+            for ch in mo:
+                if ch.name in rename:
+                    ch.name = rename[ch.name]
+        for con in st.connections:
+            for pa in (con.partner1, con.partner2):
+                if pa.chain_name in rename:
+                    pa.chain_name = rename[pa.chain_name]
+        chain_names = {v: k for k, v in rename.items()}
     st.write_pdb(str(dest))
     return {"pdb": str(dest),
             "chains_kept": kept, "chains_dropped": dropped,
             "residues_dropped": residues_dropped,
+            "links_left_out": links_left_out,
+            "links_left_out_because": (
+                "a LINK record naming a residue type the engine cannot "
+                "type aborts the whole call, and these have both residues "
+                "outside the zone and its flanks" if links_left_out
+                else None),
+            "chain_names": chain_names,
             "why_dropped": ("mini-rsr aborts in protein_geometry::"
                             "get_group on a component whose group it "
                             "does not know, so a non-polymer chain is "
@@ -205,8 +298,17 @@ def refine_one(pdb_in: pathlib.Path, pdb_out: pathlib.Path, mtz: str,
     """
     exe = exe or find_mini_rsr()
     last = resno if resno_end is None else int(resno_end)
-    argv = [exe, "--pdbin", str(pdb_in), "--pdbout", str(pdb_out),
-            "--hklin", str(mtz), "--f", f_col, "--phi", phi_col,
+    pdb_in, pdb_out = pathlib.Path(pdb_in), pathlib.Path(pdb_out)
+    # A directory of its own, under fixed relative names (`CALL_INPUT`,
+    # `CALL_MAP`, `CALL_OUTPUT`), so the engine's result depends on its
+    # inputs and not on the length of the paths it is handed. The map is
+    # linked rather than copied.
+    call = pathlib.Path(tempfile.mkdtemp(prefix=pdb_out.stem + "_call_",
+                                         dir=str(pdb_out.parent)))
+    shutil.copyfile(pdb_in, call / CALL_INPUT)
+    os.symlink(str(pathlib.Path(mtz).resolve()), str(call / CALL_MAP))
+    argv = [exe, "--pdbin", CALL_INPUT, "--pdbout", CALL_OUTPUT,
+            "--hklin", CALL_MAP, "--f", f_col, "--phi", phi_col,
             "--chain-id", chain,
             "--resno-start", str(resno), "--resno-end", str(last),
             "--weight", str(weight)]
@@ -223,25 +325,147 @@ def refine_one(pdb_in: pathlib.Path, pdb_out: pathlib.Path, mtz: str,
     # segmentation fault, return code -11.
     how = "direct"
     try:
-        r, how = ccp4.run(argv, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return {"ran": False,
-                "why": f"coot-mini-rsr did not finish in {timeout} s"}
-    except Exception as exc:                                # noqa: BLE001
-        return {"ran": False,
-                "why": f"coot-mini-rsr could not be started: "
-                       f"{type(exc).__name__}: {exc}"}
-    if not pdb_out.is_file():
-        tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
-        return {"ran": False,
-                "returncode": r.returncode,
-                "why": (f"coot-mini-rsr exited {r.returncode} and wrote no "
-                        f"output. This is a CRASH and not a refinement "
-                        f"that changed nothing."),
-                "said": tail[-3:] if tail else [],
-                "entered_ccp4_by": how}
+        try:
+            r, how = ccp4.run(argv, timeout=timeout, cwd=str(call))
+        except subprocess.TimeoutExpired:
+            return {"ran": False, "engine_failed": True,
+                    "why": f"coot-mini-rsr did not finish in {timeout} s"}
+        except Exception as exc:                            # noqa: BLE001
+            return {"ran": False, "engine_failed": True,
+                    "could_not_start": True,
+                    "why": f"coot-mini-rsr could not be started: "
+                           f"{type(exc).__name__}: {exc}"}
+        said = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+        if not (call / CALL_OUTPUT).is_file():
+            # The line naming what the engine threw is kept whole, beside
+            # the last lines, because the last lines of an abort are the
+            # bottom of a stack and do not say what failed.
+            what = [ln.strip() for ln in said if "what():" in ln]
+            return {"ran": False, "engine_failed": True,
+                    "returncode": r.returncode,
+                    "why": (f"coot-mini-rsr exited {r.returncode} and wrote "
+                            f"no output. This is a CRASH and not a "
+                            f"refinement that changed nothing"
+                            + (f". It said: {what[0]}" if what else "")
+                            + "."),
+                    "said": said[-3:] if said else [],
+                    "what": what,
+                    "entered_ccp4_by": how}
+        shutil.copyfile(call / CALL_OUTPUT, pdb_out)
+    finally:
+        shutil.rmtree(call, ignore_errors=True)
     return {"ran": True, "returncode": r.returncode,
-            "weight": weight, "argv": argv, "entered_ccp4_by": how}
+            "weight": weight, "argv": argv, "entered_ccp4_by": how,
+            "run_in": ("a directory of its own under fixed relative names "
+                       f"({CALL_INPUT}, {CALL_MAP}, {CALL_OUTPUT})")}
+
+
+#: The engine probe's result, per engine path, for the life of the process.
+_PROBED: dict = {}
+
+
+def probe_fixture(dest: pathlib.Path) -> dict:
+    """A known-good input for the engine, built in memory: one alanine at
+    the ideal coordinates of the CCP4 monomer library, hydrogens removed,
+    in a P1 cell, with map coefficients FWT/PHWT computed from it.
+
+    Raises where CCP4's monomer library cannot be read, which is itself an
+    environment fault.
+    """
+    root = ccp4.root()
+    lib = (pathlib.Path(root) / "lib" / "data" / "monomers" / "a"
+           / "ALA.cif") if root else None
+    if lib is None or not lib.is_file():
+        raise MiniRsrUnavailable(
+            "CCP4's monomer library entry for ALA was not found, so the "
+            "engine probe could not be built")
+    cc = gemmi.make_chemcomp_from_block(
+        gemmi.cif.read(str(lib)).find_block("comp_ALA"))
+    st = gemmi.Structure()
+    st.cell = gemmi.UnitCell(24.0, 24.0, 24.0, 90, 90, 90)
+    st.spacegroup_hm = "P 1"
+    model = gemmi.Model("1")
+    ch = gemmi.Chain("A")
+    res = gemmi.Residue()
+    res.name = "ALA"
+    res.seqid = gemmi.SeqId(1, " ")
+    res.entity_type = gemmi.EntityType.Polymer
+    for a in cc.atoms:
+        if a.is_hydrogen():
+            continue
+        at = gemmi.Atom()
+        at.name = a.id
+        at.element = a.el
+        at.pos = gemmi.Position(a.xyz.x + 12.0, a.xyz.y + 12.0,
+                                a.xyz.z + 12.0)
+        at.occ = 1.0
+        at.b_iso = 20.0
+        res.add_atom(at)
+    ch.add_residue(res)
+    model.add_chain(ch)
+    st.add_model(model)
+    st.setup_entities()
+    pdb = dest / "probe_in.pdb"
+    st.write_pdb(str(pdb))
+    dc = gemmi.DensityCalculatorX()
+    dc.d_min = 1.5
+    dc.grid.setup_from(st)
+    dc.put_model_density_on_grid(st[0])
+    sf = gemmi.transform_map_to_f_phi(dc.grid)
+    data = sf.prepare_asu_data(dmin=1.5)
+    mtz = gemmi.Mtz(with_base=True)
+    mtz.spacegroup = st.find_spacegroup()
+    mtz.set_cell_for_all(st.cell)
+    mtz.add_dataset("probe")
+    mtz.add_column("FWT", "F")
+    mtz.add_column("PHWT", "P")
+    import numpy as np
+    arr = np.column_stack([data.miller_array.astype(float),
+                           np.abs(data.value_array),
+                           np.degrees(np.angle(data.value_array))])
+    mtz.set_data(arr)
+    mp = dest / "probe_map.mtz"
+    mtz.write_to_file(str(mp))
+    return {"model": pdb, "map": mp}
+
+
+def engine_probe(exe: str | None = None, *, refresh: bool = False) -> dict:
+    """Whether the engine runs on a known-good input (`probe_fixture`).
+
+    Decides whether an engine failure is the environment's or the input's:
+    a failure on the fixture is the environment's. The result is kept for
+    the life of the process. Returns `{"engine_runs": bool, "why": ...}`.
+    """
+    try:
+        exe = exe or find_mini_rsr()
+    except MiniRsrUnavailable as exc:
+        return {"engine_runs": False, "why": str(exc)}
+    if exe in _PROBED and not refresh:
+        return _PROBED[exe]
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="depverdict-engine-probe-"))
+    try:
+        try:
+            fx = probe_fixture(tmp)
+        except Exception as exc:                             # noqa: BLE001
+            got = {"engine_runs": False, "why": (
+                f"the probe's fixture could not be built "
+                f"({type(exc).__name__}: {exc})")}
+        else:
+            r = refine_one(fx["model"], tmp / "probe_out.pdb", str(fx["map"]),
+                           "A", 1, exe=exe, timeout=300)
+            got = ({"engine_runs": True,
+                    "why": "the engine refined the probe's fixture"}
+                   if r.get("ran") else
+                   {"engine_runs": False,
+                    "why": "the engine failed on the probe's fixture: "
+                           + str(r.get("why"))})
+        got["fixture"] = ("one alanine at the CCP4 monomer library's ideal "
+                          "coordinates, in P1, with map coefficients "
+                          "computed from it")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    _PROBED[exe] = got
+    return got
 
 
 def refine_flagged(model: str, maps: str, out_dir: str, *, targets,

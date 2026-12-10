@@ -91,6 +91,7 @@ import gemmi
 import numpy as np
 
 from . import coot_rsr, library, link, measure, rotamer_lib
+from .. import refusal
 from .. import symmetry
 from ..ligand import ccd as ccdmod
 from ..safety import ReadOnlyGuard, UnsafeDestination, safe_destination
@@ -2283,9 +2284,24 @@ class ZoneRefinementFailed(GeometryError):
     operations that did not run are listed in `operations_not_run`.
     """
 
-    def __init__(self, message: str, record: dict | None = None):
+    def __init__(self, message: str, record: dict | None = None,
+                 scope: str = refusal.UNDECLARED):
         super().__init__(message)
         self.record = record or {}
+        self.scope = scope
+
+
+def _engine_failure_scope(run: dict, exe: str) -> tuple:
+    """The scope of an engine run that did not produce a result, decided
+    by running the engine on a known-good input (`coot_rsr.engine_probe`):
+    ENVIRONMENT where the engine fails there too, SITE where it runs."""
+    pr = coot_rsr.engine_probe(exe)
+    if pr.get("engine_runs"):
+        return refusal.SITE, (
+            "the engine refined a known-good input in this process, so "
+            "this failure is specific to this zone's input")
+    return refusal.ENVIRONMENT, ("the engine also failed on a known-good "
+                                 "input: " + str(pr.get("why")))
 
 
 def standard_amino_acid(name: str) -> bool:
@@ -2397,6 +2413,25 @@ def _links_of_the_zone(st, chain, zone: list) -> list:
     return out
 
 
+def _is_a_peptide_bond_the_engine_restrains(con, mine: tuple,
+                                            other: tuple) -> bool:
+    """Whether a declared `covale` link is the peptide bond C(i)-N(i+1)
+    between two residues of one chain whose types the zone engine handles
+    (`coot_rsr.LINK_RESIDUES_THE_ENGINE_TYPES`), as a selenomethionine
+    peptide bond recorded in `struct_conn` is. The engine restrains such a
+    bond as a peptide link, so it is not a link the engine is given nothing
+    for."""
+    if _connection_type(con) != "Covale" or mine[0] != other[0]:
+        return False
+    types = coot_rsr.LINK_RESIDUES_THE_ENGINE_TYPES
+    if mine[4].strip().upper() not in types \
+            or other[4].strip().upper() not in types:
+        return False
+    a, b = sorted([mine, other], key=lambda t: t[1])
+    return (b[1] - a[1] == 1 and not a[2] and not b[2]
+            and a[3] == "C" and b[3] == "N")
+
+
 def _link_text(con, mine: tuple, other: tuple) -> str:
     return (f"{_connection_type(con).lower()} link {mine[0]}/{mine[1]}"
             f"{mine[2]} {mine[4]} {mine[3]} - {other[0]}/{other[1]}"
@@ -2494,8 +2529,21 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
     pin, pout = work / f"{tag}_in.pdb", work / f"{tag}_out.pdb"
     if pout.exists():
         pout.unlink()
-    prep = coot_rsr.polymer_pdb(st, pin)
     first, last = zone[0].seqid.num, zone[-1].seqid.num
+    try:
+        prep = coot_rsr.polymer_pdb(st, pin,
+                                    zone=(chain.name, first, last))
+    except Exception as exc:                                  # noqa: BLE001
+        return {"ran": False, "scope": refusal.UNDECLARED,
+                "zone": f"{chain.name}/{first}-{last}",
+                "why": (f"the engine's input could not be written "
+                        f"({type(exc).__name__}: {exc}), so nothing was "
+                        f"refined")}
+    # The engine reads one-character chain names; a longer name is written
+    # under a short one and every position read back is attributed to the
+    # model's own chain through this map.
+    back = dict(prep.get("chain_names") or {})
+    short = {v: k for k, v in back.items()}.get(chain.name, chain.name)
     info = {"engine": exe, "zone": f"{chain.name}/{first}-{last}",
             "weight": ZONE_WEIGHT, "weight_factor_of_default":
             ZONE_WEIGHT_FACTOR, "map_columns": list(labels),
@@ -2503,11 +2551,14 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
             "chains_dropped_from_the_engine_input":
             prep.get("chains_dropped"),
             "residues_dropped_from_the_engine_input":
-            len(prep.get("residues_dropped") or [])}
+            len(prep.get("residues_dropped") or []),
+            "links_left_out_of_the_engine_input":
+            prep.get("links_left_out") or [],
+            "chain_names_in_the_engine_input": back or None}
     try:
         s_in = gemmi.read_structure(str(pin))
     except (RuntimeError, ValueError, OSError) as exc:
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.UNDECLARED,
                 "why": (f"the engine's input could not be read back "
                         f"({type(exc).__name__}: {exc}), so nothing was "
                         f"refined")}
@@ -2518,9 +2569,11 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
     # so the refinement is not run.
     blocked = [_link_text(con, mine, other)
                for con, mine, other in _links_of_the_zone(st, chain, zone)
-               if _connection_type(con) in ZONE_LINK_TYPES_THAT_REFUSE]
+               if _connection_type(con) in ZONE_LINK_TYPES_THAT_REFUSE
+               and not _is_a_peptide_bond_the_engine_restrains(
+                   con, mine, other)]
     if blocked:
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.SITE,
                 "links_that_refuse_the_refinement": blocked,
                 "why": (f"a declared {blocked[0]} has an atom of the zone "
                         f"{info['zone']} as a partner, and the engine is "
@@ -2533,17 +2586,19 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
                           "unknown-type link is not refined by this "
                           "operation")}
 
-    run = coot_rsr.refine_one(pin, pout, maps_path, chain.name, first,
+    run = coot_rsr.refine_one(pin, pout, maps_path, short, first,
                               resno_end=last, weight=ZONE_WEIGHT,
                               f_col=labels[0], phi_col=labels[1], exe=exe)
     if not run.get("ran"):
-        return {**info, **run, "ran": False}
+        _sc, _why = _engine_failure_scope(run, exe)
+        return {**info, **run, "ran": False, "scope": _sc,
+                "scope_because": _why}
     info.update({"argv": run.get("argv"),
                  "entered_ccp4_by": run.get("entered_ccp4_by")})
     try:
         s_out = gemmi.read_structure(str(pout))
     except (RuntimeError, ValueError, OSError) as exc:
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.SITE,
                 "why": (f"the engine's output could not be read back "
                         f"({type(exc).__name__}: {exc}), so nothing it "
                         f"did can be written")}
@@ -2553,7 +2608,7 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
         for ch in s[0]:
             for r in ch:
                 for a in r:
-                    k = _atom_key(ch.name, r, a)
+                    k = _atom_key(back.get(ch.name, ch.name), r, a)
                     if k in out:
                         twice.append(k)
                     out[k] = a.pos
@@ -2562,7 +2617,7 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
     k_in, twice_in = keyed(s_in)
     k_out, twice_out = keyed(s_out)
     if twice_in or twice_out:
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.SITE,
                 "why": (f"{len(twice_in) + len(twice_out)} atom identity "
                         f"(chain, residue, name, altloc) occurs twice in the "
                         f"engine's input or output, so its positions cannot "
@@ -2574,17 +2629,28 @@ def _refine_zone(st, chain, zone: list, *, maps_path: str, labels,
     lost = sorted(zone_keys - set(k_out))
     added = sorted(k for k in set(k_out) - set(k_in) if k[:3] in in_zone)
     if lost or added:
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.SITE,
                 "why": (f"the engine returned the zone with {len(lost)} "
                         f"atom(s) missing and {len(added)} added, so its "
                         f"result does not describe the residues refined. "
                         f"First: {(lost or added)[0]}")}
+    # A position that is not a finite number is refused before anything
+    # is compared: a distance to it is NaN, and NaN compares False with
+    # every bar, so a test written as "moved by more than" would pass it.
+    nonfinite = sorted(k for k, q in k_out.items()
+                       if not all(math.isfinite(v) for v in (q.x, q.y, q.z)))
+    if nonfinite:
+        return {**info, "ran": False, "scope": refusal.SITE,
+                "why": (f"the engine wrote {len(nonfinite)} atom position(s) "
+                        f"that are not finite numbers, the first "
+                        f"{nonfinite[0]}, so its result is not a refinement "
+                        f"and nothing it wrote is used")}
     outside = [(k, k_in[k].dist(k_out[k])) for k in k_in
                if k not in zone_keys and k in k_out
-               and k_in[k].dist(k_out[k]) > ZONE_OUTSIDE_EPS]
+               and not k_in[k].dist(k_out[k]) <= ZONE_OUTSIDE_EPS]
     if outside:
         k, d = max(outside, key=lambda t: t[1])
-        return {**info, "ran": False,
+        return {**info, "ran": False, "scope": refusal.SITE,
                 "why": (f"the engine moved {len(outside)} atom(s) outside "
                         f"the zone it was given, the furthest {k} by "
                         f"{d:.3f} A, so its result is not a refinement of "
@@ -2685,7 +2751,8 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
         why = ("the map's 2mFo-DFc column labels are not known, so the "
                "refinement cannot be told which coefficients to read")
         for i, *_ in targets:
-            results[i] = {"could_not_run": why}
+            results[i] = {"could_not_run": why,
+                          "scope": refusal.RUN_EVIDENCE}
         return results
     atoms = [(r, a) for r in zone for a in r]
     before_pos = {_atom_key(chain.name, r, a):
@@ -2729,6 +2796,7 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
     if not run.get("ran"):
         for i, *_ in targets:
             results[i] = {"could_not_run": run.get("why"),
+                          "scope": run.get("scope") or refusal.UNDECLARED,
                           "refinement": refinement}
         return results
 
@@ -3644,7 +3712,8 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
                     except coot_rsr.MiniRsrUnavailable as exc:
                         engine["exe"], engine["why"] = None, str(exc)
                 if engine["exe"] is None:
-                    not_run += [{**p, "could_not_run": engine["why"]}
+                    not_run += [{**p, "could_not_run": engine["why"],
+                                 "scope": refusal.ENVIRONMENT}
                                 for p in public]
                     continue
                 zone = zone_of(ch, res)
@@ -3777,13 +3846,16 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
             # Not `AllDeclined`: nothing about these operations was
             # measured and refused, so the record must not read as the
             # acceptance conditions working.
+            _scope = refusal.widest(d.get("scope") for d in not_run)
+            record["scope"] = _scope
             raise ZoneRefinementFailed(
                 f"no operation was applied, so no model was written. "
                 f"{len(not_run)} standard bond or angle correction(s) "
                 f"need the zone refinement and it did not run: "
                 + "; ".join(str(d.get("could_not_run"))[:200]
                             for d in not_run[:3])
-                + ". No rigid operation was substituted.", record)
+                + ". No rigid operation was substituted.", record,
+                scope=_scope)
         if not declined:
             # An empty operation list is neither "every proposal declined"
             # nor a completed run, so it raises its own type, carrying the

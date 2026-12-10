@@ -120,6 +120,14 @@ NEGATIVE = -3.0
 MAINCHAIN = {"N", "CA", "C", "O", "OXT"}
 
 
+
+class MapNotCurrentForModel(ValueError):
+    """The map's coefficients were shown to have been computed from other
+    coordinates than the model's. The run's evidence cannot serve, so the
+    scope is RUN_EVIDENCE (`depverdict.refusal`). A ValueError, as before,
+    so a caller that catches ValueError still catches it."""
+    scope = "RUN_EVIDENCE"
+
 class UncheckedFrame(RuntimeError):
     """Raised when a map is sampled before its crystal frame is settled."""
 
@@ -312,7 +320,7 @@ class Maps:
                                         f"{type(exc).__name__}: {exc}")}
             _cur = (currency.get("current") or {})
             if isinstance(_cur, dict) and _cur.get("value") is False:
-                raise ValueError(
+                raise MapNotCurrentForModel(
                     f"the map in {self.path} was not computed from "
                     f"{model_path}: {currency.get('verdict')}. Nothing was "
                     f"sampled. A map of an earlier conformation returns a "
