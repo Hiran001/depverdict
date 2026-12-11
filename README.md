@@ -424,8 +424,8 @@ same stop. The block above is the
 output on a machine with CCP4, where the loop runs REFMAC. On this fixture
 the policy proposes one whole-model refinement, `refine.refmac`. A cycle is
 kept only when every required criterion was compared.
-`total_validation_outliers`, the criterion that decides a refinement, is not
-compared on this fixture, so the cycle is recorded as `NOT_JUDGED` and the
+`total_validation_outliers`, one of the criteria that decide a refinement, is
+not compared on this fixture, so the cycle is recorded as `NOT_JUDGED` and the
 model is not kept. `model_out` is the input path, because no cycle was
 accepted and the current model did not advance.
 
@@ -436,11 +436,25 @@ table, so the same run exits the same way on both: `0` for a completed run,
 judged, and `2` for a run that could not complete. The package's own policy
 proposing nothing further is the stop `routes_exhausted`, a completed run,
 whatever the last cycle's outcome was; `caller_stopped` is kept for a caller
-that decides for itself. Every cycle whose operation raised is listed in
-`run_record.json` under `operations_failed` whatever the run then stopped
-on, because the loop carries on past a whole-model refinement that cannot
-run. A run carrying one has execution `completed_with_failures` and exit
-status `3`, so it is not counted as a completed run.
+that decides for itself.
+
+**A refusal names how far its reason reaches, and the loop acts on that.**
+An operation refused at one site for a property of the site (a declared
+metal, disulfide or covalent link in a zone, an engine that runs elsewhere
+and failed on this zone's input) is `DECLINED_AT_SITE`, listed under
+`sites_declined`, and the run continues. An operation refused for a reason
+that holds anywhere in the model is `ROUTE_CLOSED` and is not proposed again
+in that run (`routes_closed`). A refusal of the run's map refreshes the maps
+once; a second one closes every operation that reads the map. A tool the
+whole loop needs (CCP4, REFMAC, MolProbity, the monomer library, the zone
+engine) that is absent or fails on a known-good input built in memory, or a
+full disk or refused permission, stops the run on `environment_failed`,
+exit status `2`; a tool only one route needs (Phenix, AceDRG, refmacat,
+the Chemical Component Dictionary) closes that route. A raise that names no scope closes
+that operation, the run continues, and the cycle is listed under
+`operations_failed`; a run carrying one has execution
+`completed_with_failures` and exit status `3`, so it is not counted as a
+completed run.
 
 All written output is inside `--out-dir`: `DECISION_LOG.md`,
 `decision_log.jsonl`, `cycle_registration.json` and `run_record.json`, one
@@ -457,7 +471,8 @@ written, with that reason. `DECISION_LOG.md` is rendered in both cases.
 **A custom restraint dictionary is passed with `--libin`.** `--refine`,
 `--improve` and `--end-to-end` accept it, and the loop supplies it to every
 operation that declares it. Without one, refinement uses the CCP4 monomer
-library. The deposition check reports `ligand.component_known` and
+library, with the 20 standard amino acids aligned to Engh and Huber as
+described under [Refinement and water triage](#refinement-and-water-triage). The deposition check reports `ligand.component_known` and
 `ligand.restraint_coverage`, so a component that lacks restraints is named
 before any coordinate is written. Record the dictionary's identity beside
 any result that depends on it.
@@ -1028,8 +1043,41 @@ and `bench/unflagged_control.json`.
 
 ## Refinement and water triage
 
+Atoms at occupancy zero are a readiness item for the depositor, not a reason
+to stop: `--end-to-end` reports them with their remedy and goes on, and the
+decision loop holds them fixed, rolling back any write that moves one,
+changes its occupancy or removes it. A negative occupancy or one above 1
+still stops the chain before any edit.
+
 - **`refine.refmac`** runs REFMAC against the data. MTZ column labels are
-  detected by name, then by column type. Output goes into a directory the
+  detected by name, then by column type; map coefficients (`FWT`, `DELFWT`
+  and the like) are never taken for the observed amplitude, and a file that
+  states observed amplitudes only as one Friedel pair is given a mean
+  amplitude, `FMEAN`, in a copy written into the output directory, with the
+  method recorded.
+- **REFMAC refines against the restraint targets the wwPDB report judges
+  by.** Every REFMAC process reads CCP4's own monomer library with the 20
+  standard amino acids aligned to Engh and Huber 2001: side-chain targets
+  from CCP4's copy of geostd, each standard deviation the smaller of the two
+  libraries', backbone targets unchanged, one arginine guanidinium plane. The
+  library is built once into the cache directory from the installed CCP4,
+  verified on every use, and passed as `CLIBD_MON`, and the program's log
+  must name it. A refinement whose keywords ask for `weight AUTO` runs at
+  half the matrix weight AUTO reaches on the same input (a first pass reads
+  it), and `x_ray_weight` in the record carries both values. A model that
+  carries hydrogens is refined with them and written with them. Atoms at
+  occupancy zero are restrained where they are and written back at their
+  input coordinates.
+- **A refinement is kept only where nothing the archive guards got worse.**
+  In the decision loop a whole-model refinement is kept where R-free does not
+  rise past the cycle's interval or past the archive comparison's own
+  tolerance, MolProbity's clashscore and rotamer outlier percentage are each
+  not worse, the total of validation outliers does not rise, and a local
+  count of polymer standard-geometry outliers, listed by the report's rules
+  under CCP4's own cctbx, does not rise. That count shares Engh and Huber
+  with the aligned library, so a fall in it is partly by construction;
+  clashscore, rotamers and R-free are the independent evidence. A
+  refinement whose count cannot be made is not kept and closes the route. Output goes into a directory the
   caller names, never beside the input, and the inputs are re-hashed
   afterwards to confirm they are unchanged. R and R-free are reported with a
   reading of the free set: a rise in R-free beyond `0.001` marks the result

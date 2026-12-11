@@ -21,6 +21,8 @@ What each input means is in [INPUTS.md](INPUTS.md).
 | covalent geometry and restraint coverage | the CCP4 monomer library | no geometry verdict is given, which is not a finding that the geometry is correct |
 | side-chain torsion verdicts | the torsion distributions CCP4 ships (MolProbity data, or Coot's copy) | reported as unavailable |
 | refinement (`--refine`, `--paired-refinement`), the loop's refinement routes, the refinement arms of `--diagnose-hand` | REFMAC (CCP4) with the CCP4 environment | `--refine` and `--paired-refinement` stop and name the missing program; the loop does not propose a route whose declared precondition is REFMAC |
+| refinement against the report's amino-acid targets (every REFMAC run) | CCP4's `chem_data/geostd` (shipped with CCP4 9), from which the aligned monomer library is built into the cache directory | the refinement is refused and the decision loop stops on `environment_failed` |
+| the standard-geometry gate on every refinement the loop keeps | CCP4's own Python (`ccp4-python`), which carries cctbx | the refinement is not judged and not kept, and the loop closes that route |
 | restraint generation for a new ligand | AceDRG (CCP4) | reported as unavailable |
 | local clash, rotamer and Ramachandran measurement; the loop's pre-write gate | MolProbity programs shipped with CCP4 (`molprobity.clashscore`, `molprobity.rotalyze`, `molprobity.ramalyze`, `molprobity.reduce`) | `--clashscore` reports the instrument as not run; the gate returns `COULD_NOT_RUN`, which is not a pass |
 | all-atom real-space refinement of a flagged residue (a loop route) | `coot-mini-rsr` (CCP4) | the route's precondition is unmet and the loop does not propose it |
@@ -281,6 +283,14 @@ locations are searched and the copy defining the most components is
 used, and the record says so. The library comes with CCP4 and is updated
 with it. Without one, no geometry verdict is given and the message names
 what was searched: `Set CLIBD_MON, or source a CCP4 setup script.`
+
+REFMAC itself is given a copy of that library in which the 20 standard
+amino acids are aligned to Engh and Huber 2001 (side-chain targets from
+CCP4's geostd, each standard deviation the smaller of the two, one arginine
+guanidinium plane). The copy is built once from the installed CCP4 into
+`$XDG_CACHE_HOME/depverdict/monomer_library/`, checked on every use, and
+passed to REFMAC as `CLIBD_MON`. The geometry routes read CCP4's own
+library, as above.
 
 ### geostd
 
