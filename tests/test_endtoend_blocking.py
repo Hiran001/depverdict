@@ -58,7 +58,11 @@ def test_a_real_blocker_still_stops_the_chain() -> None:
         if not isinstance(node, ast.If):
             continue
         seg = ast.get_source_segment(src, node) or ""
-        if 'out["deposition_check"]["blockers"]' not in seg:
+        # The arm keys on the blockers that make editing unsafe: a
+        # zero-occupancy finding is a readiness item and does not stop the
+        # chain (`endtoend.READINESS_BLOCKERS`), every other BLOCKER does.
+        if 'out["deposition_check"]["blockers_that_stop_editing"]' \
+                not in seg:
             continue
         # The arm must set the blocked verdict and return.
         assert "BLOCKED" in seg, seg[:200]

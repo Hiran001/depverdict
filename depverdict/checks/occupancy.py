@@ -62,6 +62,23 @@ def _summarise(rows, limit=8):
     return named
 
 
+#: The words that end the summary of the zero-occupancy finding. The check
+#: writes them and `is_zero_occupancy_finding` reads them, so the finding
+#: is told apart from the negative and above-one findings the same check
+#: emits under the same name.
+ZERO_OCCUPANCY_SUMMARY = ("atom(s) at occupancy 0, which contribute "
+                          "nothing to the structure factors")
+
+
+def is_zero_occupancy_finding(f) -> bool:
+    """Whether a finding (a `Finding` or its dict) is this check's
+    zero-occupancy BLOCKER."""
+    d = f if isinstance(f, dict) else getattr(f, "__dict__", {})
+    return (d.get("check") == "format.occupancy"
+            and str(d.get("severity", "")).upper() == "BLOCKER"
+            and str(d.get("summary", "")).endswith(ZERO_OCCUPANCY_SUMMARY))
+
+
 @check("format.occupancy")
 def occupancy(ctx: Context) -> list[Finding]:
     """Occupancies that are not physical, over the whole model."""
@@ -94,8 +111,7 @@ def occupancy(ctx: Context) -> list[Finding]:
         n_h = sum(1 for r in zero if r[3].element.name in ("H", "D"))
         out.append(Finding(
             "format.occupancy", BLOCKER,
-            f"{len(zero)} atom(s) at occupancy 0, which contribute "
-            f"nothing to the structure factors",
+            f"{len(zero)} {ZERO_OCCUPANCY_SUMMARY}",
             evidence=_summarise(zero)
                      + f" | {n_h} hydrogen(s), {len(zero) - n_h} other",
             fix="Remove them. An atom's contribution to Fcalc is scaled "

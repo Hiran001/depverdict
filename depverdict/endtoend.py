@@ -388,6 +388,26 @@ STOPPED = "STOPPED_BEFORE_A_VERDICT"
 #: archive judged the change, so this names the state, not a verdict.
 CHANGED_NOT_ADJUDICATED = "MODEL_CHANGED_NOT_ADJUDICATED"
 
+#: Blocking findings that are readiness items for the depositor and do
+#: not make an edit elsewhere unsafe, so the chain reports them and does
+#: not stop on them: of `format.occupancy`, only the zero-occupancy finding
+#: (`checks.occupancy.is_zero_occupancy_finding`); a negative occupancy or
+#: one above 1 still stops the chain. Atoms at occupancy zero add nothing
+#: to the calculated
+#: structure factors, so they bear on no edit's evidence; the decision
+#: loop holds them fixed (every refinement restrains them and writes them
+#: back where they were, and a write that moves one, changes its occupancy
+#: or removes it is rolled back), and whether to remove them or model them
+#: is the depositor's decision. Every other BLOCKER still stops the chain.
+READINESS_BLOCKERS = ("format.occupancy",)
+
+
+def _is_readiness_item(f: dict) -> bool:
+    from .checks import occupancy as _occ
+    return (f.get("check") in READINESS_BLOCKERS
+            and _occ.is_zero_occupancy_finding(f))
+
+
 #: How each registered stop reason is reported. A reason absent here
 #: is treated as a failure rather than as an abstention, because an
 #: unrecognised stop is not evidence that nothing needed doing.
@@ -397,6 +417,9 @@ STOP_MEANS = {
     "oscillating": UNCHANGED,
     "declined_on_evidence": UNCHANGED,
     "operation_failed": EXECUTION_FAILED,
+    # A tool the run needs is absent or fails on a known-good input: the
+    # run could not complete, and nothing about the structure is concluded.
+    "environment_failed": EXECUTION_FAILED,
     "maps_stale": EXECUTION_FAILED,
     "not_judged": UNJUDGED,
     "caller_stopped": STOPPED,
@@ -2149,6 +2172,18 @@ def chain(model: str,
         # whether an edit is safe, so it is reported and does not stop
         # the chain.
         "blockers": _counts.get("BLOCKER", 0),
+        # Of those, the ones that make editing unsafe, which stop the
+        # chain, and the readiness items, which are reported to the
+        # depositor and do not (`READINESS_BLOCKERS`).
+        "blockers_that_stop_editing": sum(
+            1 for f in _findings
+            if str(f.get("severity", "")).upper() == "BLOCKER"
+            and not _is_readiness_item(f)),
+        "readiness_items_for_the_depositor": [
+            {"check": f.get("check"), "summary": f.get("summary"),
+             "remedy": f.get("fix"),
+             "held_fixed_by_the_decision_loop": True}
+            for f in _findings if _is_readiness_item(f)],
         "annotations_still_owed": _counts.get("REQUIRED", 0),
         "unchecked": _counts.get("UNCHECKED", 0),
         "findings": len(_findings),
@@ -2219,13 +2254,22 @@ def chain(model: str,
                 _cleared_by_the_names = bool(
                     _after["inputs_intact"] is not False
                     and _after["findings"] and not _after["blockers"])
-    if out["deposition_check"]["blockers"]:
+    _readiness = out["deposition_check"]["readiness_items_for_the_depositor"]
+    if _readiness and not out["deposition_check"]["blockers_that_stop_"
+                                                  "editing"]:
+        out["steps"].append(
+            f"deposition_check: {len(_readiness)} readiness item(s) for the "
+            f"depositor ({', '.join(sorted({r['check'] for r in _readiness}))}"
+            f"), reported and NOT a reason to stop editing; the atoms "
+            f"concerned are held fixed by the decision loop")
+    if out["deposition_check"]["blockers_that_stop_editing"]:
         if not _cleared_by_the_names:
             out["verdict"] = BLOCKED
             out["why"] = (
                 f"the deposition check returned {_file_verdict} with "
-                f"{out['deposition_check']['blockers']} blocking "
-                f"finding(s), so the chain stopped before editing anything. "
+                f"{out['deposition_check']['blockers_that_stop_editing']} "
+                f"blocking finding(s) that make editing unsafe, so the "
+                f"chain stopped before editing anything. "
                 f"Resolve those first: a model edited past a blocker is not "
                 f"a model to deposit."
                 + (" The names given were resolved and did not clear them; "
@@ -2242,7 +2286,8 @@ def chain(model: str,
                            "identification"}
             out["steps"].append(
                 f"deposition_check: {_file_verdict}, stopped on "
-                f"{out['deposition_check']['blockers']} blocker(s)")
+                f"{out['deposition_check']['blockers_that_stop_editing']} "
+                f"blocker(s)")
             return _with_status(out)
         out["deposition_check"]["cleared_by_the_names"] = (
             f"every blocker was at a component named by name, and the "

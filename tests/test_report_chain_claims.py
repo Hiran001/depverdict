@@ -146,8 +146,11 @@ def test_blocker_a_blocker_stops_the_chain() -> None:
            / "depverdict" / "endtoend.py").read_text()
     assert "BLOCKED" in src and 'out["verdict"] = BLOCKED' in src, (
         "there is no state for stopping on a blocker")
-    assert 'if out["deposition_check"]["blockers"]:' in src, (
-        "nothing branches on the blocker count")
+    # The branch counts the blockers that make editing unsafe; a
+    # zero-occupancy finding is a readiness item and is not among them
+    # (`endtoend.READINESS_BLOCKERS`).
+    assert 'if out["deposition_check"]["blockers_that_stop_editing"]:' \
+        in src, "nothing branches on the blocker count"
     assert E.BLOCKED != E.NOT_JUDGED, (
         "a blocker and an unjudged result must be distinguishable")
     print("  ok   a blocking finding stops the chain with its own state")

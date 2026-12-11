@@ -38,8 +38,10 @@ SEV_HEAD = {
 #: counts, so the suffix belongs with the renderer and not here.
 STATES = {
     "INTEGRITY_FAILED": "WITHHELD, an input changed during this run",
-    "ALREADY_DEPOSITED": ("ALREADY DEPOSITED; would not meet current "
-                          "requirements as-is"),
+    "ALREADY_DEPOSITED": ("ALREADY DEPOSITED, carrying findings this "
+                          "package rates BLOCKER or REQUIRED; these are "
+                          "this package's checks, not a rule the archive "
+                          "applied to this entry"),
     "NOT_READY": "NOT READY",
     "INCOMPLETE": "INCOMPLETE",
     "READY_WITH_POINTS": "READY, with points to review",
