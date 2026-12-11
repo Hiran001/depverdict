@@ -270,7 +270,8 @@ def test_the_driver_keeps_a_correction_its_twin_explains(tmp_path,
     # Version 10 introduced the twin rule and versions 11 and 12 keep it
     # unchanged, changing only the rule for a correction by zone
     # refinement.
-    assert row["verdict"]["criteria_version"] == 12
+    # Version 13 changed only the rule for a refinement.
+    assert row["verdict"]["criteria_version"] == 13
 
 
 def test_the_driver_rolls_back_a_correction_worse_than_its_twin(

@@ -164,6 +164,8 @@ NOT_JUDGED = "NOT_JUDGED"
 
 class MolprobityUnavailable(RuntimeError):
     """The programs are not reachable here, so nothing was measured."""
+    #: The program the judge measures with is absent (`depverdict.refusal`).
+    scope = "ENVIRONMENT"
 
 
 class MolprobityFailed(RuntimeError):

@@ -210,15 +210,18 @@ def test_exactly_one_measure_declares_its_own_evaluator():
     so the set of entries doing so is pinned: a further entry acquiring
     the field would stop being compared by the loop."""
     declaring = [m["key"] for m in cycle.MEASURES if m.get("evaluated_by")]
-    # Six entries declare one, each for a stated reason. R-free is
+    # Seven entries declare one, each for a stated reason. R-free is
     # three-valued against a per-run interval. The total of validation
-    # outliers is a sum that decides only for a refinement. Agreement
+    # outliers is a sum that decides only for a refinement, and so is the
+    # standard-geometry count, which the caller measures on both models
+    # with one external program run and passes in. Agreement
     # with the declared component is three-valued and decides only for
     # an operation whose claim is `declared_composition`. The contacts at
     # a zone refinement's moved atoms, its targets and its collateral
     # restraints are evaluated only for a correction by zone refinement,
     # and a measurement not made leaves each NOT JUDGED.
-    assert declaring == ["total_validation_outliers", "r_free",
+    assert declaring == ["total_validation_outliers",
+                         "standard_geometry_outliers", "r_free",
                          "declared_composition",
                          "zone_contacts_at_moved_atoms",
                          "zone_targets_closer_to_the_ideal",
@@ -364,15 +367,17 @@ def test_which_criteria_no_gate_runs_is_computed_over_the_table():
             assert m["selected_by_claim"] in catalogue._CLAIM_MEANS, m["key"]
     assert ungated == {"clashing_pairs", "r_free",
                        "total_validation_outliers",
+                       "standard_geometry_outliers",
                        "zone_contacts_at_moved_atoms",
                        "zone_targets_closer_to_the_ideal",
                        "zone_restraints_kept_inside_collateral_z"}, (
         f"the prose in this module names `clashing_pairs`, R-free, the "
-        f"total of validation outliers and the three criteria of a zone "
+        f"total of validation outliers, the standard-geometry count and "
+        f"the three criteria of a zone "
         f"refinement as the criteria no operation's gate runs; the table "
         f"now says {sorted(ungated)}")
-    assert "Six criteria here are run by no operation's" in (
-        cycle.__doc__ or ""), "the module prose no longer says six"
+    assert "Seven criteria here are run by no operation's" in (
+        cycle.__doc__ or ""), "the module prose no longer says seven"
     # Of these, `clashing_pairs` reaches a verdict and R-free is
     # UNDECIDED without a caller-supplied interval.
     j = cycle.judge(BOTH, {**BOTH, "r_free": 0.3427})
@@ -435,25 +440,83 @@ def test_a_refinement_is_kept_when_r_free_and_the_total_do_not_rise():
     assert "a refinement" in j["judged_as"]
 
 
-def test_a_refinement_whose_scores_worsen_is_still_judged_on_the_total():
-    """The clashscore tolerance was set for a local correction.
+def test_a_refinement_whose_clashscore_worsens_is_refused():
+    """Criteria version 13: the clashscore decides a refinement.
 
     A refinement that raises the clashscore by 0.13 and removes more
-    rotamer outliers than it adds clashes is kept, and the score that
-    worsened is kept in the record as advisory with its numbers.
+    rotamer outliers than it adds clashes was kept under version 12, the
+    clashscore reported as advisory, because only the total decided. The
+    archive's harm guard judges the clashscore on its own, so such a
+    refinement made a guarded metric worse while passing the rule. It is
+    now refused on the clashscore, with the total still reported.
     """
     after = dict(REF_AFTER, clashscore=7.42, molprobity_clashes=60,
                  rotamer_outliers=23)
     j = cycle.judge(REF_BEFORE, after, require=PRIMARY, refinement=True)
-    assert j["accepted"] is True, j["failed_criteria"]
-    assert j["verdicts"]["clashscore"] == "ADVISORY"
+    assert j["accepted"] is False
+    assert j["failed_criteria"] == ["clashscore"]
     assert (j["refinement_rule"]["total"]["before"],
             j["refinement_rule"]["total"]["after"]) == (85, 84)
-    # The same numbers judged as a local correction are refused, so the
-    # acceptance above is specific to a refinement.
-    local = cycle.judge(REF_BEFORE, after, require=PRIMARY)
-    assert local["accepted"] is False
-    assert "clashscore" in local["failed_criteria"]
+    assert j["refinement_rule"]["total"]["rose"] is False
+    # A rise within the program's printed precision is not a rise.
+    within = dict(REF_AFTER, clashscore=7.30)
+    assert cycle.judge(REF_BEFORE, within, require=PRIMARY,
+                       refinement=True)["accepted"] is True
+
+
+def test_a_refinement_whose_rotamer_percentage_worsens_is_refused():
+    """Criteria version 13: the rotamer outlier percentage decides a
+    refinement, and the local rotamer count stays advisory."""
+    after = dict(REF_AFTER, rotamer_outlier_percent=5.80)
+    j = cycle.judge(REF_BEFORE, after, require=PRIMARY, refinement=True)
+    assert j["accepted"] is False
+    assert "rotamer_outlier_percent" in j["failed_criteria"]
+
+
+def test_a_refinement_may_not_spend_more_r_free_than_the_archive_tolerance():
+    """Criteria version 13: R-free fails a refinement on a rise past the
+    archive comparison's own tolerance, even inside the cycle's interval."""
+    from depverdict import endtoend
+    cap = endtoend.ARCHIVE_TOLERANCE["DCC_Rfree"]
+    after = dict(REF_AFTER, r_free=REF_BEFORE["r_free"] + cap + 0.0005,
+                 molprobity_clashes=50)
+    j = cycle.judge(REF_BEFORE, after, r_free_interval=0.01,
+                    require=PRIMARY, refinement=True)
+    assert j["verdicts"]["r_free"] == "FAIL", j["reasons"]
+    assert j["accepted"] is False
+    inside = dict(after, r_free=REF_BEFORE["r_free"] + cap - 0.0005)
+    j = cycle.judge(REF_BEFORE, inside, r_free_interval=0.01,
+                    require=PRIMARY, refinement=True)
+    assert j["verdicts"]["r_free"] != "FAIL", j["reasons"]
+
+
+def test_a_refinement_is_refused_when_the_standard_geometry_count_rises():
+    """Criteria version 13: the local standard-geometry count decides a
+    refinement; a count not made is NOT JUDGED where it is required; with
+    no count supplied it is not evaluated and not a pass."""
+    sg = {"compared": True, "before": 3, "after": 5, "rose": True,
+          "new": ["angle A 7  ", "angle A 9  "], "gone": []}
+    req = tuple(PRIMARY) + (cycle.STANDARD_GEOMETRY_KEY,)
+    j = cycle.judge(REF_BEFORE, REF_AFTER, require=req, refinement=True,
+                    standard_geometry_count=sg)
+    assert j["accepted"] is False
+    assert j["failed_criteria"] == [cycle.STANDARD_GEOMETRY_KEY]
+    ok = dict(sg, after=3, rose=False, new=[])
+    assert cycle.judge(REF_BEFORE, REF_AFTER, require=req, refinement=True,
+                       standard_geometry_count=ok)["accepted"] is True
+    missing = {"compared": False, "why_not": "the worker did not run"}
+    j = cycle.judge(REF_BEFORE, REF_AFTER, require=req, refinement=True,
+                    standard_geometry_count=missing)
+    assert j["accepted"] is False and j["not_judged"] is True
+    assert cycle.STANDARD_GEOMETRY_KEY in j["required_but_not_compared"]
+    j = cycle.judge(REF_BEFORE, REF_AFTER, require=PRIMARY,
+                    refinement=True)
+    assert cycle.STANDARD_GEOMETRY_KEY in j["not_evaluated"]
+    # For anything but a refinement the count is reported and never
+    # decides.
+    j = cycle.judge(REF_BEFORE, REF_AFTER, require=PRIMARY,
+                    standard_geometry_count=sg)
+    assert j["verdicts"][cycle.STANDARD_GEOMETRY_KEY] == "REPORTED"
 
 
 def test_a_refinement_is_refused_when_the_total_rises():

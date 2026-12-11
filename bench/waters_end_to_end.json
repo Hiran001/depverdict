@@ -11,8 +11,8 @@
   "density_applied": true,
   "summary": {
     "n_waters": 1233,
-    "keep": 1130,
-    "review": 103,
+    "keep": 1129,
+    "review": 104,
     "remove": 0,
     "pct_removed": 0.0,
     "caveat": "Adding waters adds parameters and lowers R-work, which is fitted. R-free is computed on withheld reflections and may move either way, so neither direction establishes that adding or removing a water was right. These verdicts come from density and contacts, never from R-free."

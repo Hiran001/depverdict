@@ -29,9 +29,10 @@ What each criterion is and is not independent of is on its own row in
 no single statement covers them. The coordinate-writing operations a row
 names refuse their own write on clashscore and the rotamer percentage, so
 for those this judge re-applies a test the operation already applied to
-the same pair of files. Six criteria here are run by no operation's
-gate: `clashing_pairs`, R-free, the total of validation outliers, and
-the three of a zone refinement: the contacts at the atoms it moved,
+the same pair of files. Seven criteria here are run by no operation's
+gate: `clashing_pairs`, R-free, the total of validation outliers, the
+local count of polymer standard-geometry outliers, and the three of a
+zone refinement: the contacts at the atoms it moved,
 symmetry mates included, whether its targets moved toward the library's
 ideal, and whether it pushed a restraint or peptide link past the
 collateral bar. On a driver cycle the zone refinement applies its result
@@ -42,8 +43,8 @@ only for a correction by zone refinement, and decide there. R-free is
 judged against an interval: the caller's, or the one
 `driver.iterate` computes for every cycle from that cycle's own free set
 (`paired.free_set_interval`, half the width of the paired bootstrap 95
-per cent interval). The total decides for a refinement and is reported
-for everything else.
+per cent interval). The total and the standard-geometry count decide
+for a refinement and are reported for everything else.
 
 R-free is a declared criterion and is optional: a cycle is judged where
 it was not measured. Where it was measured on both models it decides. A
@@ -219,7 +220,23 @@ from ..validate import molprobity as _mp
 #: at most `ZONE_CONTACT_BAR`; the net change in the count is reported
 #: and does not decide. Every other operation is judged as in version
 #: `11`.
-CRITERIA_VERSION = 12
+#:
+#: Version `13`: a refinement is judged on each guarded quantity, not on
+#: their total alone. It is kept only where (1) the local count of polymer
+#: standard-geometry outliers (`validate.standard_geometry`) does not rise
+#: on the refined model against the cycle's input, a count that could not
+#: be made leaving the cycle NOT JUDGED where the caller requires it;
+#: (2) MolProbity's clashscore and rotamer outlier percentage each do not
+#: rise by more than the program's printed precision, which for a
+#: refinement were advisory under version `12`; (3) R-free does not rise
+#: by more than the cycle's own interval nor by more than
+#: `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`, the archive comparison's own
+#: tolerance; and the total of validation outliers and the rules of
+#: version `12` still hold. The local contact and rotamer counts remain
+#: advisory for a refinement. One stop reason is added,
+#: `environment_failed`. Every other operation is judged as in version
+#: `12`.
+CRITERIA_VERSION = 13
 
 #: The claim an operation declares when it corrects the model toward the
 #: component the model already names. The same string as
@@ -315,6 +332,15 @@ TOTAL_OUTLIER_COUNTS = ("molprobity_clashes", "rotamer_outliers",
 #: claims a restraint and is still a refinement of every atom it frees.
 JUDGED_AS_A_REFINEMENT = ("refine.refmac", "refine.external.solve",
                           "refine.local")
+
+#: The criteria that decide a refinement individually (criteria version
+#: 13), in addition to R-free, the total of validation outliers and the
+#: standard-geometry count. Any other individual criterion that worsens is
+#: reported as advisory for a refinement.
+REFINEMENT_DECIDES_INDIVIDUALLY = ("clashscore", "rotamer_outlier_percent")
+
+#: The key of the local standard-geometry criterion.
+STANDARD_GEOMETRY_KEY = "standard_geometry_outliers"
 
 
 def zone_corrections_applied(record) -> bool:
@@ -610,9 +636,13 @@ def refinement_rule(before: dict, after: dict,
                     r_free_interval: float | None = None) -> dict:
     """R-free does not rise, and the total of validation outliers does not.
 
-    One statement of the rule, used by the loop's judge and by an
-    operation's own gate, so the two apply the same standard to one
-    refinement.
+    One statement of this part of the rule, used by the loop's judge and by
+    an operation's own gate, so the two apply the same standard to one
+    refinement. The loop's judge adds, for a refinement (criteria version
+    13), the clashscore, the rotamer outlier percentage, the archive's
+    R-free tolerance and the local standard-geometry count, each deciding
+    on its own (`judge`); an operation's own gate that calls only this
+    function applies the total and R-free.
 
     `before` and `after` carry `r_free` and the three counts named in
     `TOTAL_OUTLIER_COUNTS`. Where MolProbity's clash count is absent on
@@ -718,12 +748,26 @@ CRITERIA = {
             "FOR A REFINEMENT, AND DECIDING ONLY THERE: the sum of "
             "MolProbity clashes, rotamer outliers and Ramachandran "
             "outliers, each a count measured on both models, does not "
-            "rise. With R-free not rising this is the whole rule for a "
-            "refinement, and the individual scores are then advisory. "
-            "For a local correction it is measured and reported"),
+            "rise. For a refinement the clashscore, the rotamer outlier "
+            "percentage, R-free and the standard-geometry count ALSO "
+            "decide individually (criteria version 13); the local contact "
+            "and rotamer counts are advisory. For a local correction it is "
+            "measured and reported"),
         "rotamer_outliers": ("does not increase. SECONDARY: the local "
                              "evaluator's count, kept because it NAMES "
                              "the residues"),
+        "standard_geometry_outliers": (
+            "FOR A REFINEMENT, AND DECIDING THERE: the local count of "
+            "polymer standard-geometry outliers listed by the wwPDB "
+            "report's rules (bonds and angles at |Z| > 5 against Engh and "
+            "Huber 2001 with the conformation-dependent library, side-"
+            "chain, peptide and main-chain planes; "
+            "depverdict.validate.standard_geometry) does not rise from the "
+            "cycle's input to its result. The rows new on the result and "
+            "those gone are named and do not decide. A count that could "
+            "not be made on either model is not a pass: where the caller "
+            "requires the criterion, as the driver does for every "
+            "refinement, the cycle is NOT JUDGED and not kept"),
         "r_free": ("does not rise by more than the free set's own "
                    "resampling interval: the caller's `r_free_interval`, "
                    "or, where none is given, half the width of the paired "
@@ -934,6 +978,13 @@ CRITERIA = {
             "the same as the operation failing",
         "operation_failed": "the operation raised. Nothing is concluded "
                             "from a cycle that did not complete",
+        # A tool the run needs is absent or fails on a known-good input.
+        # Every later cycle would meet the same fault, so the run stops,
+        # and the stop says it is the machine and not the structure.
+        "environment_failed": (
+            "an operation failed for a reason the run's environment "
+            "carries: a tool absent, unable to start, or failing on a "
+            "known-good input. Nothing is concluded about the structure"),
         "decision_refused": (
             "the deciding caller proposed a decision that cannot be "
             "executed, and then proposed nothing else, or the same one "
@@ -1045,6 +1096,22 @@ MEASURES = (
      "checked_after_for_operations": (
          "every operation. It decides for an operation judged as a "
          "refinement and is reported for every other",)},
+    {"key": STANDARD_GEOMETRY_KEY,
+     "name": "polymer standard-geometry outliers (local count)",
+     "tolerance": None, "primary": False,
+     "measured_by": "depverdict.validate.standard_geometry.count",
+     "evaluated_by": (
+         "`judge`, from the comparison the caller passes as "
+         "`standard_geometry_count`, because both models are counted by "
+         "one external program run and the count decides only for a "
+         "refinement"),
+     "selects_for_operations": (),
+     "checked_after_for_operations": (
+         "every operation judged as a refinement. The aligned restraint "
+         "library the refinement is run with and this count share Engh "
+         "and Huber 2001 as their reference, so a fall is partly by "
+         "construction; clashscore, rotamers and R-free are the "
+         "independent evidence",)},
     {"key": "rotamer_outliers", "name": "rotamer outliers (local count)",
      "tolerance": 0, "primary": False,
      "measured_by": ("molprobity.rotalyze via "
@@ -1842,7 +1909,8 @@ def judge(before: dict, after: dict,
           declared_composition: dict | None = None,
           paired_twin: dict | None = None,
           zone_contacts: dict | None = None,
-          zone_geometry: dict | None = None) -> dict:
+          zone_geometry: dict | None = None,
+          standard_geometry_count: dict | None = None) -> dict:
     """Accept or reject one cycle, on quantities the refit did not optimise.
 
     Every verdict and every reason is computed from the two measurements
@@ -1867,10 +1935,21 @@ def judge(before: dict, after: dict,
     answers is whether the comparison happened, not whether it came out
     one way.
 
-    `refinement=True` applies the rule for a refinement: R-free and the
-    total of validation outliers decide, and an individual score that
-    worsened is ADVISORY. A cycle whose only compared criterion is
-    R-free is reported as not judged.
+    `refinement=True` applies the rule for a refinement (criteria version
+    13): R-free, the total of validation outliers, the clashscore, the
+    rotamer outlier percentage and, where `standard_geometry_count` is
+    given, the local standard-geometry count each decide; any other
+    individual score that worsened is ADVISORY. R-free fails a refinement
+    on a rise past the cycle's interval and on a rise past
+    `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`. A cycle whose only compared
+    criterion is R-free is reported as not judged.
+
+    `standard_geometry_count` is `validate.standard_geometry.compare(...)`
+    on the cycle's input and result. Compared, it FAILS a refinement where
+    the count rose. Given and not compared, the criterion is NOT JUDGED.
+    Not given, it is listed in `not_evaluated`; a caller for whom it is
+    mandatory passes it in `require`, as the driver does for every
+    refinement.
 
     ONE COPY. Where the two measurements were not made by one copy of
     MolProbity (`validate.molprobity.same_copy` over `MOLPROBITY_KEYS`),
@@ -2059,16 +2138,20 @@ def judge(before: dict, after: dict,
     else:
         not_evaluated["total_validation_outliers"] = rule["reasons"][0]
     if refinement:
-        # A refinement is judged on two things. Every individual score
-        # that worsened is kept in the record as advisory, with its
-        # numbers, so that a reader sees what moved; none of them
-        # fails the cycle.
+        # A refinement is judged on each guarded quantity (criteria
+        # version 13): clashscore, rotamer outlier percentage, R-free and
+        # the standard-geometry count each decide, with the total. Every
+        # other individual score that worsened is kept in the record as
+        # advisory, with its numbers, so that a reader sees what moved.
         for key, verdict in list(verdicts.items()):
-            if verdict == "FAIL" and key != "r_free":
+            if verdict == "FAIL" and key != "r_free" \
+                    and key not in REFINEMENT_DECIDES_INDIVIDUALLY:
                 verdicts[key] = "ADVISORY"
                 advisory[key] = (
                     "worsened, and does not decide a refinement: the "
-                    "total of validation outliers does")
+                    "clashscore, the rotamer outlier percentage, R-free, "
+                    "the standard-geometry count and the total of "
+                    "validation outliers do")
         if total_ok:
             verdicts["total_validation_outliers"] = (
                 "FAIL" if rule["total"]["rose"] else "PASS")
@@ -2076,6 +2159,20 @@ def judge(before: dict, after: dict,
             verdicts["r_free"] = "FAIL" if rule["r_free"]["rose"] else (
                 "PASS" if (rule["r_free"]["change"] or 0.0) <= 0
                 else "UNDECIDED")
+            # The archive comparison's own tolerance caps the rise a
+            # refinement may spend, whatever the interval: a rise the free
+            # set cannot resolve can still be one the archive reports as
+            # worse.
+            from .. import endtoend as _e2e
+            _cap = float(_e2e.ARCHIVE_TOLERANCE["DCC_Rfree"])
+            if round(float(rule["r_free"]["change"] or 0.0),
+                     R_FREE_DECIMALS) > _cap:
+                verdicts["r_free"] = "FAIL"
+                reasons.append(
+                    "R-free rises %+.4f, past %.4f, the archive "
+                    "comparison's own R-free tolerance, which caps what a "
+                    "refinement may spend" % (rule["r_free"]["change"],
+                                              _cap))
         # NO GAIN, NO COST. A rise inside the interval is not a measured
         # loss of fit, so a refinement that clears outliers may spend it.
         # A refinement that clears none has bought nothing with it, and
@@ -2320,6 +2417,36 @@ def judge(before: dict, after: dict,
             "the fit, so R-free is reported and the geometry criteria "
             "decide")
         reasons.append(advisory["r_free"])
+    # THE STANDARD-GEOMETRY COUNT (criteria version 13).
+    _sgk = STANDARD_GEOMETRY_KEY
+    _sg = standard_geometry_count
+    if _sg is None:
+        not_evaluated[_sgk] = (
+            "no standard-geometry count was supplied, so it was not "
+            "compared. NOTHING was established on this criterion and it "
+            "is not a pass")
+    elif not _sg.get("compared"):
+        verdicts[_sgk] = "NOT_JUDGED"
+        reasons.append("the standard-geometry count was not compared: "
+                       + str(_sg.get("why_not")))
+    else:
+        compared.append(_sgk)
+        _d = int(_sg["after"]) - int(_sg["before"])
+        if _d > 0:
+            direction["worsened"].append(_sgk)
+        elif _d < 0:
+            direction["improved"].append(_sgk)
+        else:
+            direction["unchanged"].append(_sgk)
+        _txt = ("polymer standard-geometry outliers (local count) %d -> %d "
+                "(%+d; %d new, %d gone)" % (
+                    _sg["before"], _sg["after"], _d,
+                    len(_sg.get("new") or []), len(_sg.get("gone") or [])))
+        if refinement:
+            verdicts[_sgk] = "FAIL" if _d > 0 else "PASS"
+        else:
+            verdicts[_sgk] = "REPORTED"
+        reasons.append(_txt)
     failed = [k for k, v in verdicts.items() if v == "FAIL"]
     missing_required = [k for k in require if k not in compared]
     if composition_missing:
@@ -2350,8 +2477,10 @@ def judge(before: dict, after: dict,
                   or not copy_ok)
     accepted = bool(compared) and not failed and not not_judged
     return {"accepted": accepted, "verdicts": verdicts,
-            "judged_as": ("a refinement: R-free does not rise and the "
-                          "total of validation outliers does not rise"
+            "judged_as": ("a refinement: R-free, the clashscore, the "
+                          "rotamer outlier percentage, the polymer "
+                          "standard-geometry count and the total of "
+                          "validation outliers each do not get worse"
                           if refinement else
                           "a correction toward the declared component, "
                           "against its paired twin: the corrected model "
@@ -2387,6 +2516,7 @@ def judge(before: dict, after: dict,
             "declared_composition": composition,
             "zone_contacts": zone_record,
             "zone_geometry": geometry_record,
+            "standard_geometry_count": _sg,
             "advisory": advisory,
             "criteria_version": CRITERIA_VERSION,
             "failed_criteria": failed, "reasons": reasons,

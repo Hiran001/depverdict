@@ -580,15 +580,22 @@ def test_the_engine_is_asked_for_the_zone(tmp_path, monkeypatch):
     class Done:
         returncode, stdout, stderr = 0, "", ""
 
-    def fake_run(argv, timeout=0):
+    def fake_run(argv, timeout=0, cwd=None):
         seen["argv"] = argv
-        pathlib.Path(argv[argv.index("--pdbout") + 1]).write_text("END\n")
+        # The engine runs in a directory of its own under fixed relative
+        # names, so its output path is relative to `cwd`.
+        pathlib.Path(cwd, argv[argv.index("--pdbout") + 1]).write_text(
+            "END\n")
         return Done(), "planted"
 
     monkeypatch.setattr(coot_rsr.ccp4, "run", fake_run)
+    (tmp_path / "in.pdb").write_text("END\n")
     coot_rsr.refine_one(tmp_path / "in.pdb", tmp_path / "out.pdb", "m.mtz",
                         "A", 12, resno_end=16, weight=18.0, exe="engine")
     argv = seen["argv"]
+    assert argv[argv.index("--pdbin") + 1] == coot_rsr.CALL_INPUT
+    assert argv[argv.index("--hklin") + 1] == coot_rsr.CALL_MAP
+    assert (tmp_path / "out.pdb").read_text() == "END\n"
     assert argv[argv.index("--resno-start") + 1] == "12"
     assert argv[argv.index("--resno-end") + 1] == "16"
     assert argv[argv.index("--weight") + 1] == "18.0"
@@ -1102,7 +1109,8 @@ def test_a_zone_refinement_that_adds_no_contact_is_kept(tmp_path,
     assert v["verdicts"]["zone_targets_closer_to_the_ideal"] == "PASS", v
     assert v["verdicts"]["zone_restraints_kept_inside_collateral_z"] == \
         "PASS", v
-    assert v["criteria_version"] == 12
+    # Version 13 changed only the rule for a refinement.
+    assert v["criteria_version"] == 13
     zc = row["zone_contacts"]
     assert zc["counted"] and zc["n_worsened"] <= zc["bar"], zc
     assert zc["n_moved_atoms"] >= 1
@@ -1336,11 +1344,12 @@ def test_a_direct_call_says_no_judge_ran(tmp_path, monkeypatch):
 # --------------------------------------- version 12: what the judge reads
 
 
-def test_the_criteria_version_is_twelve():
-    """The rule for a zone refinement is criteria version 12, and a run
-    directory registered under another version is not continued."""
+def test_the_criteria_version_is_twelve_or_later():
+    """The rule for a zone refinement is that of criteria version 12, which
+    version 13 keeps (it changes only the rule for a refinement), and a
+    run directory registered under another version is not continued."""
     from depverdict.refine import cycle
-    assert cycle.CRITERIA_VERSION == 12
+    assert cycle.CRITERIA_VERSION == 13
     assert cycle.ZONE_COLLATERAL_Z == fix.COLLATERAL_Z
     assert cycle.ZONE_CONTACT_DEEPEN_A == 0.1
 

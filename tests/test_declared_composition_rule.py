@@ -84,10 +84,10 @@ def _judge(before, after, agrees=True, interval=0.002, **kw):
 # ---------------------------------------------------------------- the rule
 
 def test_the_version_and_the_claim_are_declared_in_one_place():
-    # Version 10 introduced this rule and versions 11 and 12 keep it
-    # unchanged, changing only the rule for a correction by zone
-    # refinement.
-    assert cycle.CRITERIA_VERSION == 12
+    # Version 10 introduced this rule and versions 11, 12 and 13 keep it
+    # unchanged: 11 and 12 change only the rule for a correction by zone
+    # refinement, and 13 only the rule for a refinement.
+    assert cycle.CRITERIA_VERSION == 13
     assert (catalogue.CLAIM_DECLARED_COMPOSITION
             == cycle.CLAIM_DECLARED_COMPOSITION == "declared_composition")
     assert cycle.judged_as_declared_composition("declared_composition")

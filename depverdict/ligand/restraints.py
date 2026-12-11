@@ -35,6 +35,9 @@ from ..safety import ReadOnlyGuard
 
 
 class AceDRGNotFound(RuntimeError):
+    #: AceDRG serves only the routes that generate a dictionary
+    #: (`depverdict.refusal`).
+    scope = "ROUTE"
     pass
 
 

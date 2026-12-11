@@ -50,6 +50,9 @@ _ROOTS = (
 
 class LibraryUnavailable(RuntimeError):
     """No restraint library was found. Not a geometry verdict of any kind."""
+    #: The monomer library every restraint comes from is absent
+    #: (`depverdict.refusal`).
+    scope = "ENVIRONMENT"
 
 
 def _looks_like_a_monomer_dir(p: pathlib.Path) -> bool:

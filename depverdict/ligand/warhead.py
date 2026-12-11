@@ -35,6 +35,8 @@ except ImportError:  # pragma: no cover - environment without rdkit
 
 class WarheadScanUnavailable(RuntimeError):
     """Raised rather than returning "no warhead" when the scan cannot run."""
+    #: The warhead scan serves only its own route (`depverdict.refusal`).
+    scope = "ROUTE"
 
 
 #: Electrophilic groups that react with an active-site nucleophile, each

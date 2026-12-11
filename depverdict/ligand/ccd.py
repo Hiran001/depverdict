@@ -139,6 +139,9 @@ def library_file(root, code: str) -> pathlib.Path | None:
 
 class CCDNotFound(RuntimeError):
     """No local Chemical Component Dictionary. Raised, never worked around."""
+    #: The Chemical Component Dictionary serves only the ligand routes
+    #: (`depverdict.refusal`).
+    scope = "ROUTE"
 
 
 def _expand(template: str) -> pathlib.Path | None:

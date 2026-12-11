@@ -252,6 +252,87 @@ def ligands_and_linked(model) -> list:
     return sorted(held)
 
 
+def zero_occupancy_atoms(model) -> list:
+    """Every atom of model 0 at occupancy zero, as `(chain, residue number,
+    insertion code, atom name, altloc)`. Such an atom adds nothing to the
+    calculated structure factors; the depositor declared it unobserved."""
+    st = (gemmi.read_structure(str(model))
+          if isinstance(model, (str, pathlib.Path)) else model)
+    out = []
+    for ch in st[0]:
+        for r in ch:
+            ins = (r.seqid.icode or "").strip()
+            for a in r:
+                if a.occ == 0.0:
+                    alt = a.altloc if a.altloc not in ("\0", " ") else ""
+                    out.append((ch.name, r.seqid.num, ins, a.name, alt))
+    return out
+
+
+def atom_keywords(atoms: list, sigma: float = 0.02) -> list:
+    """REFMAC lines holding exactly the named atoms, one line per atom, in
+    the form `keywords` writes."""
+    out = []
+    for c, n, ins, name, alt in atoms:
+        i = f" insertion {ins}" if ins else ""
+        a = f" alte {alt}" if alt else ""
+        out.append(f"exte harmonic first chain {c} residue {n}{i} atom "
+                   f"{name}{a} sigma {sigma}")
+    return list(dict.fromkeys(out))
+
+
+def restore_atoms(source_model, refined_path, atoms: list) -> dict:
+    """Write the named atoms' input coordinates back into a refined file,
+    as `restore_positions` does for whole residues. Every named atom must
+    be found; one that is missing raises."""
+    want_keys = {(c, str(n), ins, name, alt) for c, n, ins, name, alt
+                 in atoms}
+    src = gemmi.read_structure(str(source_model))
+    want = {}
+    for ch in src[0]:
+        for r in ch:
+            ins = (r.seqid.icode or "").strip()
+            for a in r:
+                alt = a.altloc if a.altloc not in ("\0", " ") else ""
+                k = (ch.name, str(r.seqid.num), ins, a.name, alt)
+                if k in want_keys:
+                    want[k] = a.pos
+    doc = gemmi.cif.read(str(refined_path))
+    blocks = [b for b in doc if len(b.find_mmcif_category("_atom_site."))]
+    if len(blocks) != 1:
+        raise RuntimeError(f"{refined_path} carries {len(blocks)} blocks with "
+                           f"atom records, so the held atoms cannot be found "
+                           f"unambiguously")
+    tab = blocks[0].find("_atom_site.", [
+        "auth_asym_id", "auth_seq_id", "label_atom_id", "label_alt_id",
+        "Cartn_x", "Cartn_y", "Cartn_z", "?pdbx_PDB_ins_code"])
+
+    def _plain(v):
+        v = gemmi.cif.as_string(v)
+        return "" if v in (".", "?") else v
+
+    found, largest = set(), 0.0
+    for row in tab:
+        key = (_plain(row[0]), _plain(row[1]),
+               _plain(row[7]).strip() if row.has(7) else "",
+               _plain(row[2]), _plain(row[3]))
+        p = want.get(key)
+        if p is None:
+            continue
+        old = gemmi.Position(float(row[4]), float(row[5]), float(row[6]))
+        largest = max(largest, old.dist(p))
+        row[4], row[5], row[6] = f"{p.x:.3f}", f"{p.y:.3f}", f"{p.z:.3f}"
+        found.add(key)
+    missing = sorted(set(want) - found)
+    if missing:
+        raise RuntimeError(f"{len(missing)} held atom(s) are not in "
+                           f"{refined_path}, first {missing[:3]}, so the hold "
+                           f"could not be completed")
+    doc.write_file(str(refined_path))
+    return {"atoms_restored": len(found),
+            "largest_shift_undone_A": round(largest, 3)}
+
+
 def restore_positions(source_model, refined_path, hold) -> dict:
     """Write the held residues' input coordinates back into a refined file.
 

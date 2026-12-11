@@ -332,6 +332,9 @@ def variable_seen_by_programs(name: str, timeout: int = 120) -> dict:
 
 class Ccp4NotEnterable(RuntimeError):
     """A CCP4 installation is present and cannot be entered from here."""
+    #: CCP4's environment cannot be entered, so no CCP4 program runs
+    #: (`depverdict.refusal`).
+    scope = "ENVIRONMENT"
 
 
 def describe() -> dict:

@@ -78,14 +78,25 @@ class _Proc:
     stderr = ""
 
 
-def _fake_ccp4_run(argv, input=None, timeout=None):
-    """Write the nominal outputs the way a real run would, then return."""
+def _fake_ccp4_run(argv, input=None, timeout=None, cwd=None,
+                   extra_env=None):
+    """Write the nominal outputs the way a real run would, then return.
+
+    The log states the two lines a real one does that the wrapper reads
+    after the run: the monomer library the program was given (the
+    `CLIBD_MON` the wrapper passed) and the matrix weight an AUTO run
+    reached."""
     arg = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1, 2)}
     xyz = pathlib.Path(arg["XYZOUT"])
     hkl = pathlib.Path(arg["HKLOUT"])
     xyz.write_text(pathlib.Path(arg["XYZIN"]).read_text())
     hkl.write_bytes(pathlib.Path(arg["HKLIN"]).read_bytes())
-    return _Proc(), "stub"
+    p = _Proc()
+    p.stdout = (_Proc.stdout
+                + f"  Dictionary files for restraints : "
+                  f"{(extra_env or {}).get('CLIBD_MON', '')}mon*cif\n"
+                + " Weight matrix    1.00000000E-01\n")
+    return p, "stub"
 
 
 def one_case(tmp: pathlib.Path, alias: str) -> None:
@@ -184,8 +195,8 @@ def external_corruption_case(tmp: pathlib.Path) -> None:
     data.write_bytes(MTZ_FIXTURE.read_bytes())
     restraints.write_text("data_comp_list\n# the registered restraint input\n")
 
-    def _hostile(argv, input=None, timeout=None):
-        proc, how = _fake_ccp4_run(argv, input=input, timeout=timeout)
+    def _hostile(argv, input=None, timeout=None, **kw):
+        proc, how = _fake_ccp4_run(argv, input=input, timeout=timeout, **kw)
         restraints.write_text("data_comp_list\n# damaged by the stub\n")
         return proc, how
 

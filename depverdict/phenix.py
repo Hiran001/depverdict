@@ -46,6 +46,8 @@ CANDIDATE_GLOBS = ("/opt/xtal/phenix-*", "/opt/phenix-*", "/usr/local/phenix-*",
 
 class PhenixNotFound(RuntimeError):
     """Raised where a verdict requires Phenix and none was located."""
+    #: Phenix serves only the routes that call it (`depverdict.refusal`).
+    scope = "ROUTE"
 
 
 def root() -> pathlib.Path | None:

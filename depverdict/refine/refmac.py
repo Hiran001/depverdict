@@ -40,6 +40,9 @@ from ..wording import R_FACTOR_LIMITS
 
 
 class RefmacNotFound(RuntimeError):
+    #: The refinement program the whole loop needs is absent
+    #: (`depverdict.refusal`).
+    scope = "ENVIRONMENT"
     pass
 
 
@@ -201,6 +204,77 @@ _TYPE_FOR = {"FP": "F", "SIGFP": "Q", "IP": "J", "SIGIP": "Q", "FREE": "I"}
 #: unless the file offers both.
 OBSERVATION_ROLES = (("FP", "SIGFP"), ("IP", "SIGIP"))
 
+#: Map coefficients and calculated amplitudes, which carry MTZ type F like
+#: an observed amplitude and are never one. They are not candidates for the
+#: observed amplitude by type.
+MAP_COEFFICIENT_LABELS = frozenset({
+    "FWT", "DELFWT", "2FOFCWT", "FOFCWT", "FC", "FC_ALL", "FC_ALL_LS",
+    "FCALC", "F-model", "FMODEL", "2FOFCWT_no_fill", "FWT_no_fill"})
+
+#: The labels a mean amplitude computed from Friedel pairs is written under.
+MEAN_OF_PAIRS_LABELS = ("FMEAN", "SIGFMEAN")
+
+
+def mean_of_friedel_pairs(mtz_path, out: pathlib.Path,
+                          guard: ReadOnlyGuard | None = None):
+    """A copy of `mtz_path` carrying a mean amplitude, where the file holds
+    observed amplitudes only as one Friedel pair, or None where it does not
+    need one.
+
+    The archive distributes some entries with `F(+)`/`F(-)` (MTZ types G
+    and L) and no merged amplitude. Refining against one mate is not
+    refining against the merged data, so the mean is computed per
+    reflection: `(F(+) + F(-)) / 2` with sigma `sqrt(s(+)^2 + s(-)^2) / 2`
+    where both were measured, and the one measured mate and its sigma where
+    only one was. Returns `(path, record)`.
+    """
+    import gemmi
+    import numpy as np
+    mtz = gemmi.read_mtz_file(str(mtz_path))
+    types = {c.label: c.type for c in mtz.columns}
+    observed_f = [lab for lab, t in types.items()
+                  if t == "F" and lab not in MAP_COEFFICIENT_LABELS]
+    if observed_f or any(t == "J" for t in types.values()):
+        return None
+    plus = [lab for lab, t in types.items() if t == "G" and "(+)" in lab]
+    pairs = []
+    for p in plus:
+        m = p.replace("(+)", "(-)")
+        sp, sm = "SIG" + p, "SIG" + m
+        if types.get(m) == "G" and types.get(sp) == "L" \
+                and types.get(sm) == "L":
+            pairs.append((p, sp, m, sm))
+    if len(pairs) != 1 or any(lab in types for lab in MEAN_OF_PAIRS_LABELS):
+        return None
+    p, sp, m, sm = pairs[0]
+    fp, sfp = mtz.column_with_label(p).array, mtz.column_with_label(sp).array
+    fm, sfm = mtz.column_with_label(m).array, mtz.column_with_label(sm).array
+    has_p, has_m = ~np.isnan(fp), ~np.isnan(fm)
+    both = has_p & has_m
+    f = np.where(both, 0.5 * (fp + fm), np.where(has_p, fp, fm))
+    s = np.where(both, 0.5 * np.sqrt(sfp ** 2 + sfm ** 2),
+                 np.where(has_p, sfp, sfm))
+    ds = mtz.column_with_label(p).dataset_id
+    data = np.array(mtz, copy=True)
+    mtz.add_column(MEAN_OF_PAIRS_LABELS[0], "F", dataset_id=ds)
+    mtz.add_column(MEAN_OF_PAIRS_LABELS[1], "Q", dataset_id=ds)
+    data = np.column_stack([data, f, s])
+    mtz.set_data(data)
+    dest = safe_destination(out, "reflections_mean_of_friedel_pairs.mtz",
+                            guard=guard)
+    mtz.write_to_file(str(dest))
+    return dest, {
+        "written": str(dest), "from": [p, sp, m, sm],
+        "labels": list(MEAN_OF_PAIRS_LABELS),
+        "reflections_with_both_mates": int(both.sum()),
+        "reflections_with_one_mate": int((has_p ^ has_m).sum()),
+        "method": ("mean of the two Friedel mates' amplitudes, sigma the "
+                   "root of the summed squared sigmas over two; the one "
+                   "measured mate where only one was"),
+        "why": ("the file states observed amplitudes only as a Friedel "
+                "pair, and refining against one mate is not refining "
+                "against the merged data")}
+
 
 def _ensure_mtz(path: pathlib.Path, out: pathlib.Path,
                 guard: ReadOnlyGuard | None = None) -> tuple:
@@ -323,7 +397,8 @@ def detect_columns(mtz_path: str, observation: str = "") -> dict:
         want = _TYPE_FOR[role]
         pool = [lab for lab, typ, d in cols
                 if typ == want and lab not in used and lab not in exclude
-                and (ds is None or d == ds)]
+                and (ds is None or d == ds)
+                and not (role == "FP" and lab in MAP_COEFFICIENT_LABELS)]
         if role == "FREE":
             keep, rejected = [], []
             for lab in pool:
@@ -723,6 +798,165 @@ DEFAULT_KEYWORDS = [
     "weight AUTO",
     "ncyc 10",
 ]
+
+
+#: The X-ray weight a refinement with cycles runs at, as a fraction of
+#: the matrix weight REFMAC's own `weight AUTO` reaches on the same model
+#: and keywords. A refinement whose keywords say `weight AUTO` runs twice:
+#: once as written, to read the matrix weight AUTO settles on from the
+#: program's log, and again with `weight MATRIX` at this fraction of it.
+#: The second run is the result. Measured on 96 recorded whole-model
+#: refinement cycles, re-run from their exact inputs: at half the AUTO
+#: weight the clashscore was worse than the cycle's input in 16 cycles
+#: against 47 at AUTO, the rotamer outlier percentage in 32 against 49,
+#: and the median R-free change was -0.0018 against -0.0015. AUTO's
+#: matrix weight varies 300-fold between structures, so no fixed matrix
+#: weight stands in for it. Only this one factor was measured, and only
+#: on whole-model refinement with refmac5.
+AUTO_WEIGHT_FACTOR = 0.5
+
+def halved_weight_applies(*, positions_only: bool, tls_restart: bool,
+                          tlsin: bool, named_hold: bool,
+                          refmacat: bool) -> bool:
+    """Whether a refinement runs at `AUTO_WEIGHT_FACTOR` of AUTO's weight:
+    whole-model refinement by refmac5, the form the factor was measured on.
+    A coordinates-only refinement, a TLS restart or supplied TLSIN, a
+    refinement holding named residues (a hand correction's local route) and
+    refmacat's route run once, at the keywords' own weight."""
+    return not (positions_only or tls_restart or tlsin or named_hold
+                or refmacat)
+
+
+#: A `weight` keyword line that asks for REFMAC's automatic weighting
+#: and nothing else.
+_WEIGHT_AUTO = re.compile(r"^\s*weig\w*\s+auto\s*$", re.I)
+
+#: The matrix weight REFMAC reports for each cycle of an AUTO run.
+_WEIGHT_MATRIX = re.compile(r"Weight matrix\s+([0-9.Ee+-]+)")
+
+#: The lines in which REFMAC (refmac5: "Dictionary files for restraints")
+#: and servalcat's refmacat ("Reading monomers from") name the monomer
+#: library they read. One of them must name the aligned library.
+_LIBRARY_LINES = (re.compile(r"Dictionary files for restraints\s*:\s*(\S+)"),
+                  re.compile(r"Reading monomers from\s+(\S+)"))
+
+
+#: The largest fraction of a model's hydrogens a refinement may fail to
+#: write back before its result is refused. REFMAC writes back the
+#: hydrogens its library places on each residue in its chain context, so a
+#: hydrogen the library does not describe there (a 5'-terminal HO5' on a
+#: nucleotide, measured on one entry: 4 of 2223) is not written. Such a
+#: hydrogen is named in the record, a hydrogen added is never accepted, and
+#: a loss past this fraction is a refinement that did not carry the model's
+#: hydrogens and is refused.
+HYDROGENS_NOT_WRITTEN_BACK_MAX_FRACTION = 0.02
+
+
+#: REFMAC's sparse solver prints its iterations as `iters N ...`; a NaN
+#: there means the normal matrix could not be solved and the shifts that
+#: follow are not a refinement.
+_SOLVER_NAN = re.compile(r"^\s*iters\s+\d+\s+.*\bNaN\b", re.M)
+
+
+class RefinementDiverged(RefmacFailed):
+    """REFMAC's solver returned NaN. The same refinement of this model
+    would do the same, so the scope is ROUTE."""
+    scope = "ROUTE"
+
+
+def diverged(log: str) -> str | None:
+    """Why a refinement's log shows its solver failed, or None. An R-free
+    that rises is not read here: that is the judge's to weigh."""
+    n_nan = len(_SOLVER_NAN.findall(log or ""))
+    if n_nan:
+        return (f"REFMAC's solver returned NaN in {n_nan} iteration "
+                f"line(s), so the normal matrix was not solved")
+    return None
+
+
+class RestraintLibraryNotUsed(RefmacFailed):
+    """The refinement program did not read the aligned monomer library, or
+    it could not be built. The run's environment, not the model, is at
+    fault, so nothing it wrote is used."""
+    scope = "ENVIRONMENT"
+
+
+def library_named_in_log(log: str) -> list:
+    """Every monomer-library location REFMAC or refmacat names in `log`."""
+    found = []
+    for rx in _LIBRARY_LINES:
+        found += [m.group(1) for m in rx.finditer(log or "")]
+    return found
+
+
+def hydrogen_atoms(path) -> set:
+    """The hydrogen atoms of model 0, by chain, residue, atom name and
+    alternate location."""
+    import gemmi
+    st = gemmi.read_structure(str(path))
+    out = set()
+    for ch in st[0]:
+        for r in ch:
+            for a in r:
+                if a.is_hydrogen():
+                    out.add((ch.name, r.seqid.num, (r.seqid.icode or "")
+                             .strip(), r.name, a.name,
+                             a.altloc if a.altloc != "\0" else ""))
+    return out
+
+
+def keep_hydrogens_keywords(kw: list) -> tuple:
+    """The keywords with every `make` line set to use the model's own
+    hydrogens and write them out (`make hydrogen YES hout YES`).
+
+    REFMAC's default here is `make hydrogen ALL hout NO`: riding hydrogens
+    are generated for the refinement and none is written. On a model that
+    carries hydrogens the output then carries none, and the model it would
+    replace loses every one of them. `YES` uses the hydrogens the model
+    has, as riding hydrogens, and `hout YES` writes them back, so the
+    refined model holds the same hydrogens as its input. Returns the new
+    keywords and the lines changed.
+    """
+    out, changed, seen = [], [], False
+    for line in kw:
+        parts = str(line).split()
+        if parts and parts[0].lower().startswith("make"):
+            seen = True
+            new, i = [parts[0]], 1
+            got_h = got_out = False
+            while i < len(parts):
+                t = parts[i]
+                if t.lower().startswith("hydr") and i + 1 < len(parts):
+                    new += [t, "YES"]
+                    got_h = True
+                    i += 2
+                    continue
+                if t.lower() == "hout" and i + 1 < len(parts):
+                    new += [t, "YES"]
+                    got_out = True
+                    i += 2
+                    continue
+                new.append(t)
+                i += 1
+            if not got_h:
+                new += ["hydrogen", "YES"]
+            if not got_out:
+                new += ["hout", "YES"]
+            text = " ".join(new)
+            if text != str(line):
+                changed.append({"from": str(line), "to": text})
+            out.append(text)
+        else:
+            out.append(line)
+    if not seen:
+        out = ["make hydrogen YES hout YES"] + out
+        changed.append({"from": None, "to": "make hydrogen YES hout YES"})
+    return out, changed
+
+
+def _cycles_run_here(kw: list) -> int | None:
+    """The cycle count the program takes from `kw`: its last ncyc line."""
+    return cycles_asked_for(None, list(reversed(kw)))
 
 
 def cycles_asked_for(ncyc, keywords) -> int | None:
@@ -1252,6 +1486,10 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
             raise _no from exc
 
     d, converted = _ensure_mtz(d, out, guard=guard)
+    _pairs = mean_of_friedel_pairs(d, out, guard=guard)
+    _mean_of_pairs = None
+    if _pairs is not None:
+        d, _mean_of_pairs = _pairs
     cols = detect_columns(str(d), observation=observation)
     kw = list(keywords or DEFAULT_KEYWORDS)
     from . import anchor as _anchor
@@ -1265,6 +1503,18 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         _anchor.keywords(str(m), hold, HOLD_SIGMA_A))) if hold else [])
     if hold:
         kw += _hold_lines
+    # ZERO-OCCUPANCY ATOMS ARE HELD FIXED. The depositor declared them
+    # unobserved; they add nothing to the calculated structure factors and
+    # are a question for the depositor, not for this refinement. Each is
+    # restrained where it is and returned to its input coordinates after
+    # the run (asserted below). An atom of a residue held whole is held by
+    # that residue's lines already.
+    _held_res = {(str(c), int(n)) for c, n in hold}
+    _zero = [z for z in _anchor.zero_occupancy_atoms(str(m))
+             if (z[0], int(z[1])) not in _held_res]
+    _zero_lines = (_anchor.atom_keywords(_zero, HOLD_SIGMA_A)
+                   if _zero and cycles_asked_for(ncyc, kw) != 0 else [])
+    kw += _zero_lines
 
     # What this run does differently from the one that made the model.
     #
@@ -1311,6 +1561,13 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
     _positions_changed = None
     if positions_only:
         kw, _positions_changed = positions_only_keywords(kw)
+    # HYDROGENS ARE CARRIED THROUGH. A model that carries hydrogens is
+    # refined with them and written with them, and the written model must
+    # hold the same hydrogens by name (asserted after the run).
+    _h_in = hydrogen_atoms(m)
+    _h_changed = None
+    if _h_in:
+        kw, _h_changed = keep_hydrogens_keywords(kw)
     # Intensities are recognised and refused here, with the reason, and are
     # not passed to REFMAC as `IP=`. REFMAC's keyword reference states of
     # that option: "In the current version this option works only with twin
@@ -1395,9 +1652,140 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
     # on disk is not enough to run it: it reads `environ.def` through $CINCL
     # and otherwise stops with "refmac5: Cannot open environ.def", a message
     # naming neither CCP4 nor the variable. See depverdict/ccp4.py.
-    proc, how = ccp4.run(argv, input=script, timeout=7200)
+    # THE MONOMER LIBRARY. Every REFMAC and refmacat process reads the
+    # aligned library (`depverdict.refine.restraint_library`) through
+    # CLIBD_MON, passed in `extra_env` because CCP4's setup script, which
+    # `ccp4.run` sources, sets CLIBD_MON itself and only `extra_env` is
+    # re-exported after it. The log must name the library afterwards.
+    from . import restraint_library as _rl
+    try:
+        _lib = _rl.aligned_library()
+    except _rl.LibraryUnavailable as exc:
+        raise RestraintLibraryNotUsed(
+            f"the aligned monomer library could not be built: {exc}. "
+            f"Nothing was refined.") from exc
+    _env = {"CLIBD_MON": _lib["clibd_mon"]}
+
+    # THE X-RAY WEIGHT. A refinement with cycles whose keywords ask for
+    # REFMAC's automatic weight runs first as written, and then at
+    # `AUTO_WEIGHT_FACTOR` of the matrix weight that run reached.
+    _weight = None
+    _first_pass_failed = None
+    _auto = [i for i, k in enumerate(kw) if _WEIGHT_AUTO.match(str(k))]
+    # The halved weight was measured on whole-model refinement by refmac5
+    # and applies there only: not to a coordinates-only refinement, a TLS
+    # restart or a supplied TLSIN, a refinement holding named residues (the
+    # local route of a hand correction), or refmacat's route.
+    _halved_applies = halved_weight_applies(
+        positions_only=positions_only, tls_restart=_restart is not None,
+        tlsin=bool(tlsin), named_hold=bool(_named_hold), refmacat=bool(route))
+    if _auto and not _halved_applies:
+        _weight = {
+            "rule": ("as the keywords state, one pass: the halved weight "
+                     "applies to whole-model refinement by refmac5 only, "
+                     "the form it was measured on"),
+            "auto_matrix_weight": None, "matrix_weight_used": None}
+    if _auto and _halved_applies \
+            and cycles_asked_for(None, list(reversed(kw))) != 0:
+        _wdir = out / "auto_weight_pass"
+        _wdir.mkdir(exist_ok=True)
+        _w_xyz = safe_destination(_wdir, "refined.mmcif", guard=guard)
+        _w_hkl = safe_destination(_wdir, "refined.mtz", guard=guard)
+        _w_log = safe_destination(_wdir, "refmac.log", guard=guard)
+        safe_destination(_wdir, "refined.pdb", guard=guard)
+        _argv1 = [exe] + [str(_wdir / "refined.mmcif") if a == str(xyzout)
+                          else str(_wdir / "refined.mtz") if a == str(hklout)
+                          else a for a in argv[1:]]
+        _p1, _how1 = ccp4.run(_argv1, input=script, timeout=7200,
+                              extra_env=_env)
+        _log1 = (_p1.stdout or "") + "\n" + (_p1.stderr or "")
+        _w_log.write_text(_log1)
+        _ws = _WEIGHT_MATRIX.findall(_log1)
+        if _p1.returncode != 0:
+            # The program failed on this model as asked, which no weight
+            # changes: the failure is reported below as for any run, with
+            # the program's own words and the dictionary diagnosis.
+            _first_pass_failed = (_p1, _how1)
+        elif not _ws:
+            raise RefmacFailed(
+                f"the first pass at weight AUTO, which sets the X-ray "
+                f"weight of this refinement, exited {_p1.returncode} and "
+                f"reported {len(_ws)} matrix weight(s), so no weight could "
+                f"be derived and nothing was refined. See {_w_log}.")
+    if _auto and _halved_applies and _first_pass_failed is None \
+            and cycles_asked_for(None, list(reversed(kw))) != 0:
+        _w_auto = float(_ws[-1])
+        _w_used = AUTO_WEIGHT_FACTOR * _w_auto
+        kw_run = list(kw)
+        for i in _auto:
+            kw_run[i] = "weight MATRIX %.6g" % _w_used
+        script = "\n".join([labin] + kw_run + ["END", ""])
+        safe_destination(out, "refmac_keywords_run.txt",
+                         guard=guard).write_text(script)
+        _weight = {
+            "rule": (f"{AUTO_WEIGHT_FACTOR} of the matrix weight REFMAC's "
+                     f"weight AUTO reached in a first pass on the same "
+                     f"model, reflections and keywords"),
+            "auto_matrix_weight": _w_auto,
+            "matrix_weight_used": _w_used,
+            "factor": AUTO_WEIGHT_FACTOR,
+            "first_pass_log": str(_w_log),
+            "keywords_run": str(out / "refmac_keywords_run.txt"),
+            "keyword_file_states": (
+                "refmac_keywords.txt holds the keywords as asked, with "
+                "weight AUTO; refmac_keywords_run.txt holds those the "
+                "second pass ran, with the matrix weight")}
+
+
+    if _first_pass_failed is not None:
+        proc, how = _first_pass_failed
+    else:
+        proc, how = ccp4.run(argv, input=script, timeout=7200,
+                             extra_env=_env)
     log = (proc.stdout or "") + "\n" + (proc.stderr or "")
     logout.write_text(log)
+    if _weight is not None and _weight.get("auto_matrix_weight"):
+        # THE HALVED WEIGHT, WHERE IT DIVERGES. On one model (protein and
+        # DNA refined with its own hydrogens) REFMAC's solver returned NaN
+        # from the sixth cycle at half the AUTO weight,
+        # while the first pass at AUTO, on the same keywords otherwise,
+        # converged. Where that happens on refmac5's route the first pass
+        # is the result: its outputs replace the halved pass's, the record
+        # says why, and the halved pass's log is kept beside them.
+        _why_div = diverged(log) if proc.returncode == 0 else None
+        if _why_div and not route and _p1.returncode == 0 \
+                and diverged(_log1) is None \
+                and pathlib.Path(_w_xyz).is_file() \
+                and pathlib.Path(_w_hkl).is_file():
+            _kept = safe_destination(out, "refmac_halved_weight_diverged.log",
+                                     guard=guard)
+            _kept.write_text(log)
+            shutil.copyfile(_w_xyz, xyzout)
+            shutil.copyfile(_w_hkl, hklout)
+            if (_wdir / "refined.pdb").is_file():
+                shutil.copyfile(_wdir / "refined.pdb", pdbout)
+            proc, how, log = _p1, _how1, _log1
+            logout.write_text(log)
+            _weight.update({
+                "fell_back_to_the_auto_pass": True,
+                "fell_back_because": _why_div,
+                "matrix_weight_used": None,
+                "halved_pass_log": str(_kept),
+                "rule_as_run": (
+                    "the refinement at half the AUTO weight diverged, so "
+                    "the first pass at weight AUTO, which converged, is the "
+                    "result")})
+        for _f in (_w_xyz, _w_hkl, _wdir / "refined.pdb"):
+            pathlib.Path(_f).unlink(missing_ok=True)
+    _named = library_named_in_log(log)
+    _library_used = {
+        "directory": _lib["directory"], "key": _lib["key"],
+        "rule_version": _lib["rule_version"],
+        "named_in_the_log": _named,
+        "what_this_is": (
+            "CCP4's monomer library with the 20 standard amino acids "
+            "aligned to Engh and Huber 2001 (depverdict.refine."
+            "restraint_library), read through CLIBD_MON")}
     if proc.returncode != 0 and "environ.def" in log:
         raise RefmacFailed(
             f"refmac5 could not read its own environment (environ.def). It was "
@@ -1411,6 +1799,15 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
     # one. The record travels on the exception.
     if not unchanged["intact"]:
         raise InputCorrupted(unchanged, "the refinement")
+    if proc.returncode == 0 and (
+            not _named or any(not str(n).startswith(_lib["directory"])
+                              for n in _named)):
+        raise RestraintLibraryNotUsed(
+            f"the refinement program's log names the monomer library "
+            f"{_named or 'nowhere'}, not the aligned library at "
+            f"{_lib['directory']}, so the refinement was not restrained "
+            f"to the targets it was meant to be. The output is not used. "
+            f"See {logout}.")
     if proc.returncode != 0 or not xyzout.exists():
         hint = ""
         # The components REFMAC itself names as lacking a dictionary, or
@@ -1564,9 +1961,20 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         "keywords": list(kw),
         "keywords_are": ("supplied by the caller" if keywords
                          else "this wrapper's default block"),
+        "restraint_library": _library_used,
+        "x_ray_weight": _weight or {
+            "rule": ("as the keywords state: no weight AUTO line, or no "
+                     "cycles, so one pass ran")},
+        "hydrogens": {
+            "in_input": len(_h_in),
+            "keywords_changed": _h_changed,
+            "kept": (None if not _h_in else
+                     "every hydrogen of the input is in the written model, "
+                     "by name (asserted)")},
         "keyword_file": str(kwout),
         "reflections_used": str(d),
         "converted_from_mmcif": converted,
+        "mean_amplitude_from_friedel_pairs": _mean_of_pairs,
         "columns": cols,
         "xyzout": str(xyzout),
         "hklout": str(hklout),
@@ -1612,6 +2020,38 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         **parse_r_factors(log),
         "caveat": R_FACTOR_LIMITS,
     }
+    _div = diverged(log) if _cycles_run_here(kw) != 0 else None
+    if _div:
+        _no = RefinementDiverged(
+            f"the refinement diverged: {_div}. The model it wrote is not "
+            f"a refinement and is not used. See {logout}"
+            + (f"; the matrix weight was {_weight['matrix_weight_used']:.4g},"
+               f" half of the {_weight['auto_matrix_weight']:.4g} weight "
+               f"AUTO reached in its first pass"
+               if _weight and _weight.get("matrix_weight_used") else "")
+            + ".")
+        _no.result = {"xyzout": str(xyzout), "log": str(logout),
+                      "x_ray_weight": _weight}
+        raise _no
+    if _zero_lines:
+        _imposed = _anchor.restraint_count(log)
+        _expected = len(_hold_lines) + len(_zero_lines)
+        if not _imposed or _imposed < _expected:
+            raise RefmacFailed(
+                f"{len(_zero_lines)} zero-occupancy atom(s) were to be held "
+                f"(with {len(_hold_lines)} other held atom(s)) and the "
+                f"program reports imposing {_imposed} harmonic "
+                f"restraint(s), so the hold did not take effect. The "
+                f"refined model is not used.")
+        result["zero_occupancy_held"] = {
+            "atoms": len(_zero), "sigma_A": HOLD_SIGMA_A,
+            "restraints_imposed": _imposed,
+            **_anchor.restore_atoms(str(m), str(xyzout), _zero),
+            "what_this_means": (
+                "every atom at occupancy zero was restrained where it was "
+                "and written back at its input coordinates, so the "
+                "refinement did not move an atom the depositor declared "
+                "unobserved")}
     if hold:
         _imposed = _anchor.restraint_count(log)
         if not _imposed:
@@ -1690,6 +2130,30 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
                 "anisotropic rows there under a statement that says "
                 "residual, so it is a by-product of a measurement and is "
                 "not a model to carry forward")
+
+    if _h_in and _cycles_run_here(kw) != 0:
+        # THE HYDROGEN POSTCONDITION: the written model carries every
+        # hydrogen of the input, by chain, residue, atom name and
+        # alternate location. A refinement that dropped or renamed them
+        # would replace a model with hydrogens by one without.
+        _h_out = hydrogen_atoms(result["xyzout"])
+        _lost, _new = sorted(_h_in - _h_out), sorted(_h_out - _h_in)
+        if _new or len(_lost) > (HYDROGENS_NOT_WRITTEN_BACK_MAX_FRACTION
+                                 * len(_h_in)):
+            _no = RefmacFailed(
+                f"the input carries {len(_h_in)} hydrogen(s) and the "
+                f"refined model does not carry the same set: {len(_lost)} "
+                f"missing and {len(_new)} not in the input (first "
+                f"{(_lost or _new)[0]}). The refined model would replace "
+                f"the input's hydrogens, so it is not used.")
+            _no.scope = "ROUTE"
+            raise _no
+        result["hydrogens"]["kept"] = (
+            f"{len(_h_out)} of the input's {len(_h_in)} hydrogen(s) are in "
+            f"the written model by name, and none was added")
+        result["hydrogens"]["not_written_back"] = [
+            f"{c}/{n}{i} {r} {a}" + (f" alt {al}" if al else "")
+            for c, n, i, r, a, al in _lost]
 
     if positions_only:
         # THE POSTCONDITION, on what the program says it was told and on
