@@ -376,7 +376,8 @@ def main(argv: list[str] | None = None) -> int:
                          "routes_exhausted (the end of the package's own "
                          "policy), "
                          "decision_refused, "
-                         "declined_on_evidence, maps_stale, "
+                         "declined_on_evidence, environment_failed, "
+                         "maps_stale, "
                          "not_judged, operation_failed, oscillating, "
                            "phases_exhausted or "
                          "rejected. "
@@ -1364,8 +1365,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\n  WHAT THIS DOES NOT ESTABLISH: "
                       f"{res['what_this_does_not_establish']}")
         # The exit status is `endtoend.loop_status`'s: `2` where the run
-        # could not complete (`operation_failed`, `maps_stale`, or a
-        # stop reason nobody registered), `3` where it stopped before a
+        # could not complete (`operation_failed`, `environment_failed`,
+        # `maps_stale`, or a stop reason nobody registered), `3` where it
+        # stopped before a
         # verdict of its own or nothing judged its proposals (`budget`,
         # `caller_stopped`, `decision_refused`, `phases_exhausted`,
         # `not_judged`) or carried on past an operation that raised, and

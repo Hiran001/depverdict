@@ -122,6 +122,10 @@ BOND_TYPES = ("Covale", "Disulf", "MetalC")
 class HandCorrectionCouldNotRun(RuntimeError):
     """A tool the correction needs is absent. Nothing is offered as a
     result, and the record's `output` is None."""
+    #: A tool or input this correction needs is absent here, which holds
+    #: at every site of the model, so the correction is closed for the
+    #: rest of the run and the run continues (`depverdict.refusal`).
+    scope = "ROUTE"
 
     def __init__(self, message: str, record: dict | None = None):
         super().__init__(message)
@@ -131,6 +135,9 @@ class HandCorrectionCouldNotRun(RuntimeError):
 class HandNotCorrectable(ValueError):
     """The correction cannot be carried out as asked. Nothing is offered
     as a result."""
+    #: A property of this site stops the correction, and it says nothing
+    #: about any other site (`depverdict.refusal`).
+    scope = "SITE"
 
     def __init__(self, message: str, record: dict | None = None):
         super().__init__(message)

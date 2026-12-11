@@ -2623,10 +2623,15 @@ def improve(model: str, structure_factors: str, out_dir: str,
     It stops on a registered condition and on no other:
     `converged`, `rejected`, `oscillating`, `budget`, `not_judged`,
     `maps_stale`, `declined_on_evidence`, `operation_failed`,
-    `decision_refused`, `phases_exhausted`, `caller_stopped` or
-    `routes_exhausted`, the end of the package's own policy, which is a
-    completed run. The `execution` line reads the run as the end-to-end
-    route does: a run that carried on past an operation that raised is
+    `environment_failed`, `decision_refused`, `phases_exhausted`,
+    `caller_stopped` or `routes_exhausted`, the end of the package's own
+    policy, which is a completed run. A refusal names its scope: a site
+    refused for a property of the site is declined and the run continues,
+    an operation refused for a reason that holds anywhere in the model is
+    closed for the rest of the run, and a tool that is absent or fails on
+    a known-good input stops the run on `environment_failed`. The
+    `execution` line reads the run as the end-to-end route does: a run that
+    carried on past an operation that raised naming no scope is
     `completed_with_failures`, and each such operation is listed.
     `declined_on_evidence` is the one that separates
     an operation correctly refusing every site it was given, because

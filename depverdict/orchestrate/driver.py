@@ -12,9 +12,18 @@ The driver does not choose. It holds no heuristic that picks an
 operation, no mapping from a flag class to a route, and no ranking. The
 caller supplies a decision; the driver executes it, measures the result
 against quantities the operation does not optimise, and accepts or rolls
-back. The caller that decides is typically a language model reading the
-state brief and the catalogue, and a decision tree inside the driver
-would overrule it without saying so.
+back. The command line, the server and the end-to-end chain pass the
+package's own policy as the caller (`policy.chooser`), a deterministic
+ranking of what the state implies; any other caller, an agent among them,
+supplies decisions in the same shape. A decision rule inside the driver
+would overrule the caller without saying so, so there is none.
+
+What happens after an operation refuses is decided by the scope the
+refusal names (`depverdict.refusal`), not by the operation's identity:
+a site refusal declines that site, a route refusal closes that operation
+for the rest of the run, an environment failure stops the run, and a
+raise with no declared scope closes the operation and is listed as a
+failure while the run continues.
 
 The driver owns the arguments in `DRIVER_SUPPLIES` and refuses a
 decision that supplies one:
@@ -68,6 +77,7 @@ import traceback
 
 import gemmi
 
+from .. import refusal as _refusal
 from ..refine import cycle as _cycle
 from . import catalogue as _catalogue
 from . import phases as _phases
@@ -123,6 +133,35 @@ OPERATION_FAILED = "OPERATION_FAILED"
 #: in `outcomes`.
 DECLINED_ON_EVIDENCE = "DECLINED_ON_EVIDENCE"
 
+#: The operation refused at one site, for a property of that site (scope
+#: SITE, `depverdict.refusal`): a declared metal or covalent link in a zone,
+#: an engine that runs elsewhere and failed on this zone's input. Nothing
+#: was written and the site is listed in the run record's `sites_declined`.
+#: It is a decline, not a failure, and the run continues.
+DECLINED_AT_SITE = "DECLINED_AT_SITE"
+
+#: The operation refused for a reason that holds anywhere in this model
+#: (scope ROUTE), or because the run's evidence cannot serve (scope
+#: RUN_EVIDENCE). Nothing was written. The row's `closes_operations`
+#: names what is closed for the rest of the run, which the package's
+#: policy does not propose again, and the run continues.
+ROUTE_CLOSED = "ROUTE_CLOSED"
+
+#: The operations whose evidence is the run's map or the run's reflection
+#: file read as density (`maps` or `sf`), read from the catalogue's own
+#: declaration of each operation's evidence argument. A refusal of the
+#: run's evidence closes these. A refinement, whose evidence argument is
+#: the reflection file it refines against (`mtz`), is not among them: it
+#: makes its own maps and refuses for itself.
+MAP_READING_EVIDENCE = ("maps", "sf")
+
+
+def map_reading_operations() -> list:
+    return sorted(op.id for op in _catalogue.OPERATIONS
+                  if getattr(op, "evidence_argument", "")
+                  in MAP_READING_EVIDENCE)
+
+
 #: The exception types that mean the operation examined the evidence and
 #: found nothing it may write: `fix.AllDeclined` (every site refused),
 #: `fix.NothingProposed` (given none) and `place_waters.NothingToPlace`
@@ -130,18 +169,10 @@ DECLINED_ON_EVIDENCE = "DECLINED_ON_EVIDENCE"
 #: Matched by type name, so the driver imports no operation module.
 DECLINED_TYPES = ("AllDeclined", "NothingProposed", "NothingToPlace")
 
-#: Corrections made at one site whose raise does not end the run, as a
-#: whole-model refinement that cannot be run does not (`refine.refmac`,
-#: its own branch in `run`). The cycle stays `OPERATION_FAILED`, its row
-#: says what was raised, the run's `operations_failed` lists it, and the
-#: caller is asked again; a caller reading its history, as
-#: `policy.decide_next` does, does not propose the same decision twice.
-#:
-#: A refusal at one site (a placement that cannot be made, a read-back
-#: that does not carry the hand, a link the refinement could not apply, a
-#: tool absent) is a statement about that site and says nothing about any
-#: other site or phase. The policy screens the refusals it can see in the
-#: state before proposing.
+#: The hand corrections. Their refusals declare a scope
+#: (`HandNotCorrectable` SITE, `HandCorrectionCouldNotRun` ROUTE), and any
+#: other raise is UNDECLARED, as for every operation: the run continues,
+#: the cycle is listed in `operations_failed` and the operation is closed.
 CONTINUES_PAST_A_RAISE = ("protein.fix_ca_hand", "ligand.rebuild_hand")
 
 #: Ligand routes whose write moves the one component the decision names
@@ -206,7 +237,7 @@ def _refused_entry(decision: dict, exc: Exception, n: int) -> dict:
 OPERATION_REASON_MAX = 600
 
 OUTCOMES = (ACCEPTED, ROLLED_BACK, NOT_JUDGED, NO_WRITE,
-            DECLINED_ON_EVIDENCE,
+            DECLINED_ON_EVIDENCE, DECLINED_AT_SITE, ROUTE_CLOSED,
             REFUSED_BY_OPERATION, OPERATION_FAILED)
 
 #: Arguments the driver supplies and a caller may not. The module
@@ -350,7 +381,9 @@ class AnnotationNotCarried(DriverError):
     """A refinement's model could not be merged onto the model it was
     refined from, so its annotation (`_exptl`, `_struct_asym`, the
     declared links) would be lost. The cycle fails rather than keep a
-    model a validation request would refuse."""
+    model a validation request would refuse. The same merge would be
+    refused for any refinement of this model, so the scope is ROUTE."""
+    scope = _refusal.ROUTE
 
 
 class DecisionRefused(DriverError):
@@ -397,7 +430,70 @@ def _failed_entry(row: dict) -> dict:
             "operation_id": (row.get("decision") or {}).get("operation_id"),
             "where": (row.get("decision") or {}).get("where"),
             "raised": raised.get("type"),
+            "scope": raised.get("scope"),
             "reason": first[:300]}
+
+
+#: How far a held zero-occupancy atom may be from its input position in a
+#: written model, in Angstrom: the precision of a coordinate in the file.
+ZERO_OCCUPANCY_HELD_A = 0.0015
+
+
+def zero_occupancy_held(model_in: str, model_out: str) -> dict:
+    """Whether every atom `model_in` carries at occupancy zero is in
+    `model_out` at occupancy zero and within `ZERO_OCCUPANCY_HELD_A` of its
+    input position. Returns `held`, the count, and `why` naming the first
+    atom that was not."""
+    def zeros(path, only=None):
+        st = gemmi.read_structure(str(path))
+        out = {}
+        for ch in st[0]:
+            for r in ch:
+                ins = (r.seqid.icode or "").strip()
+                for a in r:
+                    alt = a.altloc if a.altloc not in ("\0", " ") else ""
+                    k = (ch.name, r.seqid.num, ins, r.name, a.name, alt)
+                    if (only is None and a.occ == 0.0) or \
+                            (only is not None and k in only):
+                        out[k] = (a.pos, a.occ)
+        return out
+    zin = zeros(model_in)
+    rec = {"zero_occupancy_atoms_in_input": len(zin), "held": True,
+           "tolerance_A": ZERO_OCCUPANCY_HELD_A}
+    if not zin:
+        return rec
+    zout = zeros(model_out, only=set(zin))
+    bad = []
+    for k, (p, _o) in zin.items():
+        if k not in zout:
+            bad.append(f"{k[0]}/{k[1]}{k[2]} {k[3]} {k[4]} is not in the "
+                       f"written model")
+        elif zout[k][1] != 0.0:
+            bad.append(f"{k[0]}/{k[1]}{k[2]} {k[3]} {k[4]} has occupancy "
+                       f"{zout[k][1]} in the written model")
+        elif zout[k][0].dist(p) > ZERO_OCCUPANCY_HELD_A:
+            bad.append(f"{k[0]}/{k[1]}{k[2]} {k[3]} {k[4]} moved "
+                       f"{zout[k][0].dist(p):.3f} A")
+    if bad:
+        rec.update({"held": False, "n_changed": len(bad),
+                    "why": f"{len(bad)} of {len(zin)} changed; the first: "
+                           + bad[0]})
+    return rec
+
+
+#: The standard-geometry count of each model file this process has
+#: counted, by content digest, so a cycle's input is counted once.
+_SG_COUNTS: dict = {}
+
+
+def standard_geometry_of(path: str, work_dir) -> dict:
+    """`validate.standard_geometry.count` of one model, kept by digest."""
+    from ..validate import standard_geometry as _sg
+    key = digest(path)
+    if key not in _SG_COUNTS:
+        pathlib.Path(work_dir).mkdir(parents=True, exist_ok=True)
+        _SG_COUNTS[key] = _sg.count(str(path), work_dir=str(work_dir))
+    return {**_SG_COUNTS[key], "model": str(path), "sha256": key}
 
 
 # ------------------------------------------------------------- utilities
@@ -2182,7 +2278,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         if record is None:
             record = getattr(exc, "result", None)
         raised = {"type": type(exc).__name__, "message": str(exc)[:2000],
-                  "traceback": traceback.format_exc()[-2000:]}
+                  "traceback": traceback.format_exc()[-2000:],
+                  "scope": _refusal.scope_of(exc)}
     if isinstance(record, dict):
         op_record_path = str(out / "operation_record.json")
         pathlib.Path(op_record_path).write_text(
@@ -2298,6 +2395,7 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                 try:
                     if pathlib.Path(_v).is_file():
                         raised = raised or {
+                            "scope": _refusal.UNDECLARED,
                             "type": "UnrecognisedOutputKey",
                             "message": (
                                 f"the operation's record names the "
@@ -2318,6 +2416,7 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         # as an operation whose acceptance conditions declined
         # everything.
         raised = raised or {
+            "scope": _refusal.UNDECLARED,
             "type": "MissingOutput",
             "message": (f"the operation's record names {model_out} as its "
                         f"output and no such file exists, so nothing was "
@@ -2329,7 +2428,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         try:
             _one, _note = one_block_model(model_out, model_in, out)
         except Exception as exc:                              # noqa: BLE001
-            raised = {"type": type(exc).__name__, "message": str(exc)}
+            raised = {"type": type(exc).__name__, "message": str(exc),
+                      "scope": _refusal.scope_of(exc)}
             model_out = None
         else:
             if _note:
@@ -2368,6 +2468,10 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         _rt = (raised or {}).get("type") if isinstance(raised, dict) \
             else type(raised).__name__
         if _rt in DECLINED_TYPES:
+            if isinstance(raised, dict):
+                raised.pop("scope", None)
+                raised["scope_not_applied_because"] = (
+                    "a decline on evidence, told apart by its type")
             _said = ((raised or {}).get("message")
                      if isinstance(raised, dict) else str(raised)) or ""
             # What was declined before the writer saw it, counted in the
@@ -2390,9 +2494,55 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                 "What the operation said: " + str(_said)[:400]
                 + _built_note))
             return row
+        # THE SCOPE DECIDES WHAT HAPPENS NEXT (`depverdict.refusal`).
+        _scope = (raised.get("scope") if isinstance(raised, dict)
+                  else None)
+        if not _refusal.valid(_scope):
+            _scope = _refusal.UNDECLARED
+        if isinstance(raised, dict):
+            raised["scope"] = _scope
+            raised["scope_means"] = _refusal.MEANS[_scope]
+        _said = " ".join(str((raised or {}).get("message")
+                             if isinstance(raised, dict) else raised)
+                         .split())[:400]
+        _oid = decision["operation_id"]
+        if _scope == _refusal.SITE:
+            row.update(_finish(
+                row, started, DECLINED_AT_SITE,
+                "the operation refused at this site, for a property of "
+                "the site, which says nothing about any other site; "
+                "nothing was written. What the operation said: " + _said))
+            return row
+        if _scope == _refusal.ROUTE:
+            row["closes_operations"] = [_oid]
+            row.update(_finish(
+                row, started, ROUTE_CLOSED,
+                f"the operation refused for a reason that holds anywhere "
+                f"in this model, so {_oid} is closed for the rest of the "
+                f"run; nothing was written. What the operation said: "
+                + _said))
+            return row
+        if _scope == _refusal.RUN_EVIDENCE:
+            # What this closes is decided by `run`, which knows whether the
+            # maps were already refreshed once: the first refusal closes
+            # nothing, so the operation may run again on refreshed maps.
+            row["run_evidence_refused"] = True
+            row.update(_finish(
+                row, started, ROUTE_CLOSED,
+                "the operation refused the run's map or reflections as "
+                "evidence; nothing was written. What the operation said: "
+                + _said))
+            return row
+        if _scope == _refusal.UNDECLARED:
+            row["closes_operations"] = [_oid]
         row.update(_finish(row, started, OPERATION_FAILED,
                            "the operation raised, so nothing was written "
-                           "and nothing is concluded from this cycle"))
+                           "and nothing is concluded from this cycle"
+                           + (" (scope ENVIRONMENT: the run stops)"
+                              if _scope == _refusal.ENVIRONMENT else
+                              " (no scope declared: the operation is "
+                              "closed, the run continues, and this cycle "
+                              "is listed as a failure)")))
         return row
     if model_out is None:
         rec = record or {}
@@ -2546,6 +2696,20 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                 f"kept: {exc}"))
             return row
 
+    # ZERO-OCCUPANCY ATOMS ARE HELD FIXED. An atom the cycle's input
+    # carries at occupancy zero is one the depositor declared unobserved,
+    # reported to them as a readiness item. A write that moves one, gives
+    # it an occupancy or removes it is not kept.
+    _zo = zero_occupancy_held(model_in, model_out)
+    row["zero_occupancy_held"] = _zo
+    if not _zo["held"]:
+        row.update(_finish(
+            row, started, ROLLED_BACK,
+            "the write changed an atom the input carries at occupancy "
+            "zero, which is held fixed for the depositor to decide on: "
+            + _zo["why"]))
+        return row
+
     # ---- 4. the state after, with the map recomputed from the new
     # coordinates
     state_after = state_of(model_out, reflections=reflections, maps=maps,
@@ -2681,11 +2845,26 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         row["zone_contacts"] = _jsonable(_zone_contacts)
         _zone_geometry = _cycle.zone_geometry(record)
         row["zone_geometry"] = _jsonable(_zone_geometry)
+    # THE STANDARD-GEOMETRY COUNT (criteria version 13): every refinement
+    # is counted on its input and its result by the local instrument, and
+    # the criterion is required, so a count that could not be made leaves
+    # the cycle NOT JUDGED rather than passing it.
+    _is_refinement = (_composition is None and _cycle.judged_as_a_refinement(
+        decision.get("operation_id"), resolved["record"].get("claim")))
+    _sg_count = None
+    _require = tuple(REQUIRE)
+    if _is_refinement:
+        from ..validate import standard_geometry as _sg_mod
+        _sg_dir = out / "standard_geometry"
+        _sg_count = _sg_mod.compare(standard_geometry_of(model_in, _sg_dir),
+                                    standard_geometry_of(model_out, _sg_dir))
+        row["standard_geometry_count"] = _jsonable(_sg_count)
+        _require = _require + (_cycle.STANDARD_GEOMETRY_KEY,)
     verdict = _cycle.judge(
-        before, after, r_free_interval=_rfi, require=REQUIRE,
+        before, after, r_free_interval=_rfi, require=_require,
         zone_contacts=_zone_contacts, zone_geometry=_zone_geometry,
-        refinement=(_composition is None and _cycle.judged_as_a_refinement(
-            decision.get("operation_id"), resolved["record"].get("claim"))),
+        standard_geometry_count=_sg_count,
+        refinement=_is_refinement,
         standard_geometry=_cycle.judged_as_standard_geometry(
             resolved["record"].get("claim")),
         against_input=_against,
@@ -2766,7 +2945,20 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     }
 
     # ---- 6. accept or roll back
-    if verdict.get("not_judged"):
+    if verdict.get("not_judged") and _is_refinement and not _raised and \
+            set(verdict.get("required_but_not_compared") or []) == {
+                _cycle.STANDARD_GEOMETRY_KEY}:
+        # A refinement whose standard-geometry count could not be made is
+        # not kept, and the same count would fail for every refinement of
+        # this model, so the operation is closed and the run continues.
+        row["closes_operations"] = [decision["operation_id"]]
+        row["not_judged_closes_route"] = True
+        outcome, why = NOT_JUDGED, (
+            "the standard-geometry count was not made, so this "
+            "refinement was not judged and not kept, and "
+            f"{decision['operation_id']} is closed for the rest of the "
+            "run: " + str((_sg_count or {}).get("why_not")))
+    elif verdict.get("not_judged"):
         outcome, why = NOT_JUDGED, (
             "the primary criteria were not compared, so nothing was "
             "established about this cycle and the model was not kept: "
@@ -3356,9 +3548,18 @@ def run(model: str, choose, out_dir: str, *,
     the end of the pipeline and the run stops on `routes_exhausted`,
     with what the policy said and what the last route said beside it.
 
-    Every cycle whose operation raised is listed in `operations_failed`
-    whatever the run then stopped on, because the loop carries on past a
-    whole-model refinement that cannot run.
+    What happens after an operation refuses is decided by the scope the
+    refusal names (`depverdict.refusal`). A SITE refusal is a decline of
+    that site (`DECLINED_AT_SITE`, listed in `sites_declined`) and the run
+    continues. A ROUTE refusal closes that operation for the rest of the
+    run (`ROUTE_CLOSED`, listed in `routes_closed`), and the package's own
+    policy does not propose it again. A refusal of the run's evidence
+    (RUN_EVIDENCE) refreshes the maps once; a second one closes every
+    operation that reads the map. An ENVIRONMENT failure stops the run on
+    `environment_failed`. A raise that names no scope closes that
+    operation and the run continues, the cycle listed in
+    `operations_failed` whatever the run then stopped on, so the run reads
+    as completed with failures and never as a decline.
 
     The stop conditions are the keys of `cycle.CRITERIA["stop_when"]`.
     Every reason this function returns is one of them, which is
@@ -3549,6 +3750,10 @@ def run(model: str, choose, out_dir: str, *,
     #: does not spend it; all cycles are capped at a multiple of it.
     _wrote = (ACCEPTED, ROLLED_BACK, NOT_JUDGED)
     ceiling = _cycle.CYCLE_CEILING_FACTOR * max(budget, 1)
+    #: How many times the run's evidence has been refused in this run.
+    #: The first refreshes the maps; the second closes every operation
+    #: that reads the map.
+    _evidence_refused = 0
     while stop is None:
         _n_wrote = sum(1 for r in rows if r.get("outcome") in _wrote)
         if _n_wrote >= budget or len(rows) >= ceiling:
@@ -3826,6 +4031,23 @@ def run(model: str, choose, out_dir: str, *,
         # row and gating nothing: the cycle was judged above, on
         # quantities this comparison does not touch, and a difference
         # is a WARNING for a person to read.
+        if row.get("run_evidence_refused"):
+            _evidence_refused += 1
+            if _evidence_refused == 1 and reflections:
+                # Refreshed once: the next state is measured afresh, with
+                # maps recomputed from the run's own reflections.
+                row["maps_refreshed_after_this_cycle"] = True
+                state_now = None
+            else:
+                row["closes_operations"] = sorted(
+                    set(row.get("closes_operations") or [])
+                    | set(map_reading_operations()))
+                row["why"] = (row.get("why") or "") + (
+                    ". The run's evidence was refused "
+                    + ("a second time" if _evidence_refused > 1 else
+                       "and no reflections were given to recompute it")
+                    + ", so every operation that reads the map is closed "
+                      "for the rest of the run")
         _lig = ligand_route(decision, row["model_in"]["path"])
         if _lig["ligand_route"]:
             if _dictionary_chemistry is None:
@@ -3865,8 +4087,24 @@ def run(model: str, choose, out_dir: str, *,
         # accepted at a later one and then ran out of routes does not
         # report the earlier decline as its stop reason.
         if outcome not in (NO_WRITE, OPERATION_FAILED,
-                           DECLINED_ON_EVIDENCE):
+                           DECLINED_ON_EVIDENCE, DECLINED_AT_SITE,
+                           ROUTE_CLOSED):
             no_progress = None
+        if outcome == DECLINED_AT_SITE:
+            # A refusal at one site says nothing about any other site or
+            # phase, so the caller is asked again.
+            no_progress = ("declined_on_evidence", row["why"])
+            continue
+        if outcome == ROUTE_CLOSED:
+            # The operation (or every map-reading operation) is closed for
+            # the rest of the run; the other routes remain open. A closed
+            # route is a refusal, not a failure, so a run that ends on one
+            # reports it as declined; a refusal of the run's evidence is a
+            # failure and is listed in `operations_failed`.
+            no_progress = (("operation_failed"
+                            if row.get("run_evidence_refused") else
+                            "declined_on_evidence"), row["why"])
+            continue
         if outcome in (OPERATION_FAILED, DECLINED_ON_EVIDENCE):
             # A decline on evidence is its own stop reason. `fix.apply`
             # raises `AllDeclined` when every site it was given was
@@ -3921,25 +4159,19 @@ def run(model: str, choose, out_dir: str, *,
                 no_progress = (stop, stop_detail)
                 stop = stop_detail = None
                 continue
-            elif decision.get("operation_id") == "refine.refmac":
-                # A whole-model refinement that cannot be run on this
-                # model, which happens with some TLS and anisotropic
-                # treatments, does not apply here and does not stop the
-                # run: the protein, ligand and solvent work that follows
-                # does not depend on it. The row records why.
-                no_progress = ("operation_failed", row["why"])
-                stop = stop_detail = None
-                continue
-            elif decision.get("operation_id") in CONTINUES_PAST_A_RAISE:
-                # A correction refused at its one site, which says nothing
-                # about any other site or phase (`CONTINUES_PAST_A_RAISE`).
-                # The row records why, and the run's `operations_failed`
-                # lists it.
-                no_progress = ("operation_failed", row["why"])
-                stop = stop_detail = None
-                continue
+            elif (((row.get("operation") or {}).get("raised") or {})
+                  .get("scope") == _refusal.ENVIRONMENT):
+                # A tool the run needs is absent or fails on a known-good
+                # input, so every later cycle would meet the same fault.
+                stop, stop_detail = "environment_failed", row["why"]
             else:
-                stop, stop_detail = "operation_failed", row["why"]
+                # A raise that names no scope. The operation is closed
+                # (`closes_operations` on the row), the cycle is listed in
+                # `operations_failed`, and the run continues with the
+                # other routes, so it reads as completed with failures.
+                no_progress = ("operation_failed", row["why"])
+                stop = stop_detail = None
+                continue
             break
         if outcome == NO_WRITE:
             # The operation ran and produced nothing, which is not
@@ -3961,6 +4193,16 @@ def run(model: str, choose, out_dir: str, *,
             no_progress = ("rejected", (
                 row["why"] + ". A second attempt would differ only by the "
                 "map, which the refused write did not change"))
+            continue
+        if outcome == NOT_JUDGED and row.get("not_judged_closes_route"):
+            (pathlib.Path(row["state_before"]["path"]).parent
+             / "NOT_JUDGED").write_text(
+                f"{row['why']}\n\nThe model this cycle wrote is "
+                f"{row['model_out']}. It was NOT promoted and it was NEVER "
+                f"COMPARED on the criterion named above. The operation is "
+                f"closed for the rest of the run and the run continued "
+                f"from {row['model_in']['path']}.\n")
+            no_progress = ("not_judged", row["why"])
             continue
         if outcome == NOT_JUDGED:
             # A `NOT_JUDGED` marker is written in the cycle's
@@ -4115,7 +4357,27 @@ def run(model: str, choose, out_dir: str, *,
         # `outcomes`. `endtoend` never reports a run carrying one as
         # completed.
         "operations_failed": [_failed_entry(r) for r in rows
-                              if r.get("outcome") == OPERATION_FAILED],
+                              if r.get("outcome") == OPERATION_FAILED
+                              or r.get("run_evidence_refused")],
+        # Sites the operation refused for a property of the site, which is
+        # a decline and not a failure; and the operations closed for the
+        # rest of the run, each with the cycle that closed it and why.
+        "sites_declined": [
+            {"iteration": r.get("iteration"),
+             "operation_id": (r.get("decision") or {}).get("operation_id"),
+             "where": (r.get("decision") or {}).get("where"),
+             "why": str(r.get("why") or "")[:400]}
+            for r in rows if r.get("outcome") == DECLINED_AT_SITE],
+        "routes_closed": [
+            {"iteration": r.get("iteration"),
+             "closes": list(r.get("closes_operations") or []),
+             "by": (r.get("decision") or {}).get("operation_id"),
+             "scope": (((r.get("operation") or {}).get("raised") or {})
+                       .get("scope")
+                       or ("NOT_JUDGED" if r.get("not_judged_closes_route")
+                           else None)),
+             "why": str(r.get("why") or "")[:400]}
+            for r in rows if r.get("closes_operations")],
         # On `routes_exhausted`, what the last route said where it made
         # no progress. None where the last cycle was accepted or the run
         # stopped for another reason.

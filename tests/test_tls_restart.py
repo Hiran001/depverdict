@@ -97,8 +97,21 @@ def test_a_restartable_model_no_longer_blocks_the_refinement():
     assert P._b_treatment_blocks_a_refinement(state) is not None
 
 
-def test_a_refinement_that_cannot_run_does_not_stop_the_loop():
+def test_a_refinement_that_cannot_run_does_not_stop_the_loop(tmp_path,
+                                                             monkeypatch):
+    """A refinement that raises does not stop the loop. The driver no longer
+    holds a branch for `refine.refmac` by name: the refusal's scope decides
+    (`depverdict.refusal`), and an undeclared raise closes the operation
+    and lets the run continue. Asserted on behaviour, by the end-to-end
+    control in test_routes_exhausted.py, rather than on the driver's
+    source text, which the scope rule replaced."""
+    spec = importlib.util.spec_from_file_location(
+        "_routes_exhausted",
+        pathlib.Path(__file__).with_name("test_routes_exhausted.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.test_a_failed_refinement_before_the_end_is_completed_with_failures(
+        tmp_path, monkeypatch)
     src = (pathlib.Path(P.__file__).parent / "driver.py").read_text()
-    i = src.index('elif decision.get("operation_id") == "refine.refmac":')
-    block = src[i:i + 900]
-    assert "continue" in block and 'no_progress = ("operation_failed"' in block
+    assert 'elif decision.get("operation_id") == "refine.refmac":' \
+        not in src

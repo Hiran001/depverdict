@@ -2415,7 +2415,7 @@ def _s15(state, ctx):
     if isinstance(_res, dict):
         _res = _res.get("value") if _res.get("status") == MEASURED else None
     if isinstance(_res, (int, float)) and \
-            float(_res) > _pw.LOW_RESOLUTION_LIMIT_A:
+            _pw.beyond_the_resolution_limit(_res):
         return _rec("S15_ordered_waters_at_unmodelled_difference_density",
                     NO_OPERATION,
                     f"the data reach {_res} A, short of the "
@@ -6715,6 +6715,31 @@ def _key_of_history_row(r) -> str:
     return proposal_key(oid, d.get("where"), d.get("kwargs_given"))
 
 
+def closed_operations(rows: list | None) -> dict:
+    """The operations this run's history has closed, each with the cycle
+    that closed it and why.
+
+    `driver.iterate` names, on a row, every operation that cycle closes for
+    the rest of the run (`closes_operations`): the operation itself where
+    it refused for a reason that holds anywhere in the model (scope ROUTE)
+    or raised naming no scope, every operation that reads the map where
+    the run's evidence was refused twice, and a refinement whose
+    standard-geometry count could not be made. A closed operation is not
+    proposed again, so a refusal that would recur at every site costs one
+    cycle and not one per site, and does not run the driver's refused-
+    decision count up to its limit.
+    """
+    out: dict = {}
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        for oid in r.get("closes_operations") or []:
+            out.setdefault(str(oid), {
+                "closed_by_iteration": r.get("iteration"),
+                "why": str(r.get("why") or "")[:300]})
+    return out
+
+
 #: The operations that correct a hand toward the declared component. A
 #: kept cycle of one of them is what a follow-up refinement follows.
 HAND_CORRECTION_OPERATIONS = ("protein.fix_ca_hand", "ligand.rebuild_hand")
@@ -6758,6 +6783,8 @@ def follow_up_refinement(d: dict, rows: list | None, done: set) -> dict | None:
     hist = [r for r in rows or [] if isinstance(r, dict)
             and isinstance(r.get("decision"), dict)]
     if any(r["decision"].get("route") == route for r in hist):
+        return None
+    if "refine.refmac" in closed_operations(rows):
         return None
     kept = [r for r in hist
             if r["decision"].get("operation_id") in HAND_CORRECTION_OPERATIONS
@@ -6863,6 +6890,7 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
     """
     d = decide(state)
     done = {_key_of_history_row(r) for r in (rows or [])}
+    closed = closed_operations(rows)
     try:
         _cat = importlib.import_module("depverdict.orchestrate.catalogue")
         _drv = importlib.import_module("depverdict.orchestrate.driver")
@@ -6893,6 +6921,14 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
                 f"branch {rec.get('branch')!r} recommends {op!r} and "
                 f"names no catalogue id, so the driver has nothing to "
                 f"resolve")
+        if oid in closed:
+            # Closed for the rest of the run by an earlier cycle. Counted
+            # with the routes already run: the tree finishing its work
+            # and the tree being blocked are told apart below, and a
+            # closed route is the first.
+            already_run.append(f"{rec.get('branch')} ({oid}, closed at "
+                               f"cycle {closed[oid]['closed_by_iteration']})")
+            continue
         try:
             record = _cat.operation(oid)
         except KeyError as exc:

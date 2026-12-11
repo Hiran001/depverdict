@@ -100,6 +100,13 @@ def _round(tmp_path, monkeypatch, *, compare_to=None, measured=False,
     for fn in ("clashing_pairs", "rotamer_outliers", "molprobity_clashes",
                "ramachandran_outliers"):
         monkeypatch.setattr(cycle, fn, lambda model, copy=None: {"n": 3})
+    # The standard-geometry count a refinement is also judged on (criteria
+    # version 13) has its own controls
+    # (tests/test_refinement_restraints_and_gate.py). Here it stands in,
+    # unchanged, so these R-free controls run where CCP4's Python, which
+    # the count needs, is absent.
+    monkeypatch.setattr(driver, "standard_geometry_of", lambda p, w: {
+        "counted": True, "n": 0, "by_kind": {}, "rows": []})
     seq, asked = [H.decision()], []
 
     def choose(state_now, rows):
@@ -576,13 +583,14 @@ def test_a_series_input_unmeasured_beside_measured_models_decides_nothing(
     """The series input's R-free unmeasured and the round's own models
     measured: the comparison with the input is NOT COMPARED and decides no
     cycle, and the refinement is judged on its own pair. That is the
-    registered rule (criteria version 8, unchanged for a refinement in
-    versions 9, 10, 11 and 12, which change only the rules for a
-    correction toward the declared component and for a correction by
-    zone refinement), the same as a first round whose input alone lacks
-    R-free; a measured comparison that rises past its interval rejects
+    registered rule (criteria version 8, unchanged for a comparison with
+    the input in versions 9 to 13: 9 to 12 change only the rules for a
+    correction toward the declared component and for a correction by zone
+    refinement, and 13 adds the individual criteria of a refinement), the
+    same as a first round whose input alone lacks R-free; a measured
+    comparison that rises past its interval rejects
     (`test_against_input_not_compared.py`)."""
-    assert cycle.CRITERIA_VERSION == 12
+    assert cycle.CRITERIA_VERSION == 13
     series_input = _series_input(tmp_path)
     out, rows, asked = _round(
         tmp_path, monkeypatch, claim="refinement", compare_to=series_input,

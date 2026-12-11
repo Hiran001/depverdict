@@ -1091,18 +1091,27 @@ def _drive(tmp_path, monkeypatch, table, decisions):
     return rows, res, len(asked)
 
 
-@pytest.mark.parametrize("op_id,route,where,raised,continues", [
+# What each refusal is, by its scope (`depverdict.refusal`). A property of
+# the site (`HandNotCorrectable`, SITE) is a decline of that site and not a
+# failure. A tool or input the correction needs being absent
+# (`HandCorrectionCouldNotRun`, ROUTE) closes the operation and is not a
+# failure. A raise that names no scope (ValueError, RuntimeError) is a
+# failure, listed in `operations_failed`, and the run continues, because
+# ending the run on it would stop the work the other routes still hold.
+@pytest.mark.parametrize("op_id,route,where,raised,outcome", [
     ("protein.fix_ca_hand", "ca_hand", "A/5",
-     ca_hand.HandNotCorrectable("A/5 carries alternate conformations"), True),
+     ca_hand.HandNotCorrectable("A/5 carries alternate conformations"),
+     "DECLINED_AT_SITE"),
     ("protein.fix_ca_hand", "ca_hand", "A/5",
      ca_hand.HandCorrectionCouldNotRun("COULD NOT RUN: refmacat absent"),
-     True),
+     "ROUTE_CLOSED"),
     ("ligand.rebuild_hand", "ligand_hand", "B/1",
-     ValueError("no conformer superposes on the held atoms"), True),
+     ValueError("no conformer superposes on the held atoms"),
+     "OPERATION_FAILED"),
     ("stub.op", "", "", RuntimeError("an operation outside the list"),
-     False)])
+     "OPERATION_FAILED")])
 def test_a_hand_correction_refused_at_its_site_does_not_end_the_run(
-        tmp_path, monkeypatch, op_id, route, where, raised, continues):
+        tmp_path, monkeypatch, op_id, route, where, raised, outcome):
     H = _H()
 
     def refuses(**kw):
@@ -1118,16 +1127,21 @@ def test_a_hand_correction_refused_at_its_site_does_not_end_the_run(
     rows, res, asked = _drive(
         tmp_path, monkeypatch, {op_id: refuses, "stub.later": H.stub_call},
         [first, later])
-    assert rows[0]["outcome"] == driver.OPERATION_FAILED, rows[0]["why"]
+    assert rows[0]["outcome"] == outcome, rows[0]["why"]
     assert rows[0]["operation"]["raised"]["type"] == type(raised).__name__
-    assert [f["operation_id"] for f in res["operations_failed"]] == [op_id]
-    if continues:
-        assert asked == 3, asked
-        assert [r["decision"]["operation_id"] for r in rows] == [
-            op_id, "stub.later"], rows
+    failed = [f["operation_id"] for f in res["operations_failed"]]
+    assert failed == ([op_id] if outcome == "OPERATION_FAILED" else []), \
+        failed
+    if outcome == "DECLINED_AT_SITE":
+        assert [d["operation_id"] for d in res["sites_declined"]] == [op_id]
     else:
-        assert asked == 1 and len(rows) == 1, (asked, rows)
-        assert res["stop_reason"] == "operation_failed", res["stop_reason"]
+        # Closed for the rest of the run, by the row that raised.
+        assert [c["closes"] for c in res["routes_closed"]] == [[op_id]], \
+            res["routes_closed"]
+    # Every refusal here lets the run continue to the later route.
+    assert asked == 3, asked
+    assert [r["decision"]["operation_id"] for r in rows] == [
+        op_id, "stub.later"], rows
 
 
 @pytest.mark.parametrize("change,outcome", [

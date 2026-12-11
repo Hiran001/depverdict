@@ -188,6 +188,13 @@ def test_the_loop_runs_the_follow_up_after_a_kept_hand_correction(
     H.patch(monkeypatch, states=[])
     monkeypatch.setattr(composition, "agreement",
                         lambda model, s: {"agrees": True, "summary": "stub"})
+    # The stub refinement moves atoms without regard to geometry, and the
+    # subject here is the loop's sequence. The standard-geometry count a
+    # refinement is also judged on (criteria version 13) stands in,
+    # unchanged; it has its own controls in
+    # tests/test_refinement_restraints_and_gate.py.
+    monkeypatch.setattr(driver, "standard_geometry_of", lambda p, w: {
+        "counted": True, "n": 0, "by_kind": {}, "rows": []})
     for fn in ("clashing_pairs", "rotamer_outliers", "molprobity_clashes",
                "ramachandran_outliers"):
         # MolProbity's contact list is recorded, empty: the local contact
