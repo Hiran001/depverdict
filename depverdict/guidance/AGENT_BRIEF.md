@@ -312,6 +312,14 @@ rather than parsing the notes.
   outlier percentage, R-free or the local standard-geometry count got worse
   is the gate working. Do not propose the same refinement again to get past
   it.
+- A cycle rolled back on `r_free_against_run_input` raised the R-free of the
+  run's input by more than the package allows any kept cycle
+  (`refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`). That bar decides for every
+  operation, geometry corrections and water placement included. Report the
+  correction as declined on R-free; do not repeat it to get past the bar.
+- A chain stopped before editing names the checks that stopped it in
+  `deposition_check.blocking_findings`. Quote them to the user; they are
+  the depositor's to resolve.
 - Atoms at occupancy zero are reported as a readiness item and held fixed;
   they do not stop the chain. Removing or modelling them is the depositor's
   decision: say so rather than removing them.

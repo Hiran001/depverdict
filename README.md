@@ -1077,7 +1077,14 @@ still stops the chain before any edit.
   under CCP4's own cctbx, does not rise. That count shares Engh and Huber
   with the aligned library, so a fall in it is partly by construction;
   clashscore, rotamers and R-free are the independent evidence. A
-  refinement whose count cannot be made is not kept and closes the route. Output goes into a directory the
+  refinement whose count cannot be made is not kept and closes the route.
+  The count gates the 20 standard amino acids; nucleic acid is outside it,
+  and the run record says how many nucleotide residues it did not gate.
+  Every cycle the loop keeps, whatever the operation, may raise the R-free
+  of the run's input by at most `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`,
+  as the package's own REFMAC measures both models; where either R-free was
+  not measured that bar is not applied, and the run record lists the cycle
+  under `r_free_bar_not_applied_on_kept_cycles`. Output goes into a directory the
   caller names, never beside the input, and the inputs are re-hashed
   afterwards to confirm they are unchanged. R and R-free are reported with a
   reading of the free set: a rise in R-free beyond `0.001` marks the result

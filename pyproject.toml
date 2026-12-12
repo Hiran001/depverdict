@@ -1,6 +1,6 @@
 [project]
 name = "depverdict"
-version = "1.0.4"
+version = "1.0.5"
 description = "Deposition-readiness checking and density-anchored diagnosis for macromolecular crystal structures"
 readme = "README.md"
 requires-python = ">=3.11"
