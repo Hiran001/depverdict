@@ -163,10 +163,21 @@ def _tags_of(item):
     return [pair[0]] if pair else []
 
 
+#: The removal rules of `review_waters`. `triage` deletes the waters the
+#: triage calls REMOVE. `report_flagged` deletes every water carrying one
+#: of `waters.REMOVAL_GROUNDS` and names each with its position under
+#: `removed_waters`, so that the caller can judge the vacated sites on the
+#: map recomputed without them: the decision loop keeps such a deletion
+#: only where every vacated site is empty (`driver.vacated_water_sites`).
+WATER_REMOVAL_RULES = ("triage", "report_flagged")
+
+
 def review_waters(model: str, maps: str = "", validation_report: str = "",
                   out_dir: str = "", remove_review: bool = False,
                   guard: ReadOnlyGuard | None = None,
-                  ions_to_remove=(), remove_waters: bool = True) -> dict:
+                  ions_to_remove=(), remove_waters: bool = True,
+                  removal_rule: str = "triage",
+                  keep_residues=(), remove_additives: bool = False) -> dict:
     """Triage every ordered water, and optionally write a pruned copy.
 
     Evidence comes from whichever of three sources are available, and the
@@ -190,8 +201,33 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
     residue that is not such an ion is refused and nothing is written.
     `remove_waters=False` keeps every water: the triage is reported and
     the copy differs from the input by the named ions alone.
+
+    `removal_rule` is one of `WATER_REMOVAL_RULES`. Under
+    `report_flagged` the waters deleted are those carrying a report-flagged
+    removal ground (`waters.REMOVAL_GROUNDS`), whatever their triage
+    verdict, and `remove_review` must be off. `keep_residues` names
+    residues, as `chain/resnum`, that are never deleted by this call; the
+    decision loop passes those whose vacated site an earlier cycle found
+    occupied. Under either rule every deleted water is listed under
+    `removed_waters` with its atoms' positions in the input.
+
+    `remove_additives`, under `report_flagged` and with a validation
+    report, also deletes the crystallization additives the report flags
+    (`refine.additives.candidates`, with its subject-of-investigation
+    veto), each listed under `removed_additives` with its atoms'
+    positions. No other non-water residue is deleted by it.
     """
     import gemmi
+
+    if removal_rule not in WATER_REMOVAL_RULES:
+        raise ValueError(
+            f"removal_rule {removal_rule!r} is not one of "
+            f"{WATER_REMOVAL_RULES}")
+    if removal_rule == "report_flagged" and remove_review:
+        raise ValueError(
+            "remove_review deletes REVIEW verdicts, which the "
+            "report_flagged rule does not read; the two are not combined")
+    _keep = {str(k) for k in (keep_residues or ())}
 
     guard = guard or ReadOnlyGuard()
     mp = guard.register(model)
@@ -206,7 +242,7 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         maps_obj.assert_matches_model(st)
         sources.append("map coefficients")
 
-    rows, rows_from, binding = None, "", None
+    rows, rows_from, binding, _all_rows = None, "", None, []
     if validation_report:
         from ..diagnose.valreport import ValidationReport
         from ..diagnose.run import bind_report_to_model
@@ -233,6 +269,12 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
                     if waters._is_water(r.get("resname", ""))]
         rows_from = "wwPDB validation report"
         sources.append(rows_from)
+        # Every row of the report, polymer included, for the additive
+        # candidates: a clash partner is identified by the contact id the
+        # report records under both partners.
+        _all_rows = (_node["value"] if isinstance(_node, dict)
+                     and _node.get("status") == "MEASURED" else
+                     vr.residues())
         if maps_obj is not None:
             # The report carries no map values, so sample them here and key
             # them the way the local path does.
@@ -313,8 +355,62 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         # the water routine.
         # `remove_waters=False` passes no verdict to the prune, so the
         # waters are triaged and reported and none is deleted.
-        _acting = verdicts if remove_waters else []
+        if not remove_waters:
+            _acting = []
+        elif removal_rule == "report_flagged":
+            _acting = [
+                {**v, "verdict": (
+                    "REMOVE" if v.get("removal_grounds")
+                    and f"{v.get('chain')}/{v.get('resnum')}" not in _keep
+                    else "KEEP")} for v in verdicts]
+        else:
+            _acting = [v if f"{v.get('chain')}/{v.get('resnum')}"
+                       not in _keep else {**v, "verdict": "KEEP"}
+                       for v in verdicts]
+        # Each water this call deletes, with its atoms' positions in the
+        # input, so the vacated sites can be judged on a map computed
+        # without them.
+        _going = {(str(v.get("chain")), v.get("resnum")): v
+                  for v in _acting if v["verdict"] == "REMOVE"
+                  or (remove_review and v["verdict"] == "REVIEW")}
+        _removed_waters = [
+            {"where": f"{ch.name}/{res.seqid.num}",
+             "chain": ch.name, "resnum": res.seqid.num,
+             "positions": [[round(a.pos.x, 3), round(a.pos.y, 3),
+                            round(a.pos.z, 3)] for a in res],
+             "grounds": list(_going[(ch.name, res.seqid.num)].get(
+                 "removal_grounds") or []),
+             "triage_verdict": next(
+                 (w["verdict"] for w in verdicts
+                  if (str(w.get("chain")), w.get("resnum"))
+                  == (ch.name, res.seqid.num)), None)}
+            for ch in st[0] for res in ch
+            if waters._is_water(res.name)
+            and (ch.name, res.seqid.num) in _going]
         _pairs = [(str(c), int(n)) for c, n in (ions_to_remove or ())]
+        # THE REPORT-FLAGGED ADDITIVES, under the report-flagged rule with
+        # a report and with the file's subject-of-investigation veto.
+        _additives = None
+        _add_pairs: list = []
+        if remove_additives and removal_rule == "report_flagged":
+            from . import additives as _additives_mod
+            if not validation_report:
+                _additives = {"candidates": [], "vetoed": [],
+                              "why_none": "no validation report was "
+                                          "supplied, so no additive is "
+                                          "flagged"}
+            else:
+                from .tls_restart import _coordinate_block
+                _soi = _additives_mod.subject_of_investigation(
+                    _coordinate_block(gemmi.cif.read(str(mp))))
+                _additives = _additives_mod.candidates(_all_rows, _soi)
+                _additives["subject_of_investigation"] = _soi
+                _additives["kept_by_the_caller"] = [
+                    c["where"] for c in _additives["candidates"]
+                    if c["where"] in _keep]
+                _add_pairs = [(str(c["chain"]), int(c["resnum"]))
+                              for c in _additives["candidates"]
+                              if c["where"] not in _keep]
         # The density each named ion sits in, on the map this call
         # sampled, so the record of a removal carries the measurement
         # at the site.
@@ -330,9 +426,23 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
                 _row["map_fofc_sigma"] = (round(_d, 2) if _d is not None
                                           else None)
             _named_ions.append(_row)
+        _removed_additives = [
+            {"where": f"{ch.name}/{res.seqid.num}", "chain": ch.name,
+             "resnum": res.seqid.num, "comp": res.name,
+             "positions": [[round(a.pos.x, 3), round(a.pos.y, 3),
+                            round(a.pos.z, 3)] for a in res],
+             "grounds": next((c["grounds"] for c in
+                              (_additives or {}).get("candidates") or []
+                              if c["where"] == f"{ch.name}/{res.seqid.num}"),
+                             [])}
+            for ch in st[0] for res in ch
+            if (ch.name, res.seqid.num) in set(_add_pairs)]
         pruned, removed, removed_ions = waters.prune(
             st, _acting, remove_review=remove_review,
-            also_remove=_pairs)
+            also_remove=_pairs + _add_pairs)
+        # The explicit removals are the ions and the additives; the ions
+        # are counted below as before.
+        removed_ions -= len(_removed_additives)
         expect = sum(1 for v in _acting if v["verdict"] == "REMOVE"
                      or (remove_review and v["verdict"] == "REVIEW"))
         if removed != expect:
@@ -359,6 +469,18 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
             inv.inventory(st), _pairs)
         after, _ = _phases.set_aside_named_ions(inv.inventory(pruned),
                                                 _pairs)
+        # The removed additives are the intended change too, set aside by
+        # their own key and component, so any other loss is still a loss.
+        _add_keys = {(str(a["chain"]), int(a["resnum"]), a["comp"])
+                     for a in _removed_additives}
+        before = [i for i in before
+                  if (str(i.chain), int(i.seqid), str(i.code)) not in
+                  _add_keys]
+        if len(_removed_additives) != len(set(_add_pairs)):
+            raise WaterPruneError(
+                f"{len(set(_add_pairs))} additive(s) were named for removal "
+                f"and {len(_removed_additives)} were found. Nothing is "
+                f"written.")
         if len(_ions_out) != len(set(_pairs)):
             raise WaterPruneError(
                 f"{len(set(_pairs))} residue(s) were named in "
@@ -374,7 +496,7 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         # named ions, established above to be exactly the monatomic ions
         # named, are taken off it before the comparison.
         pb, pa = _polymer_residue_count(st), _polymer_residue_count(pruned)
-        if pb - removed_ions != pa:
+        if pb - removed_ions - len(_removed_additives) != pa:
             raise WaterPruneError(
                 f"pruning waters changed the polymer: {pb} residues before, "
                 f"{pa} after, of which {removed_ions} were ions named for "
@@ -394,13 +516,18 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         # not mmCIF has no such document. That path rebuilds, and the
         # record says so.
         carried = _prune_in_place(mp, _acting, remove_review, target,
-                                  also_remove=_pairs)
+                                  also_remove=_pairs + _add_pairs)
         out["annotation"] = carried
         if not carried["preserved_source_document"]:
             pruned.setup_entities()
             pruned.make_mmcif_document().write_file(str(target))
         out["output"] = str(target)
         out["waters_removed"] = removed
+        out["removal_rule"] = removal_rule
+        out["removed_waters"] = _removed_waters
+        out["removed_additives"] = _removed_additives
+        out["additives"] = _additives
+        out["kept_by_the_caller"] = sorted(_keep)
         # Recorded separately from the waters, for the reason given above.
         out["ions_removed"] = removed_ions
         out["ions_removed_on_whose_authority"] = (

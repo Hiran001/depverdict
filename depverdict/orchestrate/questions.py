@@ -5,13 +5,19 @@
 The loop decides what it can measure and leaves the rest. What it leaves
 is put to the depositor through `depverdict.advise.present`: the question,
 the evidence that raised it, at least two options with what each costs,
-and whose decision it is. Seven are raised here:
+and whose decision it is. Nine are raised here:
 
   * which modelled ions are structural, where no list was given, so no
     ion was declared and each was reviewed against its own difference
     density in the solvent phase;
   * whether metal-like density the water placement refused is an ion,
     since density does not separate sodium, magnesium and a water;
+  * whether ordered waters belong at the unmodelled peaks of the run's
+    final map that satisfy a water picker's bars, which the decision
+    loop does not fill itself (`water_sites_question`);
+  * what is wrong at a report-flagged water or crystallization additive
+    the loop removed and put back because density remained at its vacated
+    site (`occupied_water_sites_question`);
   * what to do with side-chain planes the loop could not correct;
   * which is right where a ligand's modelled hand differs from its
     dictionary at a stereocentre (`ligand.stereo`), or from the code the
@@ -179,15 +185,22 @@ def _placement_records(rows: list) -> list:
     return out
 
 
-def ion_density_question(rows: list) -> dict | None:
+def ion_density_question(rows: list,
+                         sites_assessment: dict | None = None
+                         ) -> dict | None:
     """Raised where the water placement refused density with a metal-like
-    coordination shell."""
+    coordination shell, or where the classification of the run's final
+    map (`water_sites`, `sites_assessment`) found such density and no
+    placement ran to report it."""
     n, sites = 0, []
     for rec in _placement_records(rows):
         res = rec.get("result") if isinstance(rec.get("result"), dict) \
             else rec
         n += int((res.get("counts_by_class") or {}).get("ion_suspect") or 0)
         sites += list(res.get("ion_suspect_sites") or [])
+    if n <= 0 and (sites_assessment or {}).get("assessed"):
+        n = int(sites_assessment.get("ion_suspect") or 0)
+        sites = list(sites_assessment.get("ion_suspect_sites") or [])
     if n <= 0:
         return None
     where = [s.get("nearest_modelled") or s.get("position") for s in sites]
@@ -217,6 +230,156 @@ def ion_density_question(rows: list) -> dict | None:
                                    by="depverdict.refine.place_waters",
                                    direction="each stays as positive "
                                              "difference density")]),
+        ],
+        default_if_unanswered="leave")
+
+
+#: What a water site named for the depositor is and is not.
+WATER_SITES_MEAN = (
+    "unmodelled positive mFo-DFc lobes of the run's final map that satisfy "
+    "the bars a published water picker applies (peak height, 2mFo-DFc, a "
+    "polar partner within hydrogen-bonding distance, no atom closer than "
+    "the floor, no metal-like shell), classified by "
+    "depverdict.refine.place_waters.assess, which writes nothing. A site "
+    "is a candidate, not an observed water: its position is a grid point "
+    "of the map and nothing was refined")
+
+
+def water_sites(model: str, maps: str | None) -> dict:
+    """The final model's unmodelled lobes, classified and not filled.
+
+    `place_waters.assess` on `model` and its map coefficients `maps`,
+    which writes nothing. Returns `assessed: False` with `why_not` where
+    there is no map, or where the classification refused (a map not
+    computed from this model, data beyond the water picker's resolution
+    limit, or any other refusal); that is not a count of zero.
+    """
+    out = {"what_this_is": WATER_SITES_MEAN, "model": str(model),
+           "map": str(maps) if maps else None}
+    if not maps:
+        return {**out, "assessed": False,
+                "why_not": "no map coefficients reached the end of the "
+                           "run, so no lobe was classified"}
+    try:
+        from ..refine import place_waters as _pw
+        a = _pw.assess(str(model), str(maps))
+    except Exception as exc:                                  # noqa: BLE001
+        return {**out, "assessed": False,
+                "why_not": f"{type(exc).__name__}: {str(exc)[:300]}"}
+    cls = a.get("counts_by_class") or {}
+    keep = ("position", "peak_sigma", "map_2fofc_sigma", "nearest_modelled")
+    return {**out, "assessed": True,
+            "lobes_classified": a.get("lobes_classified"),
+            "counts_by_class": cls,
+            "water_candidate": int(cls.get(_pw.CLASS_WATER_CANDIDATE) or 0),
+            "ion_suspect": int(cls.get(_pw.CLASS_ION_SUSPECT) or 0),
+            "water_candidate_sites": [
+                {k: c.get(k) for k in keep}
+                for c in (a.get("candidates") or [])],
+            "ion_suspect_sites": [
+                {k: c.get(k) for k in keep}
+                for c in (a.get("classified") or [])
+                if c.get("class") == _pw.CLASS_ION_SUSPECT]}
+
+
+def water_sites_question(sites_assessment: dict | None) -> dict | None:
+    """Raised where the run's final map has unmodelled lobes that satisfy
+    a water picker's bars. The decision loop does not add waters
+    (`policy._s15`), so these are the depositor's to add or leave."""
+    a = sites_assessment or {}
+    n = int(a.get("water_candidate") or 0) if a.get("assessed") else 0
+    if n <= 0:
+        return None
+    where = [(s.get("nearest_modelled") or {}) for s in
+             a.get("water_candidate_sites") or []]
+    near = [f"{w.get('chain')}/{w.get('resnum')} {w.get('atom')}"
+            for w in where if w.get("chain") is not None]
+    return P.choice(
+        "Do ordered waters belong at these unmodelled peaks?",
+        whose="the depositor",
+        why_asked=[
+            f"{n} unmodelled positive difference lobe(s) in the run's final "
+            f"map satisfy a water picker's bars, and the decision loop "
+            f"does not add waters itself"
+            + (f": near {', '.join(near[:8])}" if near else "")],
+        facts=[P.fact("candidate water sites", n,
+                      by="depverdict.refine.place_waters.assess")],
+        options=[
+            P.option("add_in_refinement",
+                     "Add waters at the sites in the depositor's own "
+                     "refinement, where each water's position, B and "
+                     "occupancy are refined, and keep those the refined "
+                     "map supports",
+                     costs=[P.cost("position, B and occupancy of each "
+                                   "water", None, reason=(
+                                       "a site is a grid point of this "
+                                       "map and nothing here refines it, "
+                                       "so each is the refinement's to "
+                                       "settle"))]),
+            P.option("leave",
+                     "Leave the peaks unmodelled",
+                     costs=[P.cost("unmodelled lobes left", n,
+                                   by="depverdict.refine.place_waters",
+                                   direction="each stays as positive "
+                                             "difference density")]),
+        ],
+        default_if_unanswered="leave")
+
+
+def occupied_water_sites_question(rows: list) -> dict | None:
+    """Raised where the loop removed report-flagged waters or
+    crystallization additives and put them back because the map
+    recomputed without them still showed density at their sites
+    (`driver.vacated_water_sites`)."""
+    seen, why = [], {}
+    for r in rows or []:
+        vs = (r or {}).get("vacated_sites")
+        if not isinstance(vs, dict):
+            continue
+        for a in vs.get("assessed") or []:
+            if a.get("state") == "occupied" and a.get("where") not in seen:
+                seen.append(a.get("where"))
+                why[a.get("where")] = a.get("grounds") or []
+    if not seen:
+        return None
+    return P.choice(
+        "What is wrong at these report-flagged waters or additives?",
+        whose="the depositor",
+        why_asked=[
+            f"{len(seen)} water(s) or additive(s) carry a report flag (a "
+            f"clash, poor real-space correlation, or negative difference "
+            f"density) and still show density at their site once removed, "
+            f"so the loop kept them: {', '.join(seen[:8])}"
+            + (" ..." if len(seen) > 8 else "")],
+        facts=[P.fact("flagged residues with density at their site",
+                      len(seen),
+                      by="depverdict.orchestrate.driver.vacated_water_sites")],
+        options=[
+            P.option("check_partner",
+                     "Check the clash partner: the density at the site "
+                     "says something is there, so the partner may be the "
+                     "atom out of place",
+                     costs=[P.cost("residues removed by this package", 0,
+                                   by="depverdict.orchestrate.driver."
+                                      "vacated_water_sites",
+                                   direction="none: each stays modelled "
+                                             "until its partner is "
+                                             "checked")]),
+            P.option("partial_or_other",
+                     "Model the site as a partially occupied or alternate "
+                     "residue, or as another species",
+                     costs=[P.cost("species established by the density",
+                                   None, reason=(
+                                       "density at a single site does not "
+                                       "separate a water from a light ion "
+                                       "or an alternate"))]),
+            P.option("leave",
+                     "Leave the waters as modelled",
+                     costs=[P.cost("flags left in the report", len(seen),
+                                   by="depverdict.orchestrate.driver."
+                                      "vacated_water_sites",
+                                   direction="each flag stays in the next "
+                                             "validation report")]),
         ],
         default_if_unanswered="leave")
 
@@ -439,17 +602,22 @@ def r_free_question(unmeasured, rows=None) -> dict | None:
 
 def for_run(model: str, structural_ions, rows: list,
             planarity_left: list, ligand_identity: dict | None = None,
-            r_free_not_measured: list | None = None) -> list:
+            r_free_not_measured: list | None = None,
+            sites_assessment: dict | None = None) -> list:
     """Every question this run leaves, each as its choice and its text.
 
     `ligand_identity` maps `chain/seqid` to a code the user named, and
     reaches the hand question (`stereochemistry_questions`).
     `r_free_not_measured` is the run record's list of the same name, and
-    reaches `r_free_question`.
+    reaches `r_free_question`. `sites_assessment` is `water_sites` of the
+    run's final model and map, and reaches the water-site and ion-density
+    questions.
     """
     out = []
     for build in (lambda: ion_question(model, structural_ions, rows),
-                  lambda: ion_density_question(rows),
+                  lambda: ion_density_question(rows, sites_assessment),
+                  lambda: water_sites_question(sites_assessment),
+                  lambda: occupied_water_sites_question(rows),
                   lambda: planarity_question(planarity_left),
                   lambda: stereochemistry_questions(
                       model, named=ligand_identity, rows=rows),

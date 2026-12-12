@@ -2265,11 +2265,24 @@ def judge(before: dict, after: dict,
     # input on the paired interval for that pair, so a drift made of
     # steps each inside its own interval is caught when the sum is not.
     _ai = against_input or {}
+    # TWO FIGURES READ FROM DIFFERENT FILES ARE NOT COMPARED. Where the
+    # input and the result were given to the refinement program in
+    # different forms (`against_input["not_comparable"]`, set where one
+    # was read through a PDB-format copy), both comparisons with the input
+    # are made as for a missing figure, with that reason.
+    _not_comparable = _ai.get("not_comparable")
+    if _not_comparable:
+        _ai = {**_ai, "before": None, "after": None}
     # A comparison that was owed and could not be made is named, so a
     # row whose input carries no R-free does not read as having passed.
     against_input_not_compared = None
-    if against_input is not None and (_ai.get("before") is None
-                                      or _ai.get("after") is None):
+    if _not_comparable:
+        against_input_not_compared = (
+            "R-free against the input was NOT COMPARED: "
+            + str(_not_comparable) + ". This is not a pass")
+        reasons.append(against_input_not_compared)
+    elif against_input is not None and (_ai.get("before") is None
+                                        or _ai.get("after") is None):
         _unmeasured = [w for k, w in (("before", "the run's input"),
                                       ("after", "this cycle's model"))
                        if _ai.get(k) is None]
@@ -2494,7 +2507,8 @@ def judge(before: dict, after: dict,
     _rk = R_FREE_AGAINST_INPUT_KEY
     _bar = R_FREE_AGAINST_INPUT_MAX_RISE
     bar_record = {"bar": _bar, "applied": False, "rise": None,
-                  "input": _ai.get("before"), "result": _ai.get("after"),
+                  "input": (against_input or {}).get("before"),
+                  "result": (against_input or {}).get("after"),
                   "why_not_applied": None}
     if against_input is None:
         bar_record["why_not_applied"] = (
@@ -2502,6 +2516,13 @@ def judge(before: dict, after: dict,
             "against the input was not compared and the %.4f bar was not "
             "applied; the cycle is judged by the other criteria" % _bar)
         not_evaluated[_rk] = bar_record["why_not_applied"]
+    elif _not_comparable:
+        bar_record["why_not_applied"] = (
+            "%s, so the %.4f bar against the run's input was NOT APPLIED and "
+            "the cycle is judged by the other criteria. This is not a pass "
+            "on R-free" % (_not_comparable, _bar))
+        not_evaluated[_rk] = bar_record["why_not_applied"]
+        reasons.append(bar_record["why_not_applied"])
     elif _ai.get("before") is None or _ai.get("after") is None:
         bar_record["why_not_applied"] = (
             "R-free was not measured on %s, so the %.4f bar against the "

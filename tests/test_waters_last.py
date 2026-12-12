@@ -1,6 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
-"""Ordered waters are placed last, and Coot is not a loop route.
+"""The decision loop does not write waters, and Coot is not a loop route.
+
+Unmodelled positive density ends `S15` in NO_OPERATION whatever its size:
+an added water needs strong evidence at its site, and a water written by
+`refine.place_waters` sits at a grid point with an unrefined B and
+occupancy. The sites go to the depositor (`questions.water_sites`). The
+solvent phase still admits the route, so the operation remains a direct
+call.
 
 On nothing: a state that did not measure unmodelled density proposes
 nothing; one that measured none says there is no site.
@@ -15,11 +22,11 @@ def _state(n):
         "n_lobes": {"status": "MEASURED", "value": n}}}}
 
 
-def test_unmodelled_density_proposes_placement_in_the_solvent_phase():
+def test_unmodelled_density_proposes_no_placement():
     got = P._s15(_state(114), {})
-    assert got["action"] == P.RECOMMEND
-    assert got["operation"] == "refine.place_waters"
-    assert got["route"] == "place_waters"
+    assert got["action"] == P.NO_OPERATION, got
+    assert not got.get("operation"), got
+    assert "114" in got["because"] and "questions for the" in got["because"]
     assert phases.admits("solvent", "solvent", "place_waters")
     assert not phases.admits("protein_discretionary", "solvent",
                              "place_waters")
@@ -48,7 +55,7 @@ def test_no_placement_is_proposed_past_the_resolution_limit():
     high = _state(114)
     high["global_fit"] = {"header": {"resolution_A": {
         "status": "MEASURED", "value": 2.0}}}
-    assert P._s15(high, {})["action"] == P.RECOMMEND
+    assert P._s15(high, {})["action"] == P.NO_OPERATION
 
 
 def test_no_placement_is_proposed_on_a_map_computed_without_refinement():
@@ -62,4 +69,4 @@ def test_no_placement_is_proposed_on_a_map_computed_without_refinement():
     refined = _state(114)
     refined["global_fit"] = {"recalculated": {"map_coefficients": {
         "status": "MEASURED", "value": "refined.mtz"}}}
-    assert P._s15(refined, {})["action"] == P.RECOMMEND
+    assert P._s15(refined, {})["action"] == P.NO_OPERATION

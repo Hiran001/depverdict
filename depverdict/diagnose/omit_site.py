@@ -109,7 +109,8 @@ STILL_PRESENT_A = 0.5
 
 def assess_removal(positions: list, maps: Maps, st_after: gemmi.Structure,
                    placements: int = N_PLACEMENTS, seed: int = 0,
-                   allow_pre_removal: bool = False) -> dict:
+                   allow_pre_removal: bool = False,
+                   empty: EmptySpace | None = None) -> dict:
     """Whether the site at `positions` is still occupied in `maps`.
 
     `st_after` is the model without the component, and the empty-space null
@@ -131,6 +132,11 @@ def assess_removal(positions: list, maps: Maps, st_after: gemmi.Structure,
     reading; the choice is recorded in the result as `pre_removal_allowed`.
     Where the check itself cannot run, the result carries
     `presence_check: "could not run"` and the assessment proceeds.
+
+    `empty` is an `EmptySpace` built from `st_after`, for a caller that
+    assesses several sites of one model on one map: the null is a property
+    of the map's empty space, so one is built and every site is compared
+    with it. Without it one is built here.
     """
     # The map's frame is compared against the model here, once for both
     # transports: the CLI and the server each call this with a newly
@@ -193,7 +199,8 @@ def assess_removal(positions: list, maps: Maps, st_after: gemmi.Structure,
     # builds it, so the solvent population is the one the ligand magnitude
     # null is drawn from. Its second argument is a clearance radius, not a
     # map.
-    empty = EmptySpace(st_after)
+    if empty is None:
+        empty = EmptySpace(st_after)
     null = magnitude_null(positions, maps, empty, placements=placements,
                           seed=seed, which="diff")
     out["null"] = null

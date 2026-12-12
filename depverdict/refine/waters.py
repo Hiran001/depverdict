@@ -54,6 +54,19 @@ EDIAM_RELATIVE_QUANTILE = 0.10   # bottom decile of this entry's waters
 RSCC_POOR = 0.60         # real-space correlation, absolute, rarely decisive
 RSRZ_POOR = 2.0          # the wwPDB convention; in practice rarely reported
                          # for waters at all, so it almost never fires
+# THE REPORT-FLAGGED REMOVAL CANDIDATES. A water is a candidate for removal
+# by the decision loop on any of three grounds, each a flag of the
+# validation report or of the map: a serious clash (`CLASH_SERIOUS`); any
+# clash together with a report RSCC below `RSCC_FLAGGED`; or mFo-DFc below
+# -3 sigma at the water. A candidate is a selection and not a verdict:
+# deleting a water asserts that nothing belongs at its site, and the
+# measurement that bears on that is the difference map recomputed without
+# it (`diagnose.omit_site.assess_removal`), which the loop applies after the
+# deletion. Weak density alone is never a ground.
+RSCC_FLAGGED = 0.80
+REMOVAL_GROUNDS = ("clash_serious", "clash_with_rscc_below_flagged",
+                   "negative_difference_density")
+
 # B factors are compared against this structure's own waters, for the same
 # reason the density thresholds are.
 #
@@ -233,10 +246,22 @@ def triage(report_residues: list[dict], model_mean_b: float | None = None,
             verdict = "KEEP"
             note = ""
 
+        # The report-flagged removal grounds (`REMOVAL_GROUNDS`), recorded
+        # beside the verdict whatever it is.
+        grounds = []
+        if "clash_serious" in reasons:
+            grounds.append("clash_serious")
+        if n_cl and rscc is not None and rscc < RSCC_FLAGGED:
+            grounds.append("clash_with_rscc_below_flagged")
+            evidence["rscc_report"] = rscc
+        if refuted:
+            grounds.append("negative_difference_density")
+
         out.append({
             "chain": r.get("chain", ""), "resnum": r.get("resnum"),
             "resname": r.get("resname", ""), "verdict": verdict,
             "reasons": reasons, "evidence": evidence, "note": note,
+            "removal_grounds": grounds,
         })
     return out
 

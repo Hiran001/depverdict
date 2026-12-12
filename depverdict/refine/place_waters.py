@@ -492,6 +492,12 @@ def map_currency(model: str, mtz: str, *, tol_A: float = 0.001) -> dict:
     With no sibling coordinate file the status is NOT MEASURED, which is not
     a pass. A map whose source model cannot be found may be of any round, and
     the record says so.
+
+    An atom on a special position is the same atom when the refinement only
+    wrote it onto that position: the displacement is counted as differing
+    only where it fails `diagnose.currency.SPECIAL_POSITION_RULE`, the rule
+    the run's other map-currency comparison applies, and each atom it
+    accepts is listed in `on_special_positions`.
     """
     mp, dp = pathlib.Path(model), pathlib.Path(mtz)
     siblings = [dp.with_suffix(ext) for ext in (".mmcif", ".cif", ".pdb")]
@@ -513,17 +519,25 @@ def map_currency(model: str, mtz: str, *, tol_A: float = 0.001) -> dict:
         }
     try:
         a = _positions(gemmi.read_structure(str(source)))
-        b = _positions(gemmi.read_structure(str(mp)))
+        st_model = gemmi.read_structure(str(mp))
+        b = _positions(st_model)
     except Exception as exc:                                    # noqa: BLE001
         return {"status": "NOT MEASURED", "map": str(dp), "model": str(mp),
                 "map_source_model": str(source), "current": None,
                 "reason": f"a coordinate file could not be read: {exc}"}
 
+    from ..diagnose import currency as _currency
     shared = a.keys() & b.keys()
-    differing = []
+    differing, on_special = [], []
     for k in shared:
         d = a[k].dist(b[k])
         if d > tol_A:
+            sp = _currency.projected_onto_a_special_position(
+                st_model, (b[k].x, b[k].y, b[k].z), (a[k].x, a[k].y, a[k].z))
+            if sp["projected"]:
+                on_special.append({"atom": list(k),
+                                   "distance_A": round(d, 4), **sp})
+                continue
             differing.append({"atom": list(k), "distance_A": round(d, 4)})
     differing.sort(key=lambda r: -r["distance_A"])
     only_map = sorted(a.keys() - b.keys())
@@ -543,6 +557,8 @@ def map_currency(model: str, mtz: str, *, tol_A: float = 0.001) -> dict:
         "largest_difference_A": (differing[0]["distance_A"] if differing
                                  else 0.0),
         "examples": differing[:10],
+        "on_special_positions": on_special,
+        "special_position_rule": _currency.SPECIAL_POSITION_RULE,
         "in_map_source_only": len(only_map),
         "in_model_only": len(only_model),
         "measured_by": (

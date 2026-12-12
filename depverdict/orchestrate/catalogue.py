@@ -1414,11 +1414,17 @@ OPERATIONS = (
                   'density.n_poor'),
         title="Delete an ordered water the data does not support",
         kind=WRITES, module="refine.run", function="review_waters",
-        asserts="nothing should be modelled at this site, on EITHER "
-                "of two grounds: the water clashes with a neighbour "
-                "and its own density does not support it, or the "
-                "difference map actively refutes it at below -3 sigma "
-                "whatever its contacts.",
+        asserts="nothing should be modelled at this site. Under the "
+                "default rule, on EITHER of two grounds: the water "
+                "clashes with a neighbour and its own density does not "
+                "support it, or the difference map actively refutes it "
+                "at below -3 sigma whatever its contacts. Under "
+                "removal_rule='report_flagged', which the decision loop "
+                "uses, the water carries a report-flagged ground (a "
+                "serious clash, a clash with RSCC below 0.80, or mFo-DFc "
+                "below -3 sigma) and the loop keeps the deletion only "
+                "where the map recomputed without it shows its site "
+                "empty.",
         claim=CLAIM_DELETION,
         evidence_required=False, evidence_argument="maps",
         evidence_opt_out="",

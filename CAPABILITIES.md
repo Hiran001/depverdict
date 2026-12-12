@@ -326,7 +326,7 @@ Each branch asks one question of the state record and returns a recommendation, 
 | `S13_flagged_angles_off_the_protein_wait_for_the_protein` | state | Are there report-flagged angles on a ligand or other non-polymer residue that a refinement under the report's own targets would address? |
 | `S17_a_ligand_centre_at_the_opposite_hand_is_rebuilt` | state | Is a component modelled at the opposite hand to its declared definition at a declared centre? |
 | `S16_an_undeclared_ion_its_own_difference_density_refutes_is_removed` | state | Is there a modelled ion the depositor did not declare structural whose own difference density refutes it? |
-| `S11_a_clashing_water_the_density_does_not_support_is_removed` | state | Are there ordered waters that clash AND whose own density does not support them? |
+| `S11_a_clashing_water_the_density_does_not_support_is_removed` | state | Are there report-flagged ordered waters or crystallization additives whose site is empty once they are removed? |
 | `S15_ordered_waters_at_unmodelled_difference_density` | state | Is there unmodelled positive difference density where an ordered water would sit? |
 | `S08_relieve_the_close_contacts_the_data_licenses` | state | Are there report-flagged close contacts a licensed side-chain refit would relieve? |
 | `S14_rotamer_outliers_measured_here_go_to_the_density` | state | Did this package's own evaluator find rotamer outliers that a library rotamer could replace where the density supports it? |

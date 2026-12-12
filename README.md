@@ -1084,7 +1084,14 @@ still stops the chain before any edit.
   of the run's input by at most `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`,
   as the package's own REFMAC measures both models; where either R-free was
   not measured that bar is not applied, and the run record lists the cycle
-  under `r_free_bar_not_applied_on_kept_cycles`. Output goes into a directory the
+  under `r_free_bar_not_applied_on_kept_cycles`. The loop adds no water: the
+  unmodelled peaks of the final map that satisfy a water picker's bars are
+  put to the depositor as a question, to be added in a refinement that
+  refines them. A water or crystallization additive the validation report
+  flags is removed only where the map recomputed without it shows its site
+  empty; one with density at its site is kept and reported. A component the
+  file declares the subject of investigation is never removed, and a file
+  that declares none removes no additive. Output goes into a directory the
   caller names, never beside the input, and the inputs are re-hashed
   afterwards to confirm they are unchanged. R and R-free are reported with a
   reading of the free set: a rise in R-free beyond `0.001` marks the result

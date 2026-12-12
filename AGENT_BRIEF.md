@@ -209,10 +209,11 @@ three add atoms at a position you supply or delete them (`add_instance`,
 
 The operations that write: `geometry.angle`, `refine.external.solve`, `geometry.bond`, `geometry.tau`, `geometry.plane`, `geometry.idealise`, `model.drop_zero_occupancy`, `geometry.declash`, `geometry.flip`, `geometry.rotamer`, `solvent.prune`, `real_space.torsion_refit`, `coot_rsr.all_atom_refit`, `coot_rsr.ligand_refit`, `sidechain.truncate`, `refine.refmac`, `refine.local`, `refine.paired`, `refine.waters`, `refine.carry`, `ligand.identify`, `ligand.edit`, `ligand.retarget`, `rotamer.propose`, `refine.place_waters`, `ligand.rebuild_hand`, `protein.fix_ca_hand`.
 
-How a write reaches the disk, over the 56 function(s) the source walk found, which includes helpers that are not catalogue entries:
+How a write reaches the disk, over the 57 function(s) the source walk found, which includes helpers that are not catalogue entries:
 
-- **writes through an external program** (`external_process`): 2 function(s)
-- **writes the file itself** (`in_process`): 31 function(s)
+- **writes through an external program** (`external_process`): 1 function(s)
+- **writes the file itself** (`in_process`): 32 function(s)
+- **writes itself and through a program** (`in_process_and_external_process`): 1 function(s)
 - **drives something that writes** (`transitively`): 23 function(s)
 
 Operations whose declared kind is not a write and which write anyway, so their output is easy to miss: `rotamer.propose` (proposes).
@@ -315,8 +316,17 @@ rather than parsing the notes.
 - A cycle rolled back on `r_free_against_run_input` raised the R-free of the
   run's input by more than the package allows any kept cycle
   (`refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`). That bar decides for every
-  operation, geometry corrections and water placement included. Report the
+  operation, geometry corrections and deletions included. Report the
   correction as declined on R-free; do not repeat it to get past the bar.
+- The decision loop adds no water. Candidate water sites are a question for
+  the depositor (`water_sites_for_the_depositor` in the run record); do not
+  call `refine.place_waters` to fill them on the user's behalf unless the
+  user asks for it and knows the waters are unrefined.
+- A water or crystallization additive the report flags is kept removed only
+  where its vacated site is empty (`vacated_sites` on the row). One with
+  density at its site is kept and raised as a question; do not delete it by
+  hand to clear the clash. A declared subject of investigation is never
+  removed.
 - A chain stopped before editing names the checks that stopped it in
   `deposition_check.blocking_findings`. Quote them to the user; they are
   the depositor's to resolve.

@@ -53,6 +53,15 @@ choosing a target. On the two structures this was measured on, the two
 MolProbity quantities reproduce the wwPDB archive's own verdict to
 `0.11` and `0.00` of a clashscore unit.
 
+Three rules roll a write back before the judge, whatever the operation,
+and the row records each: the ligands survive it (`inventory.
+MUST_NOT_HAPPEN`, with the deletions a decision names set aside), atoms at
+occupancy zero are held where they were (`zero_occupancy_held`), and a
+deletion of waters or crystallization additives is kept only where every
+vacated site is empty in the map recomputed without them
+(`vacated_water_sites`). They are rules of this driver, not criteria of
+`refine.cycle`.
+
 A cycle that was not measured is not kept. Where MolProbity cannot run,
 the primary criteria are absent rather than null, `judge` reports them
 as not evaluated, and the driver's outcome is `NOT_JUDGED`: the model is
@@ -480,6 +489,136 @@ def zero_occupancy_held(model_in: str, model_out: str) -> dict:
                     "why": f"{len(bad)} of {len(zin)} changed; the first: "
                            + bad[0]})
     return rec
+
+
+#: What the vacated-site judgement of a water deletion is.
+VACATED_SITES_MEAN = (
+    "each water or crystallization additive a deletion removed, judged on "
+    "the mFo-DFc map the cycle "
+    "recomputed from the model without them: its site is EMPTY where the "
+    "mean difference density at its atoms is reached by this map's own "
+    "empty space (diagnose.omit_site.assess_removal, an empirical null of "
+    "the same shape placed in solvent). A deletion asserts that nothing "
+    "belongs at the site, so the cycle is kept only where every vacated "
+    "site is empty. A site whose mean difference density reaches "
+    "VACATED_SITE_FLOOR_SIGMA is occupied whatever the null. A residue whose "
+    "site is occupied, or could not be assessed, is kept by every later "
+    "proposal and reported")
+
+
+#: The mean mFo-DFc, in sigma, at which a vacated site is occupied whatever
+#: the empty-space null says. On 1,486 sites of 300 development entries
+#: whose omit density another instrument reads at +3.0 sigma or more, the
+#: null alone called 10 empty, all near that bar, where this map's sampling
+#: reads a few tenths of a sigma lower; with this floor it calls none, and
+#: 40 of 116 candidates that instrument reads below +3.0 are still empty.
+VACATED_SITE_FLOOR_SIGMA = 2.5
+
+
+def vacated_water_sites(removed: list, model_out: str,
+                        maps_path: str | None) -> dict:
+    """Whether the site of each water in `removed` (a deletion's
+    `removed_waters`) is empty in `maps_path`, the map recomputed from
+    `model_out`, the model without them.
+
+    Returns per water its state (`unoccupied`, `occupied` or
+    `not_assessed`) with the figures, and `kept`: the waters, as
+    `chain/resnum`, that are occupied or could not be assessed. With no
+    recomputed map every water is `not_assessed`, which is not a pass.
+    """
+    rec = {"what_this_is": VACATED_SITES_MEAN, "n_removed": len(removed),
+           "map": maps_path, "floor_sigma": VACATED_SITE_FLOOR_SIGMA,
+           "assessed": [], "unoccupied": [], "occupied": [],
+           "not_assessed": []}
+    if not removed:
+        rec.update(kept=[], empty=True)
+        return rec
+    if not maps_path:
+        rec["assessed"] = [{"where": w.get("where"), "state": "not_assessed",
+                            "why": "no map was recomputed from the model "
+                                   "without them: the run has no "
+                                   "reflections to recompute one from, or "
+                                   "the recomputation failed"}
+                           for w in removed]
+        rec["not_assessed"] = [w.get("where") for w in removed]
+        rec.update(kept=list(rec["not_assessed"]), empty=False)
+        return rec
+    try:
+        from ..diagnose import density as _D, omit_site as _om
+        from ..ligand.density import EmptySpace
+        st = gemmi.read_structure(str(model_out))
+        st.setup_entities()
+        maps = _D.Maps(str(maps_path))
+        # A map of another crystal is refused before any site is read.
+        maps.assert_matches_model(st)
+        empty = EmptySpace(st)
+    except Exception as exc:                                  # noqa: BLE001
+        why = (f"the model or its map could not be read: "
+               f"{type(exc).__name__}: {str(exc)[:200]}")
+        rec["assessed"] = [{"where": w.get("where"), "state": "not_assessed",
+                            "why": why} for w in removed]
+        rec["not_assessed"] = [w.get("where") for w in removed]
+        rec.update(kept=list(rec["not_assessed"]), empty=False)
+        return rec
+    for w in removed:
+        pos = [gemmi.Position(*p) for p in (w.get("positions") or [])]
+        try:
+            a = _om.assess_removal(pos, maps, st, empty=empty)
+        except Exception as exc:                              # noqa: BLE001
+            a = {"state": "not_assessed",
+                 "why": f"{type(exc).__name__}: {str(exc)[:200]}"}
+        state = a.get("state")
+        if state == "unoccupied" and (a.get("observed_mean") or 0.0) >= \
+                VACATED_SITE_FLOOR_SIGMA:
+            state = "occupied"
+            a["why"] = (f"mean mFo-DFc at the site is "
+                        f"{a.get('observed_mean'):+.2f} sigma, at or above "
+                        f"the {VACATED_SITE_FLOOR_SIGMA} sigma floor; "
+                        + str(a.get("why")))
+        rec["assessed"].append({
+            "where": w.get("where"), "state": state, "why": a.get("why"),
+            "observed_mean_sigma": a.get("observed_mean"),
+            "null_bar_sigma": a.get("null_bar"),
+            "null_max_sigma": a.get("null_max"),
+            "grounds": w.get("grounds")})
+        (rec["unoccupied"] if state == "unoccupied" else
+         rec["occupied"] if state == "occupied" else
+         rec["not_assessed"]).append(w.get("where"))
+    rec["kept"] = rec["occupied"] + rec["not_assessed"]
+    rec["empty"] = not rec["kept"]
+    return rec
+
+
+def additives_set_aside(inventory: list, decision: dict,
+                        record) -> tuple:
+    """Split the input's ligand inventory into the instances still
+    compared and the crystallization additives this deletion removed as
+    decided.
+
+    An instance is set aside only where the decision asked for additives
+    (`remove_additives`), the operation's record names it under
+    `removed_additives` by chain, number and code, AND its code is in
+    `refine.additives.ADDITIVES`. A ligand outside that table stays in the
+    comparison whatever the record says, so its loss is still a loss.
+    Returns `(kept, set_aside)`.
+    """
+    if not ((decision or {}).get("kwargs") or {}).get("remove_additives") \
+            or not isinstance(record, dict):
+        return list(inventory or []), []
+    from ..refine import additives as _additives
+    named = set()
+    for a in record.get("removed_additives") or []:
+        try:
+            named.add((str(a.get("chain")), int(a.get("resnum")),
+                       str(a.get("comp")).strip().upper()))
+        except (TypeError, ValueError):
+            continue
+    kept, aside = [], []
+    for inst in inventory or []:
+        key = (str(inst.chain), int(inst.seqid), str(inst.code).upper())
+        (aside if key in named and key[2] in _additives.ADDITIVES
+         else kept).append(inst)
+    return kept, aside
 
 
 #: The standard-geometry count of each model file this process has
@@ -2699,6 +2838,10 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         _after_all = _inv.inventory(_gm.read_structure(str(model_out)))
         _before, _aside = _phases.set_aside_named_ions(_before_all, _exempt)
         _after, _still = _phases.set_aside_named_ions(_after_all, _exempt)
+        # A crystallization additive the deletion removed as decided is
+        # that deletion's intended change, judged at its vacated site
+        # below (`additives_set_aside`); every other ligand is compared.
+        _before, _add_aside = additives_set_aside(_before, decision, record)
         _ions_record = {
             "named_in_ions_to_remove": [f"{c}/{n}" for c, n in _named],
             "admitted_by_the_structural_ion_protection": sorted(_admitted),
@@ -2724,6 +2867,9 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                     _pres.get("relocated_set_aside") or [])
             if _ions_record is not None:
                 row["ligands_preserved"]["ions"] = _ions_record
+            if _add_aside:
+                row["ligands_preserved"]["additives_removed_as_decided"] = \
+                    sorted(i.key for i in _add_aside)
         except _inv.LigandLost as exc:
             row["ligands_preserved"] = {"preserved": False, "why": str(exc)}
             if _ions_record is not None:
@@ -2773,6 +2919,43 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             "pre-move map is partly chasing its own starting model"),
     }
     row["judging"] = {"before": _jsonable(before), "after": _jsonable(after)}
+
+    # A WATER IS KEPT REMOVED ONLY WHERE ITS SITE IS EMPTY. A deletion
+    # asserts that nothing belongs at the site, and the map this cycle just
+    # recomputed from the model without the waters is the measurement that
+    # bears on it. Where any vacated site is occupied, or could not be
+    # assessed, the cycle is not kept; the waters concerned are kept by
+    # every later proposal (`policy.residues_held_at_their_site`). A
+    # removed crystallization additive is judged the same way.
+    _removed_w = (((record.get("removed_waters") or [])
+                   + (record.get("removed_additives") or []))
+                  if isinstance(record, dict) else [])
+    if _removed_w:
+        # Only a map recomputed from the model without them can show the
+        # sites empty. Without reflections the state carries the caller's
+        # map, computed with them modelled, where mFo-DFc at the site
+        # reports misfit, so no site is assessed on it. Nor on a map
+        # computed without a refinement, which is what the state falls back
+        # to where the zero-cycle refinement refused the model: R-free is
+        # then unmeasured, so nothing else would guard the deletion.
+        _mc_after = _dig(state_after or {},
+                         "global_fit.recalculated.map_coefficients") or {}
+        _omit_ok = bool(reflections) and _mc_after.get("route") != \
+            "computed_without_refinement"
+        _vac = vacated_water_sites(_removed_w, model_out,
+                                   new_maps if _omit_ok else None)
+        row["vacated_sites"] = _jsonable(_vac)
+        if _vac["kept"]:
+            row.update(_finish(
+                row, started, ROLLED_BACK,
+                f"the deletion is not kept: of {len(_removed_w)} water(s) "
+                f"removed, the site of {len(_vac['occupied'])} is occupied "
+                f"and {len(_vac['not_assessed'])} could not be assessed in "
+                f"the map recomputed without them "
+                f"({', '.join(_vac['kept'][:8])}"
+                + (" ..." if len(_vac["kept"]) > 8 else "")
+                + "). They are kept by every later proposal"))
+            return row
 
     # ---- 5. judge, on quantities the operation did not optimise
     # THE R-FREE BAR, from this free set. Where the run was given no
@@ -2832,6 +3015,20 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             _against["interval_source"] = interval_exception_source(exc)
             _against["why_no_interval"] = (
                 _against["interval_source"]["not_judged_because"])
+    # THE SAME FILE FORM ON BOTH SIDES. A model whose mmCIF anisotropic
+    # rows the refinement program refuses is measured through a
+    # PDB-format copy (`state.recalculated_fit`, `read_from`). An input
+    # and a result measured through different forms are not compared.
+    if _against is not None:
+        _forms = [("PDB-format copy" if (_dig(b or {},
+                   "global_fit.recalculated.read_from") or {}).get(
+                       "refmac_said_on_the_mmcif") else "model as given")
+                  for b in (state_input, state_after)]
+        if _forms[0] != _forms[1]:
+            _against["not_comparable"] = (
+                f"the run's input was read by the refinement program as the "
+                f"{_forms[0]} and this cycle's result as the {_forms[1]}, so "
+                f"their R-free values are not compared")
     row["r_free_against_input"] = _against
     # A CORRECTION TOWARD THE DECLARED COMPONENT is kept on the model's
     # agreement with that component, measured here on the file the cycle
@@ -4534,11 +4731,17 @@ def run(model: str, choose, out_dir: str, *,
                                or "not attempted for this component"))
             for _c in (_u.get("no_restraint_dictionary_for") or [])}
     from . import questions as _questions
+    # The unmodelled lobes of the final map that satisfy a water picker's
+    # bars, classified and not filled: the loop does not add waters
+    # (`policy._s15`), so the sites are the depositor's.
+    summary["water_sites_for_the_depositor"] = _questions.water_sites(
+        current, current_maps)
     summary["questions_for_the_depositor"] = _questions.for_run(
         current, _phases.parse_structural_ions(structural_ions), rows,
         summary.get("planarity_left_for_a_person") or [],
         ligand_identity=ligand_identity,
-        r_free_not_measured=summary.get("r_free_not_measured"))
+        r_free_not_measured=summary.get("r_free_not_measured"),
+        sites_assessment=summary["water_sites_for_the_depositor"])
     (out / "run_record.json").write_text(
         json.dumps(_jsonable(summary), indent=2) + "\n")
     _render(log_path, out / "DECISION_LOG.md", registration, summary)

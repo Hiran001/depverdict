@@ -2237,24 +2237,33 @@ def _s16(state, ctx):
 
 @branch("S11_a_clashing_water_the_density_does_not_support_is_removed",
         scope="state", order=68,
-        question="Are there ordered waters that clash AND whose own "
-                 "density does not support them?",
-        cites="the verdict rules of depverdict.refine.waters")
+        question="Are there report-flagged ordered waters or "
+                 "crystallization additives whose site is empty once "
+                 "they are removed?",
+        cites="depverdict.refine.waters.REMOVAL_GROUNDS, "
+              "depverdict.refine.additives.CANDIDATE_RULE and "
+              "depverdict.orchestrate.driver.vacated_water_sites")
 def _s11(state, ctx):
-    """Removal of ordered waters that their own density does not support.
+    """Removal of report-flagged ordered waters whose site is empty.
 
-    The operation deletes a water the evidence refutes and leaves in
-    place one the evidence does not decide on.
+    A water is a candidate on any of the report-flagged grounds of
+    `refine.waters.REMOVAL_GROUNDS`: a serious clash, any clash with a
+    report RSCC below `refine.waters.RSCC_FLAGGED`, or mFo-DFc below
+    -3.0 sigma at the water. Weak density alone is never a ground. The
+    candidates are a selection and not a verdict: the operation is asked
+    for `removal_rule="report_flagged"`, and the driver keeps the
+    deletion only where every vacated site is empty in the map the cycle
+    recomputes without the waters (`driver.vacated_water_sites`), and only
+    where nothing the cycle judge guards gets worse. A water whose site
+    is occupied is kept by every later proposal
+    (`residues_held_at_their_site`) and reported to the depositor.
 
-    `refine.waters` gives a REMOVE verdict on either of:
-
-      * a serious clash together with weak or refuted density, or
-      * refuting density alone, meaning mFo-DFc below -3.0 sigma at
-        the water's own position.
-
-    Weak density alone is REVIEW and never REMOVE. A well refined
-    structure carries weak waters however good it is, whereas a map
-    below -3 sigma denies that an atom is there.
+    The same call deletes the crystallization additives the report flags
+    (`refine.additives.candidates`: a clash with a polymer residue and RSCC
+    below 0.80, or RSCC below 0.60), under the same vacated-site judgement.
+    A component the file declares the subject of investigation is never
+    one, and a file that declares no subject removes no additive. A
+    biological ligand is never deleted here.
 
     The clash reasons come from the validation report's residue rows
     where a report is supplied, and from a symmetry-aware neighbour
@@ -2353,17 +2362,17 @@ def _s11(state, ctx):
     return _rec("S11_a_clashing_water_the_density_does_not_support_"
                 "is_removed", RECOMMEND,
                 f"{waters} ordered water(s) are modelled and close "
-                f"contacts are measured at {clash_v}. Triage each water "
-                f"against its neighbours and against its own 2mFo-DFc "
-                f"and mFo-DFc, and delete a water on EITHER a "
-                f"serious clash together with weak or refuted "
-                f"density, OR refuting density alone, meaning mFo-DFc "
-                f"below -3.0 sigma. WEAK density alone is reported for "
-                f"review and not removed, and so is a clash alone. "
-                f"The clash evidence is read from the validation "
-                f"report's residue rows, so a run with no report "
-                f"decides on the map arm only. THIS COVERS WATERS "
-                f"ONLY: a badly placed ion is invisible to it",
+                f"contacts are measured at {clash_v}. Delete the waters "
+                f"carrying a report-flagged ground (a serious clash, a "
+                f"clash with a report RSCC below 0.80, or mFo-DFc below "
+                f"-3.0 sigma at the water), and keep the deletion only "
+                f"where the map recomputed without them shows every "
+                f"vacated site empty and nothing guarded gets worse. "
+                f"WEAK density alone is not a ground. The clash evidence "
+                f"is read from the validation report's residue rows, so "
+                f"a run with no report decides on the map arm only. THIS "
+                f"COVERS WATERS ONLY: a badly placed ion is invisible to "
+                f"it",
                 [ev("model.n_ordered_waters", waters, ">", 0,
                     "ordered waters are modelled"),
                  ev("independent_quality.clashscore", clash_v, ">", 0,
@@ -2376,7 +2385,9 @@ def _s11(state, ctx):
                 # not: `geometry.apply` is recommended under the
                 # catalogue id `geometry.bond`.
                 catalogue_id="solvent.prune",
-                route="prune_solvent")
+                route="prune_solvent",
+                extra={"kwargs": {"removal_rule": WATER_REMOVAL_RULE,
+                                  "remove_additives": True}})
 
 
 @branch("S15_ordered_waters_at_unmodelled_difference_density",
@@ -2385,14 +2396,24 @@ def _s11(state, ctx):
                  "an ordered water would sit?",
         cites="the published bars of depverdict.refine.place_waters")
 def _s15(state, ctx):
-    """Placement of ordered waters, the last operation of the run.
+    """Unmodelled positive difference density where a water could sit.
+
+    THE DECISION LOOP DOES NOT WRITE WATERS. A water the loop adds is
+    an addition to the model, and an addition needs strong evidence at
+    the site. `refine.place_waters` writes each water at a grid point of
+    the map, with a B taken from its partners and occupancy 1, and
+    nothing refines it afterwards, so the evidence for a placed water is
+    the peak that selected it and no measurement independent of that
+    selection. Every branch therefore ends in NO_OPERATION. Where lobes
+    exist, the run's questions for the depositor name the sites that
+    satisfy a water picker's bars (`questions.water_sites_question`), to
+    be added in the depositor's own refinement, where position, B and
+    occupancy are refined. The operation stays available as a direct
+    call, with its own record.
 
     The measurement is the state's count of positive mFo-DFc lobes away
-    from every modelled atom. The operation classifies each lobe itself
-    and places a water only where the site satisfies the published bars
-    a water picker applies; a lobe that belongs to a side chain, sits at
-    bonding distance or has a metal-like shell is refused and named, so
-    the branch takes no targets and runs once per pass.
+    from every modelled atom; the resolution limit and the map's source
+    say whether those sites can be classified at all.
     """
     node = _try(state, "density.unmodelled_positive_density.n_lobes",
                 default=None)
@@ -2448,16 +2469,17 @@ def _s15(state, ctx):
                         "computed_without_refinement",
                         "a map computed without a refinement")])
     return _rec("S15_ordered_waters_at_unmodelled_difference_density",
-                RECOMMEND,
+                NO_OPERATION,
                 f"{n} positive difference lobe(s) lie away from every "
-                f"modelled atom. Each is classified against the published "
-                f"bars for an ordered water, and a water is placed only "
-                f"where the site supports one",
+                f"modelled atom. The decision loop does not write waters: "
+                f"a water it adds would sit at a grid point of this map "
+                f"with an unrefined B and occupancy, which is not strong "
+                f"evidence for an addition. The sites that satisfy a water "
+                f"picker's bars are named in the run's questions for the "
+                f"depositor, to be added in a refinement that refines "
+                f"them",
                 [ev("density.unmodelled_positive_density.n_lobes", n,
-                    ">", 0, "unmodelled positive density")],
-                operation="refine.place_waters",
-                catalogue_id="refine.place_waters",
-                route="place_waters")
+                    ">", 0, "unmodelled positive density")])
 
 
 @branch("S08_relieve_the_close_contacts_the_data_licenses",
@@ -6715,6 +6737,24 @@ def _key_of_history_row(r) -> str:
     return proposal_key(oid, d.get("where"), d.get("kwargs_given"))
 
 
+#: The removal rule `S11` asks the water deletion for
+#: (`refine.run.WATER_REMOVAL_RULES`).
+WATER_REMOVAL_RULE = "report_flagged"
+
+
+def residues_held_at_their_site(rows: list | None) -> list:
+    """The waters and additives, as `chain/resnum`, that an earlier cycle
+    of this run removed and found occupied, or could not assess, at their
+    vacated site (`driver.vacated_water_sites`, the row's
+    `vacated_sites.kept`), sorted. Every later deletion keeps them."""
+    out = set()
+    for r in rows or []:
+        vs = (r or {}).get("vacated_sites")
+        if isinstance(vs, dict):
+            out.update(str(w) for w in (vs.get("kept") or []))
+    return sorted(out)
+
+
 def closed_operations(rows: list | None) -> dict:
     """The operations this run's history has closed, each with the cycle
     that closed it and why.
@@ -6957,6 +6997,14 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
                 f"name different callables and the cycle would be logged "
                 f"under a claim it does not make")
         args = dict(rec.get("kwargs") or {})
+        # A water whose vacated site an earlier cycle found occupied is
+        # kept by every later deletion, so the proposal carries them and
+        # a deletion without them is a different proposal.
+        if oid == "solvent.prune" and \
+                args.get("removal_rule") == WATER_REMOVAL_RULE:
+            _held = residues_held_at_their_site(rows)
+            if _held:
+                args["keep_residues"] = _held
         # Arguments the driver owns and arguments it can build are both
         # accounted for. `DRIVER_SUPPLIES` is the first. `operations` is
         # the second, built from the state's own outlier rows by the
