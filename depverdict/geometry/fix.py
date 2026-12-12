@@ -2037,6 +2037,81 @@ def plane_groups(at: dict, hrt) -> list:
     return groups
 
 
+def _carry_riding_hydrogens(at: dict, rt, before: dict) -> list:
+    """Move every hydrogen whose parent atom moved with its parent's local
+    frame, so that a riding hydrogen keeps its bond length and its angles to
+    the heavy atoms around its parent.
+
+    `at` is the residue's atoms by name for one conformation, `rt` the
+    residue's restraints with their hydrogens, and `before` the position of
+    every moved heavy atom before the move, by name. The frame is the
+    parent and its bonded heavy atoms, extended to their bonded heavy atoms
+    where fewer than two are bonded to the parent; the rotation is the
+    least-squares one taking the frame's bond vectors from their old to
+    their new directions about the parent, and the hydrogen is placed at
+    the parent's new position plus that rotation of its old bond vector. A
+    hydrogen at occupancy zero, or one whose parent the restraints do not
+    name, is left where it is. Returns one row per hydrogen moved.
+    """
+    import numpy as np
+
+    def _h(name):
+        a = at.get(name)
+        return a is not None and a.element.is_hydrogen
+
+    nbr: dict = {}
+    for b in rt.bonds:
+        n1, n2 = b.id1.atom, b.id2.atom
+        nbr.setdefault(n1, set()).add(n2)
+        nbr.setdefault(n2, set()).add(n1)
+
+    def _v(p):
+        return np.array([p.x, p.y, p.z])
+
+    def _was(name):
+        return _v(before[name]) if name in before else _v(at[name].pos)
+
+    carried = []
+    for name, atom in sorted(at.items()):
+        if not atom.element.is_hydrogen or atom.occ <= 0:
+            continue
+        parents = [n for n in nbr.get(name, ()) if n in at and not _h(n)]
+        if len(parents) != 1 or parents[0] not in before:
+            continue
+        p = parents[0]
+        frame = [n for n in sorted(nbr.get(p, ())) if n in at and not _h(n)]
+        if len(frame) < 2:
+            frame += [m for n in list(frame) for m in sorted(nbr.get(n, ()))
+                      if m in at and not _h(m) and m != p
+                      and m not in frame]
+        if not frame:
+            continue
+        p0, p1 = _was(p), _v(at[p].pos)
+        u0 = np.array([_was(n) - p0 for n in frame])
+        u1 = np.array([_v(at[n].pos) - p1 for n in frame])
+        if len(frame) == 1:
+            a, b = u0[0] / np.linalg.norm(u0[0]), u1[0] / np.linalg.norm(u1[0])
+            c, ax = float(np.dot(a, b)), np.cross(a, b)
+            sn = float(np.linalg.norm(ax))
+            if sn < 1e-12:
+                rot = np.eye(3)
+            else:
+                k = ax / sn
+                kx = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]],
+                               [-k[1], k[0], 0]])
+                rot = np.eye(3) + sn * kx + (1 - c) * (kx @ kx)
+        else:
+            u_, _s, vt = np.linalg.svd(u0.T @ u1)
+            dd = np.sign(np.linalg.det(vt.T @ u_.T)) or 1.0
+            rot = vt.T @ np.diag([1.0, 1.0, dd]) @ u_.T
+        h0 = _v(atom.pos)
+        h1 = p1 + rot @ (h0 - p0)
+        atom.pos = gemmi.Position(float(h1[0]), float(h1[1]), float(h1[2]))
+        carried.append({"atom": name, "parent": p,
+                        "shift_A": round(float(np.linalg.norm(h1 - h0)), 3)})
+    return carried
+
+
 def op_plane(st, res, rt, op: dict) -> dict:
     """Project a side chain's planar groups onto their best-fit planes.
 
@@ -2053,6 +2128,10 @@ def op_plane(st, res, rt, op: dict) -> dict:
     here: no restraint that was satisfied is pushed outside tolerance, no
     atom moves further than `PLANE_MAX_SHIFT_A` and no moved atom gains a
     clash. Density is not one of them; see `DENSITY_NOT_A_CONDITION`.
+
+    Once the correction is accepted, every hydrogen bonded to a moved atom
+    is carried with its parent's local frame (`_carry_riding_hydrogens`), so
+    a model that carries riding hydrogens keeps them on their parents.
     """
     import numpy as np
     altloc = op.get("altloc", "") or ""
@@ -2167,7 +2246,12 @@ def op_plane(st, res, rt, op: dict) -> dict:
     if why:
         _restore(moved, before)
         return {"declined": why, "planes": planes, "polish": polish, **clash}
+    # THE RIDING HYDROGENS. The acceptance above is over heavy atoms; the
+    # hydrogens on the atoms it moved follow their parents.
+    hydrogens = _carry_riding_hydrogens(
+        at, rt, {n: p for n, p in zip(moved_names, before)})
     return {"applied": True, "atoms_moved": moved_names, "planes": planes,
+            "hydrogens_carried": hydrogens,
             "rounds": rounds, "polish": polish,
             "max_shift_A": round(max(b.dist(a.pos)
                                      for b, a in zip(before, moved)), 3),
@@ -3991,6 +4075,20 @@ def apply(model: str, operations: list, out_dir: str, out_name: str = "",
             f"Re-run with the offending operations removed.")
         exc.record = {"published": False, "destination": str(dest),
                       "degraded": degraded, "final_pass": final_pass}
+        # A property of the sites edited: where every violated restraint
+        # lies in a residue an applied operation edited, the refusal is
+        # about those sites and says nothing about any other (SITE).
+        _edited = {(str(o.get("chain")), str(o.get("seqid")),
+                    str(o.get("icode") or "").strip()) for o in applied}
+        _edited |= {(str(c), str(n), str(i or "").strip())
+                    for c, n, i in zone_residues_applied}
+        if _edited and all((str(d["chain"]), str(d["seqid"]),
+                            str(d["icode"] or "").strip()) in _edited
+                           for d in degraded):
+            exc.scope = "SITE"
+            exc.record["scope_because"] = (
+                "every restraint the final pass found violated lies in a "
+                "residue an applied operation edited")
         raise exc
 
     # The file on disk is what is measured, not the structure in memory.
