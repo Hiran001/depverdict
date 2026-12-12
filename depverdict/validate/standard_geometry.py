@@ -42,6 +42,16 @@ models is reproduced better than the level, so the count is used as a
 DIFFERENCE between two models measured by one instrument. Chirality is
 not counted, because the report's geometry section carries none.
 
+NUCLEIC ACID IS NOT GATED. The rows are listed at the 20 standard amino
+acids only. At the standard nucleotides (`NUCLEOTIDES`) the restraint
+targets this count is built on differ from the ones the report lists
+rows against: on four public entries carrying DNA or RNA every row
+on which this count and the report's rules disagreed was a nucleotide
+row, while the amino-acid rows agreed on all four. A nucleotide row is
+therefore neither counted nor compared, and `count` reports how many
+nucleotide residues the model carries under `not_gated`, so a reader can
+see what the count does not cover.
+
 ON NOTHING. A model the worker cannot process, an absent CCP4 Python, and
 output that cannot be read each return `counted: False` with `why_not`.
 That is not a count of zero and is never read as one.
@@ -75,12 +85,27 @@ OMEGA_FROM_PLANAR_DEG = 30.0
 #: A main-chain plane is listed where the carbonyl improper exceeds this.
 MAINCHAIN_IMPROPER_DEG = 10.0
 
-#: Residue types whose bond and angle geometry the report validates
-#: against Engh and Huber or Parkinson. Any other polymer residue is
-#: validated by Mogul and is not counted here.
+#: Residue types whose bond, angle and plane rows this count lists: the
+#: 20 standard amino acids, which the report validates against Engh and
+#: Huber. A modified residue is validated by Mogul and is not counted here.
 STANDARD = frozenset(
     "ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR "
-    "TRP TYR VAL A C G U DA DC DG DT".split())
+    "TRP TYR VAL".split())
+
+#: The standard nucleotides, which the report validates against Parkinson
+#: and which this count does NOT gate (see the module's docstring). Their
+#: rows are not listed, and `count` reports how many of these residues a
+#: model carries.
+NUCLEOTIDES = frozenset("A C G U DA DC DG DT".split())
+
+#: What `count` says about the nucleotides it does not gate.
+NOT_GATED_MEANS = (
+    "residues of the standard nucleotides (%s) are outside this count: "
+    "their bond, angle and plane rows are neither listed nor compared, "
+    "because the restraint targets the count is built on differ from the "
+    "ones the wwPDB report lists them against. A change in nucleic-acid "
+    "geometry is therefore not seen by a criterion built on this count"
+    % " ".join(sorted(NUCLEOTIDES)))
 
 KINDS = ("bond", "angle", "planarity")
 
@@ -91,7 +116,8 @@ MEANS = (
     "dependent library (cctbx geostd under CCP4's Python), side-chain "
     "planes whose heavy-atom rms exceeds %.3f A, peptide planes with omega "
     "more than %.0f degrees from planar and main-chain planes with a "
-    "carbonyl improper beyond %.0f degrees, once per conformer. Not the "
+    "carbonyl improper beyond %.0f degrees, once per conformer, at the 20 "
+    "standard amino acids only (nucleic acid is not gated). Not the "
     "report: it lists about 8 per cent more rows than the report on held-"
     "out entries, so it is used as a difference between two models "
     "measured by one instrument"
@@ -258,6 +284,11 @@ def listed(scores_: dict, model: str) -> list:
     for p in scores_["planes"]:
         if len(p["residues"]) != 1 or set(p["atoms"]) <= backbone:
             continue
+        # A plane at a residue that is not a standard amino acid, a
+        # nucleotide base among them, is not listed (`NUCLEOTIDES`).
+        if p.get("resnames") and not all(x in STANDARD
+                                         for x in p["resnames"]):
+            continue
         if p["rms_unweighted"] > PLANE_RMS_A:
             c, n, i = p["residues"][0]
             emit("planarity", c, n, i, p["alt"], "sidechain")
@@ -316,7 +347,8 @@ def count(model: str, *, work_dir: str | None = None,
     `why_not`.
     """
     got = scores(model, work_dir=work_dir, timeout=timeout)
-    base = {"what_this_is": MEANS, "model": str(model)}
+    base = {"what_this_is": MEANS, "model": str(model),
+            "not_gated": not_gated(model)}
     if not got["ran"]:
         return {**base, "counted": False, "why_not": got["why"]}
     try:
@@ -330,6 +362,24 @@ def count(model: str, *, work_dir: str | None = None,
             "rows": sorted(" ".join(str(v) for v in k) for k in keys)}
 
 
+def not_gated(model: str) -> dict:
+    """How many polymer residues of `model` are standard nucleotides,
+    which this count does not gate. `counted: False` with `why_not` where
+    the model cannot be read; that is not a count of zero."""
+    try:
+        st = gemmi.read_structure(str(model))
+        st.setup_entities()
+    except Exception as exc:                                  # noqa: BLE001
+        return {"counted": False, "why_not": (
+            f"the model could not be read ({type(exc).__name__}: {exc})"),
+            "what_this_means": NOT_GATED_MEANS}
+    n = sum(1 for ch in st[0] for r in ch
+            if r.name in NUCLEOTIDES
+            and r.entity_type == gemmi.EntityType.Polymer)
+    return {"counted": True, "nucleic_acid_residues": n,
+            "what_this_means": NOT_GATED_MEANS}
+
+
 def compare(before: dict | None, after: dict | None) -> dict:
     """The change in the count between two models.
 
@@ -338,7 +388,10 @@ def compare(before: dict | None, after: dict | None) -> dict:
     before), `rose`, and the rows `new` on the result and `gone` from it,
     which are reported and do not decide.
     """
-    out = {"what_this_is": MEANS}
+    out = {"what_this_is": MEANS,
+           "not_gated": next((c.get("not_gated") for c in (after, before)
+                              if isinstance(c, dict)
+                              and c.get("not_gated") is not None), None)}
     missing = [w for w, c in (("the cycle's input", before),
                               ("the cycle's result", after))
                if not (isinstance(c, dict) and c.get("counted"))]

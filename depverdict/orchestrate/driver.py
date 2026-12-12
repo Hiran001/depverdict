@@ -72,6 +72,7 @@ import importlib
 import inspect
 import json
 import pathlib
+import shutil
 import time
 import traceback
 
@@ -2007,6 +2008,22 @@ def _lost_exptl(model_out: pathlib.Path, model_in) -> tuple:
     return (in_has and not out_has), None
 
 
+#: The directory under a cycle's directory that holds the cycle's model,
+#: named by iteration (`iterate(output_name=...)`), and nothing else.
+CYCLE_MODEL_DIR = "cycle_model"
+
+
+def _standard_geometry_not_gated(model) -> dict:
+    """What the standard-geometry count does not gate in `model`
+    (`validate.standard_geometry.not_gated`), never raising."""
+    try:
+        from ..validate import standard_geometry as _sg_mod
+        return _sg_mod.not_gated(str(model))
+    except Exception as exc:                                  # noqa: BLE001
+        return {"counted": False,
+                "why_not": f"{type(exc).__name__}: {str(exc)[:200]}"}
+
+
 def one_block_model(model_out: str, model_in: str, out_dir) -> tuple:
     """`(path, note)`: a refinement program's model as one data block.
 
@@ -2095,7 +2112,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             report_bound_to: str | None = None,
             state_input: dict | None = None,
             refinement_script: str | None = None,
-            ions_admitted_for_removal=None) -> dict:
+            ions_admitted_for_removal=None,
+            output_name: str | None = None) -> dict:
     """One cycle: state, apply, recompute, state, judge, keep or roll back.
 
     Returns the log row. It does not raise on a failed operation: a
@@ -2112,6 +2130,14 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     monatomic ions the decision names in `ions_to_remove` AND the gate
     admitted. With no list, as when the gate is off, no ion is set
     aside, so the loss of any ion rolls the cycle back.
+
+    `output_name`, where given, is the file name (without its extension)
+    the cycle's model is taken up under, in `CYCLE_MODEL_DIR` under
+    `out_dir`. An operation names its output after its input, so without it
+    each cycle's name carries every earlier one's and the path grows with
+    the run. The directory holds that one file, because a directory holding
+    a model is that model's input tree, and every measurement of the model
+    writes beside it in `out_dir`.
     """
     started = time.time()
     out = pathlib.Path(out_dir)
@@ -2436,6 +2462,18 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                 row["model_out_as_the_operation_wrote_it"] = model_out
                 row["model_out_note"] = _note
                 model_out = _one
+    if model_out and raised is None and output_name:
+        # NAMED BY ITERATION. The model is taken up under a name that does
+        # not grow from cycle to cycle; the operation's own file is left
+        # where it wrote it and named in the row.
+        _named = (out / CYCLE_MODEL_DIR
+                  / (str(output_name) + pathlib.Path(model_out).suffix))
+        if pathlib.Path(model_out).resolve() != _named.resolve():
+            _named.parent.mkdir(exist_ok=True)
+            shutil.copy2(model_out, _named)
+            row.setdefault("model_out_as_the_operation_wrote_it", model_out)
+            row["model_out_named_by_iteration"] = str(_named)
+            model_out = str(_named)
     # Set after the missing-output and one-block checks, either of
     # which can set `raised`, so a row whose outcome is
     # OPERATION_FAILED says what failed.
@@ -2871,6 +2909,10 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         declared_composition=_composition,
         **({"paired_twin": _twin} if _composition is not None else {}))
     row["verdict"] = verdict
+    # Whether the bar on R-free against the run's input was applied to this
+    # cycle (criteria version 14), carried on the row so that a kept cycle
+    # judged without it can be counted from the log.
+    row["r_free_against_input_bar"] = verdict.get("r_free_against_input_bar")
     # A bar that is the fallback is named among the reasons, because the
     # judge's sentences call every bar what the free set resolves.
     _fallbacks = [w for w, s in (
@@ -3412,7 +3454,11 @@ def _composition_why(verdict: dict, accepted: bool) -> str:
                                             f"in MolProbity's own list, "
                                             f"more than {lbar} more on the "
                                             f"corrected model than on its "
-                                            f"paired twin"}
+                                            f"paired twin",
+             _cycle.R_FREE_AGAINST_INPUT_KEY: (
+                 f"R-free against the run's input risen by more than "
+                 f"{_cycle.R_FREE_AGAINST_INPUT_MAX_RISE:.4f}, which "
+                 f"decides for every operation")}
     failed = list(verdict.get("failed_criteria") or [])
     return ("the rule for a correction toward the declared component was "
             "not met: " + "; ".join(named.get(k, k) for k in failed)
@@ -3975,7 +4021,9 @@ def run(model: str, choose, out_dir: str, *,
                           refinement_script=(
                               str(refinement_script)
                               if refinement_script else None),
-                          ions_admitted_for_removal=_ions_admitted)
+                          ions_admitted_for_removal=_ions_admitted,
+                          output_name=(f"{pathlib.Path(str(model)).stem}"
+                                       f"_iteration_{n}"))
         except DecisionRefused as exc:
             # A refused decision leaves a trace. `iterate` raises
             # before anything is applied, so no row exists for it,
@@ -4359,6 +4407,22 @@ def run(model: str, choose, out_dir: str, *,
         "operations_failed": [_failed_entry(r) for r in rows
                               if r.get("outcome") == OPERATION_FAILED
                               or r.get("run_evidence_refused")],
+        # The nucleic acid of the run's input, which the standard-geometry
+        # count a refinement is judged on does not gate.
+        "standard_geometry_not_gated": _standard_geometry_not_gated(model),
+        # Kept cycles on which the bar on R-free against the run's input
+        # was not applied, because R-free was not measured on the input or
+        # on the result (criteria version 14). They were judged by the
+        # other criteria, so their R-free cost against the input is
+        # unknown, not zero.
+        "r_free_bar_not_applied_on_kept_cycles": [
+            {"iteration": r.get("iteration"),
+             "operation_id": (r.get("decision") or {}).get("operation_id"),
+             "why": ((r.get("r_free_against_input_bar") or {})
+                     .get("why_not_applied")
+                     or "no bar record on the row")}
+            for r in rows if r.get("outcome") == ACCEPTED
+            and not (r.get("r_free_against_input_bar") or {}).get("applied")],
         # Sites the operation refused for a property of the site, which is
         # a decline and not a failure; and the operations closed for the
         # rest of the run, each with the cycle that closed it and why.

@@ -70,3 +70,58 @@ def test_a_real_blocker_still_stops_the_chain() -> None:
         found = True
     assert found, (
         "no arm stops the chain on a blocking finding any more")
+
+
+def test_a_stopped_chain_names_the_findings_that_stopped_it(
+        tmp_path, monkeypatch) -> None:
+    """A run stopped before editing names the blocking check, in the
+    structured record, in the step line and in `why`, so the record of a
+    stopped run says what stopped it.
+
+    The deposition check is replaced by one that reports a single blocking
+    finding and a readiness item, and every route to the validation service
+    raises, so nothing is sent whatever the chain does.
+    """
+    import pathlib as _p
+
+    from depverdict import endtoend as E
+    from depverdict import fetch_report
+    from depverdict.checks.occupancy import ZERO_OCCUPANCY_SUMMARY
+    synth = _p.Path(__file__).resolve().parent / "synthetic"
+    if not (synth / "synthetic.cif").is_file():
+        import pytest
+        pytest.skip("NOT RUN, not a pass: tests/synthetic is absent; "
+                    "tests/make_synthetic.py builds it")
+
+    def checked(*a, **k):
+        return {"inputs_intact": True,
+                "counts": {"BLOCKER": 2},
+                "findings": [
+                    {"check": "entity.chain_connectivity",
+                     "severity": "BLOCKER",
+                     "summary": "13 adjacent pairs are not bonded",
+                     "fix": "rebuild the chain or declare the gaps"},
+                    {"check": "format.occupancy",
+                     "severity": "BLOCKER",
+                     "summary": "4 atom(s) " + ZERO_OCCUPANCY_SUMMARY,
+                     "fix": "decide on them"}]}
+
+    def no_transfer(*a, **k):
+        raise AssertionError("the chain reached the validation service")
+    monkeypatch.setattr(E.run_mod, "run", checked)
+    for name in ("fetch", "request", "submit"):
+        if hasattr(fetch_report, name):
+            monkeypatch.setattr(fetch_report, name, no_transfer)
+    out = E.chain(str(synth / "synthetic.cif"), str(tmp_path / "out"),
+                  structure_factors=str(synth / "synthetic.mtz"),
+                  **{fetch_report.CONSENT_ARG: True})
+    assert out["verdict"] == E.BLOCKED, out.get("why")
+    dc = out["deposition_check"]
+    assert [b["check"] for b in dc["blocking_findings"]] == [
+        "entity.chain_connectivity"], dc["blocking_findings"]
+    assert "entity.chain_connectivity" in out["why"]
+    assert "entity.chain_connectivity" in out["steps"][-1]
+    # A readiness item is not a reason the chain stopped.
+    assert "format.occupancy" not in out["steps"][-1]
+    assert [r["check"] for r in dc["readiness_items_for_the_depositor"]] \
+        == ["format.occupancy"]

@@ -210,7 +210,7 @@ def test_exactly_one_measure_declares_its_own_evaluator():
     so the set of entries doing so is pinned: a further entry acquiring
     the field would stop being compared by the loop."""
     declaring = [m["key"] for m in cycle.MEASURES if m.get("evaluated_by")]
-    # Seven entries declare one, each for a stated reason. R-free is
+    # Eight entries declare one, each for a stated reason. R-free is
     # three-valued against a per-run interval. The total of validation
     # outliers is a sum that decides only for a refinement, and so is the
     # standard-geometry count, which the caller measures on both models
@@ -219,9 +219,12 @@ def test_exactly_one_measure_declares_its_own_evaluator():
     # an operation whose claim is `declared_composition`. The contacts at
     # a zone refinement's moved atoms, its targets and its collateral
     # restraints are evaluated only for a correction by zone refinement,
-    # and a measurement not made leaves each NOT JUDGED.
+    # and a measurement not made leaves each NOT JUDGED. R-free against
+    # the run's input is evaluated after the rules that demote a verdict to
+    # advisory, so that it decides for every operation (version 14).
     assert declaring == ["total_validation_outliers",
                          "standard_geometry_outliers", "r_free",
+                         "r_free_against_run_input",
                          "declared_composition",
                          "zone_contacts_at_moved_atoms",
                          "zone_targets_closer_to_the_ideal",
@@ -366,18 +369,19 @@ def test_which_criteria_no_gate_runs_is_computed_over_the_table():
         if m.get("selected_by_claim"):
             assert m["selected_by_claim"] in catalogue._CLAIM_MEANS, m["key"]
     assert ungated == {"clashing_pairs", "r_free",
+                       "r_free_against_run_input",
                        "total_validation_outliers",
                        "standard_geometry_outliers",
                        "zone_contacts_at_moved_atoms",
                        "zone_targets_closer_to_the_ideal",
                        "zone_restraints_kept_inside_collateral_z"}, (
-        f"the prose in this module names `clashing_pairs`, R-free, the "
-        f"total of validation outliers, the standard-geometry count and "
+        f"the prose in this module names `clashing_pairs`, R-free, R-free "
+        f"against the run's input, the total of validation outliers, the standard-geometry count and "
         f"the three criteria of a zone "
         f"refinement as the criteria no operation's gate runs; the table "
         f"now says {sorted(ungated)}")
-    assert "Seven criteria here are run by no operation's" in (
-        cycle.__doc__ or ""), "the module prose no longer says seven"
+    assert "Eight criteria here are run by no operation's" in (
+        cycle.__doc__ or ""), "the module prose no longer says eight"
     # Of these, `clashing_pairs` reaches a verdict and R-free is
     # UNDECIDED without a caller-supplied interval.
     j = cycle.judge(BOTH, {**BOTH, "r_free": 0.3427})
@@ -655,8 +659,12 @@ def test_a_drift_past_the_interval_against_the_input_rejects():
 
 
 def test_against_the_input_inside_its_interval_does_not_reject():
-    j = cycle.judge(_m(28, 15, 0.2524), _m(26, 14, 0.2529),
+    # Inside the pair's interval and inside the bar on R-free against the
+    # run's input (version 14, +0.0005 at most), so neither rejects. A rise
+    # of +0.0008, inside this interval, is past that bar and rejects
+    # (`test_r_free_against_the_input.py`).
+    j = cycle.judge(_m(28, 15, 0.2524), _m(26, 14, 0.2526),
                     r_free_interval=0.0007, refinement=True,
-                    against_input={"before": 0.2521, "after": 0.2529,
+                    against_input={"before": 0.2521, "after": 0.2526,
                                    "interval": 0.0015})
     assert j["accepted"] is True, j["reasons"]

@@ -1109,8 +1109,9 @@ def test_a_zone_refinement_that_adds_no_contact_is_kept(tmp_path,
     assert v["verdicts"]["zone_targets_closer_to_the_ideal"] == "PASS", v
     assert v["verdicts"]["zone_restraints_kept_inside_collateral_z"] == \
         "PASS", v
-    # Version 13 changed only the rule for a refinement.
-    assert v["criteria_version"] == 13
+    # Version 13 changed only the rule for a refinement; version 14 adds
+    # a bar on R-free against the run's input for every operation.
+    assert v["criteria_version"] == 14
     zc = row["zone_contacts"]
     assert zc["counted"] and zc["n_worsened"] <= zc["bar"], zc
     assert zc["n_moved_atoms"] >= 1
@@ -1346,10 +1347,12 @@ def test_a_direct_call_says_no_judge_ran(tmp_path, monkeypatch):
 
 def test_the_criteria_version_is_twelve_or_later():
     """The rule for a zone refinement is that of criteria version 12, which
-    version 13 keeps (it changes only the rule for a refinement), and a
-    run directory registered under another version is not continued."""
+    versions 13 and 14 keep (13 changes only the rule for a refinement,
+    14 adds a bar on R-free against the run's input for every operation),
+    and a run directory registered under another version is not
+    continued."""
     from depverdict.refine import cycle
-    assert cycle.CRITERIA_VERSION == 13
+    assert cycle.CRITERIA_VERSION == 14
     assert cycle.ZONE_COLLATERAL_Z == fix.COLLATERAL_Z
     assert cycle.ZONE_CONTACT_DEEPEN_A == 0.1
 

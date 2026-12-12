@@ -499,6 +499,13 @@ def loop_fields(summary: dict) -> dict:
     One selection for both routes. The end-to-end chain carries these in
     `local_loop` and `loop_status` reads them for `--improve`, so the two
     cannot read different fields of one run.
+
+    A site declined and a route closed are not failures, and they are
+    carried beside `operations_failed` so that a reader of `local_loop`
+    can tell the three apart without the run record. So are the kept
+    cycles judged without the bar on R-free against the run's input, and
+    the nucleic acid the standard-geometry count does not gate. Each list
+    is present on every run, empty where there was nothing to list.
     """
     summary = summary or {}
     return {"ran": True,
@@ -508,7 +515,14 @@ def loop_fields(summary: dict) -> dict:
             "cycles_accepted": summary.get("cycles_accepted", 0),
             "model_changed": bool(summary.get("model_changed")),
             "operations_failed": list(
-                summary.get("operations_failed") or [])}
+                summary.get("operations_failed") or []),
+            "sites_declined": list(summary.get("sites_declined") or []),
+            "routes_closed": list(summary.get("routes_closed") or []),
+            "r_free_bar_not_applied_on_kept_cycles": list(
+                summary.get("r_free_bar_not_applied_on_kept_cycles")
+                or []),
+            "standard_geometry_not_gated": summary.get(
+                "standard_geometry_not_gated")}
 
 
 def loop_status(summary: dict) -> dict:
@@ -2184,6 +2198,14 @@ def chain(model: str,
              "remedy": f.get("fix"),
              "held_fixed_by_the_decision_loop": True}
             for f in _findings if _is_readiness_item(f)],
+        # The findings that make editing unsafe, each named by its check,
+        # so a stopped run says what stopped it.
+        "blocking_findings": [
+            {"check": f.get("check"), "summary": f.get("summary"),
+             "remedy": f.get("fix")}
+            for f in _findings
+            if str(f.get("severity", "")).upper() == "BLOCKER"
+            and not _is_readiness_item(f)],
         "annotations_still_owed": _counts.get("REQUIRED", 0),
         "unchecked": _counts.get("UNCHECKED", 0),
         "findings": len(_findings),
@@ -2262,14 +2284,20 @@ def chain(model: str,
             f"depositor ({', '.join(sorted({r['check'] for r in _readiness}))}"
             f"), reported and NOT a reason to stop editing; the atoms "
             f"concerned are held fixed by the decision loop")
+    _blocking_checks = sorted({
+        str(b.get("check")) for b in
+        out["deposition_check"]["blocking_findings"]})
     if out["deposition_check"]["blockers_that_stop_editing"]:
         if not _cleared_by_the_names:
             out["verdict"] = BLOCKED
             out["why"] = (
                 f"the deposition check returned {_file_verdict} with "
                 f"{out['deposition_check']['blockers_that_stop_editing']} "
-                f"blocking finding(s) that make editing unsafe, so the "
-                f"chain stopped before editing anything. "
+                f"blocking finding(s) that make editing unsafe "
+                f"({', '.join(_blocking_checks)}: "
+                + "; ".join(str(b.get("summary"))[:200] for b in
+                            out["deposition_check"]["blocking_findings"][:3])
+                + f"), so the chain stopped before editing anything. "
                 f"Resolve those first: a model edited past a blocker is not "
                 f"a model to deposit."
                 + (" The names given were resolved and did not clear them; "
@@ -2287,7 +2315,7 @@ def chain(model: str,
             out["steps"].append(
                 f"deposition_check: {_file_verdict}, stopped on "
                 f"{out['deposition_check']['blockers_that_stop_editing']} "
-                f"blocker(s)")
+                f"blocker(s): {', '.join(_blocking_checks)}")
             return _with_status(out)
         out["deposition_check"]["cleared_by_the_names"] = (
             f"every blocker was at a component named by name, and the "

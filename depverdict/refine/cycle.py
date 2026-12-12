@@ -29,10 +29,10 @@ What each criterion is and is not independent of is on its own row in
 no single statement covers them. The coordinate-writing operations a row
 names refuse their own write on clashscore and the rotamer percentage, so
 for those this judge re-applies a test the operation already applied to
-the same pair of files. Seven criteria here are run by no operation's
-gate: `clashing_pairs`, R-free, the total of validation outliers, the
-local count of polymer standard-geometry outliers, and the three of a
-zone refinement: the contacts at the atoms it moved,
+the same pair of files. Eight criteria here are run by no operation's
+gate: `clashing_pairs`, R-free, R-free against the run's input, the total
+of validation outliers, the local count of polymer standard-geometry
+outliers, and the three of a zone refinement: the contacts at the atoms it moved,
 symmetry mates included, whether its targets moved toward the library's
 ideal, and whether it pushed a restraint or peptide link past the
 collateral bar. On a driver cycle the zone refinement applies its result
@@ -236,7 +236,34 @@ from ..validate import molprobity as _mp
 #: advisory for a refinement. One stop reason is added,
 #: `environment_failed`. Every other operation is judged as in version
 #: `12`.
-CRITERIA_VERSION = 13
+#:
+#: Version `14`: R-free against the run's input decides for every
+#: operation. A cycle is kept only where the R-free of its result, measured
+#: by the package's own zero-cycle refinement program run, is no more than
+#: `R_FREE_AGAINST_INPUT_MAX_RISE` above the R-free of the run's input
+#: (or of the model named by `compare_to`), compared at the program's
+#: printed precision. The criterion has its own verdict key,
+#: `R_FREE_AGAINST_INPUT_KEY`, so no rule that demotes a verdict to
+#: advisory reaches it: it decides a standard-geometry correction, a
+#: correction toward the declared component, a refinement, a water
+#: placement and every local correction alike. Where R-free was not
+#: measured on the input or on the result the bar is not applied, the
+#: cycle is judged as in version `13`, and the record says so
+#: (`r_free_against_input_bar`). Every rule of version `13` still holds.
+CRITERIA_VERSION = 14
+
+#: The verdict key of R-free against the run's input (version 14).
+R_FREE_AGAINST_INPUT_KEY = "r_free_against_run_input"
+
+#: The most R-free may rise from the run's input to a kept cycle's result
+#: (version 14), as the package's own refinement program measures both. It
+#: sits 0.0015 under the archive comparison's own R-free tolerance
+#: (`endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`, 0.0020), because the
+#: archive recalculates R-free with its own program run and its figure for
+#: a model can differ from this package's: rises measured here at +0.0003
+#: to +0.0016 have been reported by the archive at +0.0023 to +0.0026. A
+#: rise of exactly this much, at the printed precision, keeps the cycle.
+R_FREE_AGAINST_INPUT_MAX_RISE = 0.0005
 
 #: The claim an operation declares when it corrects the model toward the
 #: component the model already names. The same string as
@@ -800,6 +827,21 @@ CRITERIA = {
                    "with the input that could not be made, because R-free "
                    "was not measured on one of the two, is reported as NOT "
                    "COMPARED on the cycle's verdict and is not a pass"),
+        R_FREE_AGAINST_INPUT_KEY: (
+            "FOR EVERY OPERATION, AND DECIDING (criteria version 14): the "
+            "R-free of the cycle's result is no more than %.4f above the "
+            "R-free of the run's input, both measured by the package's own "
+            "zero-cycle refinement program run and compared at %d decimals; "
+            "a rise of exactly %.4f keeps the cycle. No rule that demotes a "
+            "verdict to advisory applies to it, so it decides a standard-"
+            "geometry correction, a correction toward the declared "
+            "component and a refinement alike. Where R-free was not "
+            "measured on the input or on the result the bar is NOT "
+            "APPLIED: the cycle is judged by the other criteria, and "
+            "`r_free_against_input_bar` records that the bar was not "
+            "applied and why"
+            % (R_FREE_AGAINST_INPUT_MAX_RISE, R_FREE_DECIMALS,
+               R_FREE_AGAINST_INPUT_MAX_RISE)),
         "declared_composition": (
             "FOR A CORRECTION TOWARD THE DECLARED COMPONENT, AND DECIDING "
             "ONLY THERE, judged against its PAIRED TWIN: the cycle's input "
@@ -926,10 +968,15 @@ CRITERIA = {
         "a bar exists R-free decides: a rise past it "
         "REJECTS; a refinement that clears no validation outlier "
         "REJECTS on any rise; a standard-geometry correction reports a "
-        "rise as ADVISORY; and every cycle is also compared with the "
-        "run's input on the paired interval for that pair, and REJECTS "
-        "past it, while a comparison with the input that could not be "
-        "made is reported as NOT COMPARED. A caller for whom R-free IS "
+        "rise against its own input as ADVISORY; and every cycle is also "
+        "compared with the run's input on the paired interval for that "
+        "pair, and REJECTS past it, while a comparison with the input that "
+        "could not be made is reported as NOT COMPARED. WHATEVER THE "
+        "OPERATION, a cycle whose R-free is more than "
+        "`R_FREE_AGAINST_INPUT_MAX_RISE` above the run's input REJECTS "
+        "(criteria version 14, `R_FREE_AGAINST_INPUT_KEY`); where either "
+        "R-free is missing that bar is not applied and the record says "
+        "so. A caller for whom R-free IS "
         "mandatory passes `require=('r_free',)`, which is satisfied by a "
         "comparison having happened and not by its coming out one way."),
     "reject_and_roll_back_when": "any accept condition fails",
@@ -1146,6 +1193,25 @@ MEASURES = (
          "every operation, and resolvable where an interval exists: "
          "the caller's, or the one the driver computes from the cycle's "
          "own free set. See CRITERIA['r_free_policy']",)},
+    # Evaluated by its own branch after every rule that demotes a
+    # verdict to advisory, so the generic loop skips it and no demotion
+    # reaches it (criteria version 14).
+    {"key": R_FREE_AGAINST_INPUT_KEY,
+     "name": "R-free against the run's input",
+     "tolerance": None, "primary": False,
+     "measured_by": ("the refinement program, zero cycles, on the run's "
+                     "input and on the cycle's result, read from "
+                     "state.JUDGING_QUANTITIES"
+                     "['global_fit.recalculated.r_free'] of each"),
+     "evaluated_by": (
+         "the against-input branch of `judge`, because its bar is "
+         "`R_FREE_AGAINST_INPUT_MAX_RISE` against a model the cycle did "
+         "not start from, and it is evaluated after the rules that demote "
+         "a verdict to advisory so that it decides for every operation"),
+     "selects_for_operations": (),
+     "checked_after_for_operations": (
+         "every operation whose result and whose run input both carry a "
+         "recalculated R-free. No operation selects on it",)},
     # Last, and evaluated by its own branch, so the generic loop skips it
     # and the order of every other verdict is unchanged.
     {"key": "declared_composition",
@@ -2414,9 +2480,58 @@ def judge(before: dict, after: dict,
         advisory["r_free"] = (
             "rose, and does not decide a standard-geometry correction: "
             "standard geometry is corrected rather than weighed against "
-            "the fit, so R-free is reported and the geometry criteria "
-            "decide")
+            "the fit, so R-free against the cycle's input is reported and "
+            "the geometry criteria decide. R-free against the run's input "
+            "still decides (criteria version 14)")
         reasons.append(advisory["r_free"])
+    # R-FREE AGAINST THE RUN'S INPUT DECIDES FOR EVERY OPERATION (criteria
+    # version 14). Evaluated here, after the declared-composition and the
+    # standard-geometry rules have demoted what they demote, under its own
+    # key, so neither reaches it. The difference is taken at the printed
+    # precision, so a rise equal to the bar in the printed digits is not
+    # read as past it through the binary representation of the
+    # subtraction.
+    _rk = R_FREE_AGAINST_INPUT_KEY
+    _bar = R_FREE_AGAINST_INPUT_MAX_RISE
+    bar_record = {"bar": _bar, "applied": False, "rise": None,
+                  "input": _ai.get("before"), "result": _ai.get("after"),
+                  "why_not_applied": None}
+    if against_input is None:
+        bar_record["why_not_applied"] = (
+            "the caller gave no measurement of the run's input, so R-free "
+            "against the input was not compared and the %.4f bar was not "
+            "applied; the cycle is judged by the other criteria" % _bar)
+        not_evaluated[_rk] = bar_record["why_not_applied"]
+    elif _ai.get("before") is None or _ai.get("after") is None:
+        bar_record["why_not_applied"] = (
+            "R-free was not measured on %s, so the %.4f bar against the "
+            "run's input was NOT APPLIED and the cycle is judged by the "
+            "other criteria. This is not a pass on R-free"
+            % (" or ".join(w for k, w in (("before", "the run's input"),
+                                          ("after", "this cycle's result"))
+                           if _ai.get(k) is None), _bar))
+        not_evaluated[_rk] = bar_record["why_not_applied"]
+        reasons.append(bar_record["why_not_applied"])
+    else:
+        _rise = round(float(_ai["after"]) - float(_ai["before"]),
+                      R_FREE_DECIMALS)
+        bar_record.update({"applied": True, "rise": _rise})
+        compared.append(_rk)
+        if _rise > _bar:
+            verdicts[_rk] = "FAIL"
+            direction["worsened"].append(_rk)
+            reasons.append(
+                "R-free against the run's input %.4f -> %.4f (%+.4f), past "
+                "the %.4f a kept cycle may add to the input's R-free, "
+                "whatever the operation"
+                % (float(_ai["before"]), float(_ai["after"]), _rise, _bar))
+        else:
+            verdicts[_rk] = "PASS"
+            direction["improved" if _rise < 0 else "unchanged"].append(_rk)
+            reasons.append(
+                "R-free against the run's input %.4f -> %.4f (%+.4f), "
+                "within the %.4f a kept cycle may add to the input's R-free"
+                % (float(_ai["before"]), float(_ai["after"]), _rise, _bar))
     # THE STANDARD-GEOMETRY COUNT (criteria version 13).
     _sgk = STANDARD_GEOMETRY_KEY
     _sg = standard_geometry_count
@@ -2472,7 +2587,8 @@ def judge(before: dict, after: dict,
     # that is not R-free is one that resolved. R-free does not stand in
     # for the others: a cycle that added 15 clashing pairs and 4 rotamer
     # outliers moved R-free by +0.0004.
-    judged_on_r_free_alone = bool(compared) and set(compared) == {"r_free"}
+    judged_on_r_free_alone = bool(compared) and set(compared) <= {
+        "r_free", R_FREE_AGAINST_INPUT_KEY}
     not_judged = (bool(missing_required) or judged_on_r_free_alone
                   or not copy_ok)
     accepted = bool(compared) and not failed and not not_judged
@@ -2500,15 +2616,21 @@ def judge(before: dict, after: dict,
                           "inside %.1f to past it, no geometry criterion "
                           "got worse, and at most %d contacts at the atoms "
                           "it moved, symmetry mates included, are new or "
-                          "deeper by more than %.1f A; R-free reported"
+                          "deeper by more than %.1f A; R-free against "
+                          "the cycle's input reported, and against the "
+                          "run's input it rises by no more than %.4f"
                           % (ZONE_COLLATERAL_Z, ZONE_CONTACT_BAR,
-                             ZONE_CONTACT_DEEPEN_A)
+                             ZONE_CONTACT_DEEPEN_A,
+                             R_FREE_AGAINST_INPUT_MAX_RISE)
                           if standard_geometry
                           and (zone_record is not None
                                or geometry_record is not None)
                           else
                           "a standard-geometry correction: no geometry "
-                          "criterion got worse, R-free reported"
+                          "criterion got worse; R-free against the cycle's "
+                          "input reported, and against the run's input it "
+                          "rises by no more than %.4f"
+                          % R_FREE_AGAINST_INPUT_MAX_RISE
                           if standard_geometry else
                           "a local correction: no criterion the operation "
                           "does not optimise got worse"),
@@ -2517,6 +2639,7 @@ def judge(before: dict, after: dict,
             "zone_contacts": zone_record,
             "zone_geometry": geometry_record,
             "standard_geometry_count": _sg,
+            "r_free_against_input_bar": bar_record,
             "advisory": advisory,
             "criteria_version": CRITERIA_VERSION,
             "failed_criteria": failed, "reasons": reasons,

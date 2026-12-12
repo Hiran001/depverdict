@@ -233,7 +233,9 @@ def test_the_verdict_table_says_the_comparison_with_the_input_was_not_made(
     out, rows, _ = _round(tmp_path, monkeypatch)
     assert rows[0]["verdict"]["against_input_not_compared"] is True
     log = (tmp_path / "run" / "DECISION_LOG.md").read_text()
-    table = log[log.find("| criterion"):][:800]
+    # The whole table, to the blank line that ends it: a fixed character
+    # window would move the row out of view whenever a criterion is added.
+    table = log[log.find("| criterion"):].split("\n\n")[0]
     assert ("| `r_free` against the input | NOT COMPARED, which is not a "
             "pass |") in table, table
     out, rows, _ = _round(tmp_path, monkeypatch, measured=True,
@@ -589,8 +591,10 @@ def test_a_series_input_unmeasured_beside_measured_models_decides_nothing(
     refinement, and 13 adds the individual criteria of a refinement), the
     same as a first round whose input alone lacks R-free; a measured
     comparison that rises past its interval rejects
-    (`test_against_input_not_compared.py`)."""
-    assert cycle.CRITERIA_VERSION == 13
+    (`test_against_input_not_compared.py`). Version 14 adds a bar on
+    R-free against the input for every operation, which is not applied
+    where the input's R-free was not measured, so this case is unchanged."""
+    assert cycle.CRITERIA_VERSION == 14
     series_input = _series_input(tmp_path)
     out, rows, asked = _round(
         tmp_path, monkeypatch, claim="refinement", compare_to=series_input,

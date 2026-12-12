@@ -84,10 +84,11 @@ def _judge(before, after, agrees=True, interval=0.002, **kw):
 # ---------------------------------------------------------------- the rule
 
 def test_the_version_and_the_claim_are_declared_in_one_place():
-    # Version 10 introduced this rule and versions 11, 12 and 13 keep it
-    # unchanged: 11 and 12 change only the rule for a correction by zone
-    # refinement, and 13 only the rule for a refinement.
-    assert cycle.CRITERIA_VERSION == 13
+    # Version 10 introduced this rule and versions 11 to 14 keep it: 11
+    # and 12 change only the rule for a correction by zone refinement, 13
+    # only the rule for a refinement, and 14 adds a bar on R-free against
+    # the run's input that decides for every operation, this one included.
+    assert cycle.CRITERIA_VERSION == 14
     assert (catalogue.CLAIM_DECLARED_COMPOSITION
             == cycle.CLAIM_DECLARED_COMPOSITION == "declared_composition")
     assert cycle.judged_as_declared_composition("declared_composition")
@@ -184,11 +185,21 @@ def test_every_other_criterion_is_advisory():
 
 
 def test_r_free_against_the_input_is_reported_and_does_not_decide():
-    v = _judge(_m(rfree=0.2500), _m(rfree=0.2500),
-               against_input={"before": 0.2400, "after": 0.2500,
-                              "interval": 0.002})
+    # The comparison with the run's input on the pair's interval is
+    # reported and does not decide this rule. The bar on R-free against the
+    # run's input (version 14) decides every operation, this one included,
+    # so the rise here (+0.0004 past an interval of 0.0002) is inside that
+    # bar; a rise past it rejects.
+    v = _judge(_m(rfree=0.2500), _m(rfree=0.2504),
+               against_input={"before": 0.2500, "after": 0.2504,
+                              "interval": 0.0002})
     assert v["accepted"] is True, v["reasons"]
     assert "r_free_against_input" in v["advisory"]
+    past = _judge(_m(rfree=0.2500), _m(rfree=0.2506),
+                  against_input={"before": 0.2500, "after": 0.2506,
+                                 "interval": 0.0002})
+    assert past["accepted"] is False
+    assert past["verdicts"][cycle.R_FREE_AGAINST_INPUT_KEY] == "FAIL"
     # The same input comparison rejects a local correction.
     local = cycle.judge(_m(rfree=0.25), _m(rfree=0.25), r_free_interval=0.002,
                         require=cycle.PRIMARY_CRITERIA,

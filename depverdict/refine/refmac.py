@@ -46,6 +46,18 @@ class RefmacNotFound(RuntimeError):
     pass
 
 
+#: The longest path, in characters, that REFMAC reads as a file name. A
+#: coordinate file reached by a 256-character path is read as holding no
+#: atoms ("No Scatterers") while the same file at 255 characters is read
+#: in full.
+REFMAC_PATH_MAX = 255
+
+#: The digits a process identifier can take on Linux (`pid_max` is at most
+#: 4194304), which refmacat writes into the name of the coordinate file it
+#: prepares for refmac5: `<out_dir>/gemmi_<model stem>_<pid>.crd`.
+PID_DIGITS_MAX = 7
+
+
 class RefmacFailed(RuntimeError):
     """REFMAC did not complete. `no_restraint_dictionary_for` lists the
     components REFMAC's own log names as lacking a restraint dictionary
@@ -858,6 +870,33 @@ HYDROGENS_NOT_WRITTEN_BACK_MAX_FRACTION = 0.02
 _SOLVER_NAN = re.compile(r"^\s*iters\s+\d+\s+.*\bNaN\b", re.M)
 
 
+class RefmacPathTooLong(RefmacFailed):
+    """A path REFMAC would open is longer than it can read, so nothing was
+    started. The length comes from the output directory and the model's
+    name, which every later call in the same run shares, so the scope is
+    ENVIRONMENT."""
+    scope = "ENVIRONMENT"
+
+
+def paths_too_long(argv: list, out_dir, model, *, refmacat: bool,
+                   extra_dirs=()) -> list:
+    """Every path REFMAC would open that is longer than `REFMAC_PATH_MAX`,
+    as `(length, path)`: the absolute paths in `argv`, the same file names
+    under each of `extra_dirs` (a second pass writes there), and, for
+    refmacat, the coordinate file it prepares for refmac5, with the longest
+    process identifier."""
+    paths = [str(a) for a in argv[1:] if str(a).startswith(os.sep)]
+    for d in extra_dirs:
+        paths += [str(pathlib.Path(d) / pathlib.Path(p).name)
+                  for p in paths if pathlib.Path(p).parent
+                  == pathlib.Path(out_dir)]
+    if refmacat:
+        paths.append(str(pathlib.Path(out_dir)
+                         / ("gemmi_" + pathlib.Path(str(model)).stem + "_"
+                            + "9" * PID_DIGITS_MAX + ".crd")))
+    return [(len(p), p) for p in paths if len(p) > REFMAC_PATH_MAX]
+
+
 class RefinementDiverged(RefmacFailed):
     """REFMAC's solver returned NaN. The same refinement of this model
     would do the same, so the scope is ROUTE."""
@@ -1648,6 +1687,20 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         # Last, because `--ligand` takes every argument after it.
         argv += ["--ligand"] + [str(pathlib.Path(p).resolve())
                                 for p in covalent["dictionaries"]]
+    # THE PATH LENGTH. REFMAC reads a file name of at most REFMAC_PATH_MAX
+    # characters and treats a longer one as an empty file, so a coordinate
+    # file reached by a longer path is refined as holding no atoms. Every
+    # path it would open is measured before anything starts.
+    _long = paths_too_long(argv, out, m, refmacat=bool(route),
+                           extra_dirs=[out / "auto_weight_pass"])
+    if _long:
+        raise RefmacPathTooLong(
+            f"{len(_long)} path(s) REFMAC would open exceed the "
+            f"{REFMAC_PATH_MAX} characters it reads as a file name, the "
+            f"longest {max(_long)[0]}: "
+            f"{max(_long)[1]}. A longer name is read as an empty file, so "
+            f"nothing was started. Use a shorter output directory or "
+            f"model file name.")
     # Through CCP4's own setup script. refmac5 is a binary, but finding it
     # on disk is not enough to run it: it reads `environ.def` through $CINCL
     # and otherwise stops with "refmac5: Cannot open environ.def", a message
