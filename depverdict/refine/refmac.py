@@ -897,6 +897,41 @@ def paths_too_long(argv: list, out_dir, model, *, refmacat: bool,
     return [(len(p), p) for p in paths if len(p) > REFMAC_PATH_MAX]
 
 
+#: What REFMAC's log says when its mmCIF reader cannot match a model's
+#: anisotropic rows to its atoms (`rdaniso_cif: auth auth_seq_id mismatch`,
+#: then "Problem in read aniso"). The same coordinates in PDB format, where
+#: each ANISOU record follows its ATOM record, are read in full.
+ANISOTROPIC_ROWS_UNREADABLE = ("Problem in read aniso",
+                               "auth_seq_id mismatch")
+
+#: The largest atom serial the PDB format holds.
+PDB_ATOM_SERIAL_MAX = 99999
+
+
+def anisotropic_rows_refused(failed_run_dir) -> str | None:
+    """The line of `ANISOTROPIC_ROWS_UNREADABLE` the log of the REFMAC run
+    in `failed_run_dir` carries, or None."""
+    try:
+        text = (pathlib.Path(failed_run_dir) / "refmac.log").read_text(
+            errors="replace")
+    except OSError:
+        return None
+    return next((m for m in ANISOTROPIC_ROWS_UNREADABLE if m in text), None)
+
+
+def fits_pdb_format(st) -> str | None:
+    """Why the structure `st` does not fit the PDB format, or None where it
+    does: at most `PDB_ATOM_SERIAL_MAX` atoms, one-character chain names,
+    residue names of at most three characters."""
+    if st[0].count_atom_sites() > PDB_ATOM_SERIAL_MAX:
+        return f"more than {PDB_ATOM_SERIAL_MAX} atoms"
+    if any(len(ch.name) > 1 for ch in st[0]):
+        return "a chain name longer than one character"
+    if any(len(r.name.strip()) > 3 for ch in st[0] for r in ch):
+        return "a residue name longer than three characters"
+    return None
+
+
 class RefinementDiverged(RefmacFailed):
     """REFMAC's solver returned NaN. The same refinement of this model
     would do the same, so the scope is ROUTE."""
@@ -942,6 +977,118 @@ def hydrogen_atoms(path) -> set:
                              .strip(), r.name, a.name,
                              a.altloc if a.altloc != "\0" else ""))
     return out
+
+
+#: How far, in Angstrom, a hydrogen's parent may be: the heavy atom of the
+#: same residue and conformation nearest to it, within a bond.
+HYDROGEN_PARENT_MAX_A = 1.3
+
+
+def restore_hydrogens_not_written_back(model_in, model_out,
+                                       missing) -> list:
+    """Put back into `model_out` (mmCIF, edited in place) each hydrogen of
+    `model_in` named in `missing` (keys as `hydrogen_atoms` gives them)
+    that the refinement did not write.
+
+    A hydrogen rides on its parent, the nearest heavy atom of its residue
+    and conformation within `HYDROGEN_PARENT_MAX_A`: it is written at its
+    input position moved by its parent's shift, so its bond to the parent
+    keeps its length. A hydrogen at occupancy zero is written at its input
+    position, because such an atom is held fixed. The row is the input's
+    own `_atom_site` row with a new id and those coordinates. Returns one
+    record per hydrogen; raises where one has no parent in both files or
+    its row cannot be found, so nothing is restored by guess.
+    """
+    import gemmi
+    from ..ligand.edit import AtomSiteEditor, _as_cif
+    if not missing:
+        return []
+
+    def by_key(st):
+        out = {}
+        for ch in st[0]:
+            for r in ch:
+                for a in r:
+                    out[(ch.name, r.seqid.num, (r.seqid.icode or "").strip(),
+                         r.name, a.name,
+                         a.altloc if a.altloc != "\0" else "")] = (r, a)
+        return out
+
+    st_in = gemmi.read_structure(str(model_in))
+    st_out = gemmi.read_structure(str(model_out))
+    a_in, a_out = by_key(st_in), by_key(st_out)
+    from .tls_restart import _coordinate_block
+    doc_in = gemmi.cif.read(str(model_in))
+    doc_out = gemmi.cif.read(str(model_out))
+    # The block that holds the coordinates: a refinement program's output
+    # can carry further blocks (restraint dictionaries) beside it.
+    ed_in = AtomSiteEditor(_coordinate_block(doc_in))
+    ed_out = AtomSiteEditor(_coordinate_block(doc_out))
+    next_id = ed_out.next_atom_id()
+    done = []
+    for k, key in enumerate(sorted(missing)):
+        if key not in a_in:
+            raise RefmacFailed(f"hydrogen {key} is not in the input")
+        r_in, h = a_in[key]
+        alt = key[5]
+        heavy = [a for a in r_in if not a.is_hydrogen()
+                 and (a.altloc if a.altloc != "\0" else "") in ("", alt)]
+        parent = min(heavy, key=lambda a: a.pos.dist(h.pos), default=None)
+        if parent is None or parent.pos.dist(h.pos) > HYDROGEN_PARENT_MAX_A:
+            raise RefmacFailed(
+                f"hydrogen {key} has no heavy atom of its residue within "
+                f"{HYDROGEN_PARENT_MAX_A} A, so it is not restored")
+        pkey = key[:4] + (parent.name,
+                          parent.altloc if parent.altloc != "\0" else "")
+        if pkey not in a_out:
+            raise RefmacFailed(
+                f"the parent {pkey} of hydrogen {key} is not in the refined "
+                f"model, so the hydrogen is not restored")
+        p_out = a_out[pkey][1].pos
+        if h.occ <= 0:
+            new = h.pos
+            how = "at its input position, being at occupancy zero"
+        else:
+            new = gemmi.Position(h.pos.x + p_out.x - parent.pos.x,
+                                 h.pos.y + p_out.y - parent.pos.y,
+                                 h.pos.z + p_out.z - parent.pos.z)
+            how = f"moved with its parent {parent.name}"
+        rows = [i for i in ed_in.select(key[0], key[1], key[3],
+                                        icode=key[2])
+                if ed_in._clean(ed_in.value(i, "label_atom_id")
+                                .strip('"')) == key[4]
+                and ed_in._clean(ed_in.value(i, "label_alt_id")) == alt]
+        if len(rows) != 1:
+            raise RefmacFailed(
+                f"hydrogen {key}: {len(rows)} input rows match, so it is not "
+                f"restored")
+        vals = {t: ed_in.value(rows[0], t) for t in ed_in.tags
+                if t in ed_out.index}
+        vals.update({"id": str(next_id + k),
+                     "Cartn_x": "%.3f" % new.x, "Cartn_y": "%.3f" % new.y,
+                     "Cartn_z": "%.3f" % new.z})
+        # Written directly after its parent's row, so the residue's rows
+        # stay together and a reader does not take the hydrogen for a
+        # second residue of the same number.
+        prow = [i for i in ed_out.select(key[0], key[1], key[3],
+                                         icode=key[2])
+                if ed_out._clean(ed_out.value(i, "label_atom_id")
+                                 .strip('"')) == parent.name
+                and ed_out._clean(ed_out.value(i, "label_alt_id"))
+                == pkey[5]]
+        if len(prow) != 1:
+            raise RefmacFailed(
+                f"the parent of hydrogen {key} matches {len(prow)} rows of "
+                f"the refined model, so the hydrogen is not restored")
+        ed_out.loop.add_row([_as_cif(vals.get(t, "?")) for t in ed_out.tags],
+                            prow[0] + 1)
+        ed_out._refresh()
+        done.append({"atom": f"{key[0]}/{key[1]}{key[2]} {key[3]} {key[4]}"
+                             + (f" alt {alt}" if alt else ""),
+                     "parent": parent.name, "how": how,
+                     "parent_shift_A": round(p_out.dist(parent.pos), 3)})
+    doc_out.write_file(str(model_out))
+    return done
 
 
 def keep_hydrogens_keywords(kw: list) -> tuple:
@@ -1324,7 +1471,8 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         hold_ligands: bool = False,
         hold: list | None = None,
         restart_tls: bool = True, tls_cycles: int = 5,
-        positions_only: bool = False) -> dict:
+        positions_only: bool = False,
+        pdb_format_for_refmac: bool = False) -> dict:
     """Refine `model` against `mtz`, writing only inside `out_dir`.
 
     `positions_only` refines coordinates and nothing else: every B-factor
@@ -1671,6 +1819,25 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
 
     if route:
         exe = find_refmacat()
+    # THE PDB FORMAT, where the caller asks for it
+    # (`pdb_format_for_refmac`): the model as prepared above is written in
+    # PDB format and that copy is what the program reads. REFMAC's mmCIF
+    # reader can refuse a model's anisotropic rows
+    # (`ANISOTROPIC_ROWS_UNREADABLE`) where the same coordinates in PDB
+    # format, each anisotropic record after its atom, are read in full.
+    _pdb_copy = None
+    if pdb_format_for_refmac:
+        import gemmi
+        _st = gemmi.read_structure(str(m))
+        _unfit = fits_pdb_format(_st)
+        if _unfit:
+            raise RefmacFailed(
+                f"{model} does not fit the PDB format ({_unfit}), so it "
+                f"cannot be given to the program in that format")
+        _pdb_copy = safe_destination(
+            out, pathlib.Path(str(m)).stem + "_for_refmac.pdb", guard=guard)
+        _st.write_pdb(str(_pdb_copy))
+        m = pathlib.Path(_pdb_copy)
     argv = [exe, "XYZIN", str(m), "XYZOUT", str(xyzout),
             "HKLIN", str(d), "HKLOUT", str(hklout)]
     if route:
@@ -2002,6 +2169,13 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
             raise _no
 
     result = {
+        # The file the program read, where it was a PDB-format copy of
+        # the prepared model (`pdb_format_for_refmac`); None otherwise.
+        "read_as_pdb_format": (None if _pdb_copy is None else {
+            "path": str(_pdb_copy),
+            "why": "the caller asked for the PDB format, the form in which "
+                   "REFMAC reads anisotropic records its mmCIF reader can "
+                   "refuse"}),
         "refmac": exe,
         "ran_via": how,
         # Which program refined, and why. A model declaring a covalent
@@ -2207,6 +2381,29 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         result["hydrogens"]["not_written_back"] = [
             f"{c}/{n}{i} {r} {a}" + (f" alt {al}" if al else "")
             for c, n, i, r, a, al in _lost]
+        # THE HYDROGENS THE PROGRAM DID NOT WRITE BACK ARE PUT BACK, each
+        # riding its parent's shift, so the written model holds the input's
+        # atoms and the annotation can be carried onto it. A hydrogen that
+        # cannot be placed that way raises, and the model is not used.
+        if _lost:
+            try:
+                result["hydrogens"]["restored"] = \
+                    restore_hydrogens_not_written_back(
+                        str(model), str(result["xyzout"]), _lost)
+            except RefmacFailed as exc:
+                # The same refinement of this model would leave the same
+                # hydrogens unplaced, so the scope is the route.
+                exc.scope = "ROUTE"
+                raise
+            _still = sorted(_h_in - hydrogen_atoms(result["xyzout"]))
+            if _still:
+                _no = RefmacFailed(
+                    f"{len(_still)} hydrogen(s) are still missing after "
+                    f"restoring those the program did not write back "
+                    f"(first {_still[0]}), so the refined model is not "
+                    f"used.")
+                _no.scope = "ROUTE"
+                raise _no
 
     if positions_only:
         # THE POSTCONDITION, on what the program says it was told and on
@@ -2307,8 +2504,35 @@ def _ligand_diff(model_in: str, model_out: str) -> dict:
         b = gemmi.read_structure(model_out)
         b.setup_entities()
         before, after = inv.inventory(a), inv.inventory(b)
+        # A STANDARD RESIDUE THE INPUT CARRIES AS A LIGAND, such as a free
+        # amino acid, can come back written as polymer (ATOM, the polymer
+        # entity), which the inventory does not list. Matched by chain,
+        # number, insertion code and name, it is the same instance and is
+        # compared atom for atom as one; the change of flag is recorded.
+        missing = {i.key for i in before} - {i.key for i in after}
+        reflagged = []
+        if missing:
+            for ch in b[0]:
+                for res in ch:
+                    inst = inv.Instance(
+                        chain=ch.name, seqid=res.seqid.num,
+                        icode=(res.seqid.icode or " "), code=res.name,
+                        het_flag=res.het_flag,
+                        entity_id=str(getattr(res, "subchain", "") or ""))
+                    if inst.key not in missing:
+                        continue
+                    for at in res:
+                        inst.atoms.append(inv.Atom(
+                            name=at.name, element=at.element.name.upper(),
+                            occ=float(at.occ), b_iso=float(at.b_iso),
+                            altloc=(at.altloc or "").strip(),
+                            x=at.pos.x, y=at.pos.y, z=at.pos.z))
+                    if inst.atoms:
+                        after.append(inst)
+                        reflagged.append(inst.key)
         d = inv.diff(before, after)
         d["summary"] = inv.summarise_diff(d)
+        d["written_back_as_polymer"] = sorted(reflagged)
         return d
     except Exception as e:
         return {"preserved": None,

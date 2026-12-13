@@ -501,11 +501,30 @@ def recalculated_fit(model: str, reflections: str | None,
         # anything, so without the dictionary a model carrying a novel
         # ligand has no recalculated R, no R-free and no map
         # coefficients, and those are what every cycle is judged on.
-        res = _refmac.run(str(model), str(reflections), str(work_dir),
-                          keywords=_kw, ncyc=0,
-                          observation=observation,
-                          libin=(str(libin) if libin else None),
-                          b_model_mismatch_is_accepted=not _restart_ok)
+        _read_via = None
+        try:
+            res = _refmac.run(str(model), str(reflections), str(work_dir),
+                              keywords=_kw, ncyc=0,
+                              observation=observation,
+                              libin=(str(libin) if libin else None),
+                              b_model_mismatch_is_accepted=not _restart_ok)
+        except Exception:                                     # noqa: BLE001
+            # REFMAC'S mmCIF READER CAN REFUSE A MODEL'S ANISOTROPIC ROWS
+            # ("Problem in read aniso"). The same coordinates in PDB
+            # format are read in full, so the measurement is made on that
+            # copy and the record names it. Any other failure stands.
+            _said = _refmac.anisotropic_rows_refused(work_dir)
+            if _said is None:
+                raise
+            res = _refmac.run(
+                str(model), str(reflections),
+                str(pathlib.Path(work_dir) / "pdb_format_run"),
+                keywords=_kw, ncyc=0, observation=observation,
+                libin=(str(libin) if libin else None),
+                b_model_mismatch_is_accepted=not _restart_ok,
+                pdb_format_for_refmac=True)
+            _read_via = {**(res.get("read_as_pdb_format") or {}),
+                         "refmac_said_on_the_mmcif": _said}
     except Exception as exc:                                  # noqa: BLE001
         why = (f"the zero-cycle refinement that recalculates them did not "
                f"run: {type(exc).__name__}: {exc}")
@@ -623,6 +642,12 @@ def recalculated_fit(model: str, reflections: str | None,
            # be told from one computed with the library alone.
            "restraint_dictionary": (str(libin) if libin else None),
            "run_directory": str(work_dir),
+           # The file REFMAC read: the model itself, or a PDB-format copy
+           # of it where its mmCIF anisotropic rows were refused
+           # (`refmac.pdb_copy_for_unreadable_anisotropic_rows`). Present
+           # either way.
+           "read_from": (_read_via or {"path": str(model),
+                                       "why": "the model as given"}),
            "run_directory_created_by_this_call": made_here,
            "run_directory_note": (
                "not removed. The map coefficients written in it are "

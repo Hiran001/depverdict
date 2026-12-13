@@ -1097,6 +1097,12 @@ RAMALYZE_RE = re.compile(
     r"Outlier\s+out of\s+(\d+)\s+residues", re.M)
 
 
+#: The alternate locations ramalyze's summary counts a residue from: the
+#: blank one, or `A` where the residue has conformers. Its rows list every
+#: conformer, so the rows compared with the summary are these alone.
+RAMALYZE_COUNTED_ALTLOCS = ("", "A")
+
+
 def ramachandran_outliers(model: str, timeout: int = 1800, *,
                           copy: dict | None = None) -> dict:
     """How many residues ramalyze calls Ramachandran outliers, and which.
@@ -1106,7 +1112,15 @@ def ramachandran_outliers(model: str, timeout: int = 1800, *,
     file carrying more than one model prints several, and this raises
     `MolprobityFailed` rather than choose among them. It also raises
     when the number of rows marked as outliers differs from the count
-    in the summary.
+    in the summary, counted by the summary's own rule.
+
+    THE SUMMARY'S RULE. ramalyze counts each residue once, from its
+    blank or `A` conformer ("altloc A where applicable"), while its rows
+    list every conformer. The rows compared with the summary are
+    therefore the outlier rows of distinct residues whose alternate
+    location is blank or `A` (`RAMALYZE_COUNTED_ALTLOCS`). Every outlier
+    row, `B` and later conformers included, is kept in `outliers` with
+    its `altloc`, and `n_outlier_rows` says how many there were.
 
     `copy` is the MolProbity copy to run, as `select` returns it; without
     one `select()` chooses. The record names it under `molprobity_copy`.
@@ -1123,22 +1137,34 @@ def ramachandran_outliers(model: str, timeout: int = 1800, *,
             f"measured. Last of its output: "
             f"{(cp.stdout or '')[-300:]!r}")
     favored, allowed, outliers, residues = (int(x) for x in hits[0])
-    rows = []
+    rows, counted = [], set()
     for line in (cp.stdout or "").splitlines():
         parts = line.split(":")
         if len(parts) >= 6 and parts[4].strip().upper() == "OUTLIER":
-            rows.append({"residue": " ".join(parts[0].split()),
+            rid = parts[0]
+            # The residue field ends in the alternate location and the
+            # three-letter name (`%2s%4s%1s%1s%3s`, chain, number,
+            # insertion code, altloc, name), so both are read from the
+            # right, whatever the chain name's length.
+            alt = rid[-4].strip() if len(rid) >= 4 else ""
+            rows.append({"residue": " ".join(rid.split()),
+                         "altloc": alt,
                          "phi": parts[2].strip(), "psi": parts[3].strip(),
                          "type": parts[5].strip()})
-    if len(rows) != outliers:
+            if alt in RAMALYZE_COUNTED_ALTLOCS:
+                counted.add(rid[:-4])
+    if len(counted) != outliers:
         raise MolprobityFailed(
             f"{RAMALYZE_PROG} states {outliers} outlier(s) in its "
-            f"summary and {len(rows)} of its rows are marked as one, so "
-            f"its output was not read correctly. NOTHING was measured.")
+            f"summary and {len(counted)} distinct residue(s) of its rows "
+            f"with a blank or A conformer are marked as one "
+            f"({len(rows)} outlier row(s) in all), so its output was not "
+            f"read correctly. NOTHING was measured.")
     return {"program": RAMALYZE_PROG, "entered": how, "model": str(model),
             "molprobity_copy": copy_record(copy),
             "n_outliers": outliers, "n_allowed": allowed,
             "n_favored": favored, "n_residues": residues,
+            "n_outlier_rows": len(rows),
             "outliers": rows}
 
 
