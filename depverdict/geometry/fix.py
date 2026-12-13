@@ -925,11 +925,25 @@ def _plane_rms(points) -> float:
     return float(_np.linalg.svd(a, compute_uv=False)[-1] / _np.sqrt(len(a)))
 
 
-def _peptide_planes(st, chain_name: str, seqid: int) -> dict:
-    """{(chain, i): rms} for the peptide planes that touch this residue.
+#: The longest C(i)-N(i+1) distance, in Angstrom, read as a peptide bond
+#: by `_peptide_planes`; past it the two residues are not bonded and no
+#: plane joins them.
+PEPTIDE_BOND_MAX_A = 2.0
+
+
+def _peptide_planes(st, chain_name: str, seqid: int,
+                    icode: str = "") -> dict:
+    """{(chain, first, second): rms} for the peptide planes that touch the
+    residue `seqid` with insertion code `icode`, each residue named by its
+    number and insertion code.
 
     Both the plane into the residue and the plane out of it, because an
-    operation on residue i moves atoms that sit in each.
+    operation on residue i moves atoms that sit in each. The neighbours are
+    the residues before and after it in the chain's order, which is the
+    order of the peptide bonds whatever the numbering, so a residue that
+    shares its number with an insertion residue is paired with its true
+    neighbour. A pair whose C-N distance exceeds `PEPTIDE_BOND_MAX_A` is
+    not bonded and carries no plane.
     """
     chain = None
     for ch in st[0]:
@@ -938,24 +952,34 @@ def _peptide_planes(st, chain_name: str, seqid: int) -> dict:
             break
     if chain is None:
         return {}
-    by_num = {}
-    for r in chain:
-        by_num.setdefault(r.seqid.num, r)
+    want = (int(seqid), (icode or "").strip())
+    residues = list(chain)
+    idx = next((k for k, r in enumerate(residues)
+                if (r.seqid.num, (r.seqid.icode or "").strip()) == want),
+               None)
+    if idx is None:
+        return {}
+
+    def label(r):
+        return f"{r.seqid.num}{(r.seqid.icode or '').strip()}"
+
     out = {}
-    for i in (seqid - 1, seqid):
-        a, b = by_num.get(i), by_num.get(i + 1)
-        if a is None or b is None:
+    for k in (idx - 1, idx):
+        if k < 0 or k + 1 >= len(residues):
             continue
+        a, b = residues[k], residues[k + 1]
         pts = []
         try:
             for nm in PLANE_ATOMS[0]:
                 pts.append(a[nm][0].pos)
             for nm in PLANE_ATOMS[1]:
                 pts.append(b[nm][0].pos)
+            if a["C"][0].pos.dist(b["N"][0].pos) > PEPTIDE_BOND_MAX_A:
+                continue
         except (RuntimeError, IndexError, KeyError):
             # A missing backbone atom is not a plane. Absent, not zero.
             continue
-        out[(chain_name, i)] = _plane_rms(pts)
+        out[(chain_name, label(a), label(b))] = _plane_rms(pts)
     return out
 
 
@@ -1099,7 +1123,8 @@ def _check(st, rt, res, altloc, target, before_z, before_overlap,
     # this needs nothing from the call site and cannot fall out of step
     # with it.
     if moved and before_positions:
-        after_planes = _peptide_planes(st, chain_name, res.seqid.num)
+        after_planes = _peptide_planes(st, chain_name, res.seqid.num,
+                                       res.seqid.icode)
         # The positions are copied by value. `atom.pos` is a reference into
         # the structure, so a list of them is a list of live aliases:
         # overwriting `a.pos` changes what the captured entry reads, and
@@ -1108,7 +1133,8 @@ def _check(st, rt, res, altloc, target, before_z, before_overlap,
         try:
             for a, p0 in zip(moved, before_positions):
                 a.pos = gemmi.Position(p0.x, p0.y, p0.z)
-            before_planes = _peptide_planes(st, chain_name, res.seqid.num)
+            before_planes = _peptide_planes(st, chain_name, res.seqid.num,
+                                            res.seqid.icode)
         finally:
             for a, p1 in zip(moved, now):
                 a.pos = p1
@@ -1116,7 +1142,7 @@ def _check(st, rt, res, altloc, target, before_z, before_overlap,
         for key, r0 in before_planes.items():
             r1 = after_planes.get(key)
             if r1 is not None and r1 > r0 + PLANE_EPS:
-                tilted.append(f"{key[0]}/{key[1]}-{key[1] + 1} RMS "
+                tilted.append(f"{key[0]}/{key[1]}-{key[2]} RMS "
                               f"{r0:.4f} to {r1:.4f} A")
         if tilted:
             return ("the operation would tilt the peptide plane, which the "
@@ -2781,6 +2807,10 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
     reason. `judged=True` is passed by the driver, whose cycle judge
     decides (`ZONE_RECORDED_NOT_DECIDING`): the result is applied
     wherever the engine ran and returned the zone atom for atom.
+
+    An atom at occupancy zero keeps its position whatever the engine
+    returned for it, and is listed under the refinement's
+    `zero_occupancy_atoms_held`.
     """
     results: list = [None] * len(ops)
     targets = []
@@ -2860,7 +2890,8 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
     def planes():
         out = {}
         for r in zone:
-            out.update(_peptide_planes(st, chain.name, r.seqid.num))
+            out.update(_peptide_planes(st, chain.name, r.seqid.num,
+                                       r.seqid.icode))
         return out
 
     def contacts():
@@ -2884,13 +2915,26 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
                           "refinement": refinement}
         return results
 
-    moved = []
+    # ZERO-OCCUPANCY ATOMS ARE HELD. An atom at occupancy zero is one the
+    # depositor declared unobserved, and the decision loop holds it fixed
+    # (`orchestrate.driver.zero_occupancy_held`). The engine refines the
+    # zone with every atom free, so its position for such an atom is not
+    # taken up: the atom stays where it was, and every measurement of the
+    # zone below is made with it there.
+    moved, held_zero = [], []
     for r, a in atoms:
         k = _atom_key(chain.name, r, a)
         p = run["positions"][k]
         if before_pos[k].dist(p) > ZONE_MOVE_EPS:
+            if a.occ <= 0:
+                held_zero.append({"atom": f"{_label(chain.name, r)} "
+                                          f"{a.name}",
+                                  "engine_shift_A":
+                                      round(before_pos[k].dist(p), 3)})
+                continue
             a.pos = gemmi.Position(p.x, p.y, p.z)
             moved.append((r, a, before_pos[k]))
+    refinement["zero_occupancy_atoms_held"] = held_zero
 
     # The targets, against the library and, where the row came from a
     # report, against the report's own mean and sigma.
@@ -3011,7 +3055,7 @@ def op_zone(st, chain, res, lib: dict, ops: list, *, density,
     }
 
     planes_after = planes()
-    plane_rows = [{"plane": f"{k[0]}/{k[1]}-{k[1] + 1}",
+    plane_rows = [{"plane": f"{k[0]}/{k[1]}-{k[2]}",
                    "rms_before_A": round(planes_before[k], 4),
                    "rms_after_A": round(planes_after[k], 4),
                    "tilted_past_plane_eps": bool(
