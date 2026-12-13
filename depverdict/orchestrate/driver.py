@@ -501,14 +501,16 @@ VACATED_SITES_MEAN = (
     "the same shape placed in solvent). A deletion asserts that nothing "
     "belongs at the site, so the cycle is kept only where every vacated "
     "site is empty. A site whose mean difference density reaches "
-    "VACATED_SITE_FLOOR_SIGMA is occupied whatever the null. A residue whose "
+    "VACATED_SITE_FLOOR_SIGMA is occupied whatever the null, and where no "
+    "null could be formed. A residue whose "
     "site is occupied, or could not be assessed, is kept by every later "
     "proposal and reported")
 
 
 #: The mean mFo-DFc, in sigma, at which a vacated site is occupied whatever
-#: the empty-space null says. On 1,486 sites of 300 development entries
-#: whose omit density another instrument reads at +3.0 sigma or more, the
+#: the empty-space null says. On 1,486 sites, in 176 of the 179
+#: development entries the calibration read, whose omit density another
+#: instrument reads at +3.0 sigma or more, the
 #: null alone called 10 empty, all near that bar, where this map's sampling
 #: reads a few tenths of a sigma lower; with this floor it calls none, and
 #: 40 of 116 candidates that instrument reads below +3.0 are still empty.
@@ -568,8 +570,16 @@ def vacated_water_sites(removed: list, model_out: str,
             a = {"state": "not_assessed",
                  "why": f"{type(exc).__name__}: {str(exc)[:200]}"}
         state = a.get("state")
-        if state == "unoccupied" and (a.get("observed_mean") or 0.0) >= \
-                VACATED_SITE_FLOOR_SIGMA:
+        # THE FLOOR DECIDES BEFORE THE NULL. A site whose mean difference
+        # density was measured at or above it is occupied whatever the
+        # null says, and also where no null could be formed (no empty
+        # position at the clearance in a packed cell): the measurement at
+        # the site is there either way. A site whose density was not
+        # measured at all (no difference map, an atom still present) stays
+        # `not_assessed`.
+        if state in ("unoccupied", "not_assessed") \
+                and a.get("observed_mean") is not None \
+                and a["observed_mean"] >= VACATED_SITE_FLOOR_SIGMA:
             state = "occupied"
             a["why"] = (f"mean mFo-DFc at the site is "
                         f"{a.get('observed_mean'):+.2f} sigma, at or above "
@@ -587,6 +597,16 @@ def vacated_water_sites(removed: list, model_out: str,
     rec["kept"] = rec["occupied"] + rec["not_assessed"]
     rec["empty"] = not rec["kept"]
     return rec
+
+
+def removed_solvent_named(record: dict) -> str:
+    """What a deletion removed, counted by kind: waters and
+    crystallization additives, each named only where present."""
+    n_w = len((record or {}).get("removed_waters") or [])
+    n_a = len((record or {}).get("removed_additives") or [])
+    return " and ".join(x for x in (f"{n_w} water(s)" if n_w else "",
+                                    f"{n_a} additive(s)" if n_a else "")
+                        if x) or "nothing"
 
 
 def additives_set_aside(inventory: list, decision: dict,
@@ -1354,7 +1374,8 @@ def _build_kwargs(resolved: dict, decision: dict, *, model: str,
                   libin: str | None = None,
                   script_keywords: list | None = None,
                   refinement_script: str | None = None,
-                  report_current: bool = True) -> dict:
+                  report_current: bool = True,
+                  report_bound_to: str | None = None) -> dict:
     """The arguments the operation is called with, and the refusals.
 
     Refuses rather than overrides. A caller that passed `maps` believing
@@ -1502,6 +1523,18 @@ def _build_kwargs(resolved: dict, decision: dict, *, model: str,
             and "validation_report" not in given:
         given["validation_report"] = str(report)
         report_supplied_by_driver = True
+    # AN OPERATION THAT CAN RESTRICT ITSELF TO WHAT HAS NOT MOVED is given
+    # the withheld report together with the model the report scored
+    # (`report_scored_model`), and uses its rows only for residues that
+    # are unchanged since (`refine.run.report_rows_still_describe`).
+    report_carried = False
+    if report_withheld and report_bound_to \
+            and "report_scored_model" in (call.get("optional") or {}) \
+            and "report_scored_model" not in given:
+        given["validation_report"] = str(report)
+        given["report_scored_model"] = str(report_bound_to)
+        report_supplied_by_driver = True
+        report_carried = True
 
     # The run's restraint dictionary is supplied to any operation that
     # declares `libin`, as standalone `--refine` forwards `--libin` to
@@ -1844,9 +1877,16 @@ def _build_kwargs(resolved: dict, decision: dict, *, model: str,
                 f"names every argument it takes. Nothing was applied.")
     return {"kwargs": kwargs, "supplied_by_driver": supplied_by_driver,
             "validation_report_withheld": (
+                ("the model has changed since the report scored it, so the "
+                 "report was given with the model it scored and the "
+                 "operation used its rows only for residues unchanged "
+                 "since; for everything else it used its own measurements")
+                if report_carried else
                 "the model has changed since the report scored it, so the "
                 "operation was not given it and used its own measurements"
                 if report_withheld else None),
+            "validation_report_carried_with_its_model": (
+                str(report_bound_to) if report_carried else None),
             "supplied_by_caller": sorted(
                 k for k in given if k not in _built_by_driver),
             # What the driver built an argument from, row by row, and
@@ -2291,6 +2331,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
                               report_bound_to is None or
                               pathlib.Path(str(model_in)).resolve() ==
                               pathlib.Path(str(report_bound_to)).resolve()),
+                          report_bound_to=(str(report_bound_to)
+                                           if report_bound_to else None),
                           out_dir=str(out / "operation"),
                           maps=maps, reflections=reflections,
                           observation=observation,
@@ -2358,6 +2400,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             "arguments_supplied_by_driver": built["supplied_by_driver"],
             "validation_report_withheld":
                 built.get("validation_report_withheld"),
+            "validation_report_carried_with_its_model":
+                built.get("validation_report_carried_with_its_model"),
             "arguments_supplied_by_caller": built["supplied_by_caller"],
             "sf_chosen": built.get("sf_chosen"),
             "operations_built_by_driver": _jsonable(
@@ -2948,8 +2992,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         if _vac["kept"]:
             row.update(_finish(
                 row, started, ROLLED_BACK,
-                f"the deletion is not kept: of {len(_removed_w)} water(s) "
-                f"removed, the site of {len(_vac['occupied'])} is occupied "
+                f"the deletion is not kept: of "
+                f"{removed_solvent_named(record)} removed, the site of {len(_vac['occupied'])} is occupied "
                 f"and {len(_vac['not_assessed'])} could not be assessed in "
                 f"the map recomputed without them "
                 f"({', '.join(_vac['kept'][:8])}"

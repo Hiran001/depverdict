@@ -172,12 +172,105 @@ def _tags_of(item):
 WATER_REMOVAL_RULES = ("triage", "report_flagged")
 
 
+#: The largest displacement, in Angstrom, at which an atom counts as
+#: unmoved between the model a report scored and the current model.
+UNMOVED_A = 0.001
+
+
+def report_rows_still_describe(report: str, scored_model: str, st,
+                               soi: dict) -> dict:
+    """The report-flagged additives of `report` (which scored
+    `scored_model`) that still describe the current structure `st`: the
+    additive's atoms, and the atoms of every residue named by a contact
+    the report records for it, are all present in `st` within `UNMOVED_A`
+    of where they were in `scored_model`, and no atom has been added to
+    those residues. Returns `refine.additives.candidates`' record over
+    those rows, with `not_carried` listing each flagged additive left out
+    and why, and `carried_from` naming the report and the scored model.
+    Raises where the report does not describe `scored_model`.
+    """
+    import gemmi
+    from . import additives as _additives_mod
+    from ..diagnose.valreport import ValidationReport
+    from ..diagnose.run import bind_report_to_model
+    st0 = gemmi.read_structure(str(scored_model))
+    st0.setup_entities()
+    vr = ValidationReport(str(report))
+    flagged = {vr.key_of(r): r
+               for r in vr.flagged() if r.get("resnum") is not None}
+    bind_report_to_model(st0, vr, flagged)
+    _full = vr.rows()
+    _node = _full.get("rows") if isinstance(_full, dict) else None
+    rows = (_node["value"] if isinstance(_node, dict)
+            and _node.get("status") == "MEASURED" else vr.residues())
+
+    def atoms(structure):
+        out = {}
+        for ch in structure[0]:
+            for r in ch:
+                key = (ch.name, r.seqid.num)
+                for a in r:
+                    alt = a.altloc if a.altloc not in ("\0", " ") else ""
+                    out.setdefault(key, {})[(a.name, alt)] = a.pos
+        return out
+
+    before, now = atoms(st0), atoms(st)
+
+    def unmoved(key) -> str | None:
+        a, b = before.get(key), now.get(key)
+        if a is None:
+            return "not in the scored model"
+        if b is None:
+            return "no longer in the model"
+        if set(a) != set(b):
+            return "its atoms differ from the scored model's"
+        far = max((a[k].dist(b[k]) for k in a), default=0.0)
+        return (None if far <= UNMOVED_A else
+                f"an atom has moved by {far:.3f} A since the report")
+
+    by_cid: dict = {}
+    for r in rows or []:
+        for cid in r.get("clash_ids") or []:
+            by_cid.setdefault(cid, []).append(r)
+    rec = _additives_mod.candidates(rows, soi)
+    keep, not_carried = [], []
+    for c in rec["candidates"]:
+        row = next((r for r in rows if str(r.get("chain")) == str(c["chain"])
+                    and r.get("resnum") == c["resnum"]), {})
+        partners = {(str(p.get("chain")), p.get("resnum"))
+                    for cid in row.get("clash_ids") or []
+                    for p in by_cid.get(cid, []) if p is not row}
+        why = unmoved((str(c["chain"]), int(c["resnum"])))
+        if why is None:
+            for pk in sorted(partners, key=str):
+                if pk[1] is None:
+                    continue
+                w = unmoved((pk[0], int(pk[1])))
+                if w is not None:
+                    why = f"its contact partner {pk[0]}/{pk[1]}: {w}"
+                    break
+        if why is None:
+            keep.append(c)
+        else:
+            not_carried.append({**c, "why": why})
+    rec["candidates"] = keep
+    rec["not_carried"] = not_carried
+    rec["carried_from"] = {
+        "report": str(report), "scored_model": str(scored_model),
+        "rule": (f"the report scored an earlier model; a flagged additive "
+                 f"is a candidate only where it and the residues its "
+                 f"flagged contacts name are unmoved (every atom within "
+                 f"{UNMOVED_A} A, none added or lost)")}
+    return rec
+
+
 def review_waters(model: str, maps: str = "", validation_report: str = "",
                   out_dir: str = "", remove_review: bool = False,
                   guard: ReadOnlyGuard | None = None,
                   ions_to_remove=(), remove_waters: bool = True,
                   removal_rule: str = "triage",
-                  keep_residues=(), remove_additives: bool = False) -> dict:
+                  keep_residues=(), remove_additives: bool = False,
+                  report_scored_model: str = "") -> dict:
     """Triage every ordered water, and optionally write a pruned copy.
 
     Evidence comes from whichever of three sources are available, and the
@@ -216,6 +309,17 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
     (`refine.additives.candidates`, with its subject-of-investigation
     veto), each listed under `removed_additives` with its atoms'
     positions. No other non-water residue is deleted by it.
+
+    `report_scored_model` is the model `validation_report` scored, given
+    where `model` has changed since. The report then describes atoms some
+    of which have moved, so the waters are triaged as without a report,
+    and the report's rows are used for one thing only: an additive it
+    flags is a candidate where its own atoms and the atoms of every
+    residue its flagged contacts name are where they were in the scored
+    model (`report_rows_still_describe`). Any other flagged additive is
+    listed under `not_carried`, with the reason, and is not a candidate.
+    The vacated-site judgement that decides a removal reads the map and is
+    unchanged by this.
     """
     import gemmi
 
@@ -243,6 +347,11 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         sources.append("map coefficients")
 
     rows, rows_from, binding, _all_rows = None, "", None, []
+    # A report about an earlier model reaches only the additive arm, and
+    # only for residues that have not moved (`report_scored_model`).
+    _carried_report = validation_report if report_scored_model else ""
+    if report_scored_model:
+        validation_report = ""
     if validation_report:
         from ..diagnose.valreport import ValidationReport
         from ..diagnose.run import bind_report_to_model
@@ -394,7 +503,21 @@ def review_waters(model: str, maps: str = "", validation_report: str = "",
         _add_pairs: list = []
         if remove_additives and removal_rule == "report_flagged":
             from . import additives as _additives_mod
-            if not validation_report:
+            if _carried_report:
+                from .tls_restart import _coordinate_block
+                _soi = _additives_mod.subject_of_investigation(
+                    _coordinate_block(gemmi.cif.read(str(mp))))
+                _additives = report_rows_still_describe(
+                    str(guard.register(_carried_report)),
+                    str(guard.register(report_scored_model)), st, _soi)
+                _additives["subject_of_investigation"] = _soi
+                _additives["kept_by_the_caller"] = [
+                    c["where"] for c in _additives["candidates"]
+                    if c["where"] in _keep]
+                _add_pairs = [(str(c["chain"]), int(c["resnum"]))
+                              for c in _additives["candidates"]
+                              if c["where"] not in _keep]
+            elif not validation_report:
                 _additives = {"candidates": [], "vetoed": [],
                               "why_none": "no validation report was "
                                           "supplied, so no additive is "

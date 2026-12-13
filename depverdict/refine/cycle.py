@@ -836,8 +836,11 @@ CRITERIA = {
             "verdict to advisory applies to it, so it decides a standard-"
             "geometry correction, a correction toward the declared "
             "component and a refinement alike. Where R-free was not "
-            "measured on the input or on the result the bar is NOT "
-            "APPLIED: the cycle is judged by the other criteria, and "
+            "measured on the input or on the result, and where the two "
+            "were read by the refinement program in different file forms "
+            "(one through a PDB-format copy, `against_input"
+            "[\"not_comparable\"]`), the bar is NOT APPLIED: the cycle is "
+            "judged by the other criteria, and "
             "`r_free_against_input_bar` records that the bar was not "
             "applied and why"
             % (R_FREE_AGAINST_INPUT_MAX_RISE, R_FREE_DECIMALS,
@@ -975,8 +978,9 @@ CRITERIA = {
         "OPERATION, a cycle whose R-free is more than "
         "`R_FREE_AGAINST_INPUT_MAX_RISE` above the run's input REJECTS "
         "(criteria version 14, `R_FREE_AGAINST_INPUT_KEY`); where either "
-        "R-free is missing that bar is not applied and the record says "
-        "so. A caller for whom R-free IS "
+        "R-free is missing, or the two were read in different file forms, "
+        "that bar is not applied and the record says so. A caller for "
+        "whom R-free IS "
         "mandatory passes `require=('r_free',)`, which is satisfied by a "
         "comparison having happened and not by its coming out one way."),
     "reject_and_roll_back_when": "any accept condition fails",

@@ -295,14 +295,28 @@ def test_s11_asks_for_the_report_flagged_rule_and_carries_the_kept(
     assert rec["kwargs"] == {"removal_rule": "report_flagged",
                              "remove_additives": True}
     monkeypatch.setattr(P, "decide", lambda s: {"recommended": [rec]})
+    # The waters are proposed first, without the additives: a water and an
+    # additive are judged in separate cycles (`SOLVENT_KINDS_JUDGED_APART`).
     first = P.decide_next(state, [])
     assert first["operation_id"] == "solvent.prune"
     assert "keep_residues" not in first["kwargs"]
+    assert first["kwargs"]["remove_additives"] is False, first["kwargs"]
     rows = [{"decision": first, "vacated_sites": {"kept": ["W/900"]}}]
     again = P.decide_next(state, rows)
     assert again is not None and again["kwargs"]["keep_residues"] == ["W/900"]
-    # Once that proposal has run, nothing new is proposed.
-    assert P.decide_next(state, rows + [{"decision": again}]) is None
+    assert again["kwargs"]["remove_additives"] is False, again["kwargs"]
+    # Once the waters have run, the additives are proposed on their own,
+    # keeping every residue an earlier cycle found occupied. This arm
+    # previously asserted that nothing followed, because one cycle removed
+    # both kinds, so a guarded metric moved by one rolled back the other.
+    rows = rows + [{"decision": again}]
+    third = P.decide_next(state, rows)
+    assert third is not None, rows
+    assert third["kwargs"]["remove_waters"] is False, third["kwargs"]
+    assert third["kwargs"]["remove_additives"] is True, third["kwargs"]
+    assert third["kwargs"]["keep_residues"] == ["W/900"], third["kwargs"]
+    # Once both have run, nothing new is proposed.
+    assert P.decide_next(state, rows + [{"decision": third}]) is None
 
 
 def test_a_refuted_water_with_density_at_its_vacated_site_is_kept(

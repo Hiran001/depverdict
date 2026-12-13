@@ -136,8 +136,19 @@ def _library_path() -> str:
 
 
 def _monlib(codes, libin: str = ""):
-    ml = gemmi.read_monomer_lib(_library_path(), sorted(set(codes)),
-                                ignore_missing=True)
+    """The monomer descriptions of `codes`, each from the caller's
+    dictionary `libin` where it defines the code and from the monomer
+    library otherwise, which is the precedence the refinement program
+    applies. Read the other way round, a library entry under a code the
+    caller's dictionary redefines would be kept and the caller's
+    definition ignored."""
+    own: set = set()
+    if libin:
+        from .. import dictionaries as _dicts
+        own = {str(c).upper() for c in _dicts.components_in(str(libin))}
+    ml = gemmi.read_monomer_lib(
+        _library_path(), sorted({c for c in codes if c.upper() not in own}),
+        ignore_missing=True)
     if libin:
         ml.read_monomer_cif(str(libin))
     return ml
@@ -187,9 +198,39 @@ def _leaving(ml, code: str, atom: str, residue) -> tuple:
     absent_heavy = [n for n in nb if not el[n].is_hydrogen
                     and n not in present]
     if absent_heavy:
-        return absent_heavy, (
+        # A LEAVING ATOM TAKES ITS GROUP WITH IT. The heavy atoms bonded to
+        # it, and to them in turn, away from `atom`, leave as well: deleting
+        # only the atom bonded to `atom` would leave its other neighbours
+        # with no bond at all (a sulfonate's oxygens once its sulfur
+        # leaves), which the link description refuses. Where that group
+        # holds an atom the model carries, what leaves is not established
+        # from the dictionary and nothing is guessed.
+        adj: dict = {}
+        for b in cc.rt.bonds:
+            adj.setdefault(b.id1.atom, set()).add(b.id2.atom)
+            adj.setdefault(b.id2.atom, set()).add(b.id1.atom)
+        group, todo = set(), list(absent_heavy)
+        while todo:
+            x = todo.pop()
+            if x in group or x == atom or el[x].is_hydrogen:
+                continue
+            group.add(x)
+            todo.extend(adj.get(x, ()))
+        kept = sorted(n for n in group if n in present)
+        if kept:
+            return None, (
+                f"{', '.join(absent_heavy)}, bonded to {atom} in the "
+                f"dictionary of {code}, are absent from the model, and the "
+                f"group they belong to holds {', '.join(kept)}, which the "
+                f"model carries, so what leaves is not stated by the "
+                f"dictionary")
+        extra = [a.id for a in cc.atoms
+                 if a.id in group and a.id not in absent_heavy]
+        return absent_heavy + extra, (
             f"{', '.join(absent_heavy)}, bonded to {atom} in the "
-            f"dictionary of {code} and absent from the model, leave")
+            f"dictionary of {code} and absent from the model, leave"
+            + (f", with the rest of their group ({', '.join(extra)}), "
+               f"also absent from the model" if extra else ""))
     hs = [n for n in nb if el[n].is_hydrogen]
     if len(hs) == 1:
         return hs, (f"{hs[0]}, the one hydrogen the dictionary of {code} "

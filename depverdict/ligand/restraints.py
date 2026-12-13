@@ -375,6 +375,55 @@ def _dictionary_contents(path) -> dict:
     return {"heavy": heavy, "every": every, "n_bonds": n_bonds}
 
 
+#: The `_chem_comp.group` a dictionary generated for an amino acid in a
+#: polymer chain is given. AceDRG writes NON-POLYMER for every component;
+#: under that group REFMAC joins the residue to its neighbours with a
+#: generic link (C-N 1.420 A, "This link may be suboptimal") instead of the
+#: peptide link (1.329 A) the monomer library's own amino acids take, so a
+#: refinement would stretch both peptide bonds. The library gives its
+#: modified amino acids, L and D alike, the group `peptide`.
+POLYMER_PEPTIDE_GROUP = "peptide"
+
+
+def polymer_group(code: str, ccd_type: str | None, model_names: dict) -> tuple:
+    """(group or None, why) for a component a model carries in a polymer
+    chain: `POLYMER_PEPTIDE_GROUP` where its CCD type is a peptide-linking
+    type, or where every copy in the model carries N, CA and C; None
+    otherwise (a nucleotide, a saccharide), which leaves AceDRG's group."""
+    t = (ccd_type or "").upper()
+    if "PEPTIDE LINKING" in t:
+        return POLYMER_PEPTIDE_GROUP, f"the CCD types {code} {ccd_type!r}"
+    copies = list((model_names or {}).get(code, {}).values())
+    if copies and all({"N", "CA", "C"} <= set(c) for c in copies):
+        return POLYMER_PEPTIDE_GROUP, (
+            f"the CCD types {code} {ccd_type!r}, and every copy the model "
+            f"places in a polymer chain carries N, CA and C")
+    return None, (f"the CCD types {code} {ccd_type!r} and the model's copies "
+                  f"do not all carry N, CA and C, so AceDRG's group is kept")
+
+
+def set_dictionary_group(path: str, code: str, group: str) -> str:
+    """Set `_chem_comp.group` of `code`'s comp_list row in the dictionary at
+    `path`, in place, and return the group it held. Raises where the row is
+    not found, so a group is never silently left unset."""
+    import gemmi
+    doc = gemmi.cif.read(str(path))
+    blk = doc.find_block("comp_list")
+    if blk is None:
+        raise AceDRGFailed(f"{path} has no comp_list block, so the group of "
+                           f"{code} cannot be set")
+    tab = blk.find("_chem_comp.", ["id", "group"])
+    rows = [r for r in tab if gemmi.cif.as_string(r[0]).strip().upper()
+            == code.upper()]
+    if len(rows) != 1:
+        raise AceDRGFailed(f"{path} lists {code} in {len(rows)} comp_list "
+                           f"row(s), so its group cannot be set")
+    old = gemmi.cif.as_string(rows[0][1])
+    rows[0][1] = group
+    doc.write_file(str(path))
+    return old
+
+
 def _model_heavy_names(model: str, codes) -> dict:
     """{code: {"<chain>/<seqid>": set(heavy-atom names)}} for every copy of
     each code in the model's first model."""
@@ -436,14 +485,18 @@ def _modified_date(block_text: str | None) -> str | None:
 
 def components_needing_restraints(model: str,
                                   libin: str | None = None) -> dict:
-    """The non-polymer components of `model` that a refinement has no
-    dictionary for: absent from the CCP4 monomer library and not defined
-    by `libin`.
+    """The components of `model` that a refinement has no dictionary for:
+    absent from the CCP4 monomer library and not defined by `libin`.
 
-    Water is not a component here. A component whose presence in the
-    monomer library cannot be decided (no library found) is listed under
-    `undecided` and is not counted as needing one, because generating a
-    dictionary the library may already hold would replace its restraints.
+    Every non-polymer component is considered, and every component of a
+    polymer chain as well: a modified residue the library lacks stops the
+    refinement exactly as a ligand does ("New ligand has been
+    encountered"). Polymer components the library holds, which is every
+    standard residue, are not listed. Water is not a component here. A
+    component whose presence in the monomer library cannot be decided (no
+    library found) is listed under `undecided` and is not counted as
+    needing one, because generating a dictionary the library may already
+    hold would replace its restraints.
     """
     import gemmi
     st = gemmi.read_structure(str(model))
@@ -452,6 +505,10 @@ def components_needing_restraints(model: str,
                     if res.entity_type == gemmi.EntityType.NonPolymer
                     and res.name.strip().upper() not in ("HOH", "DOD",
                                                          "WAT")})
+    polymer_codes = sorted({res.name.strip().upper() for ch in st[0]
+                            for res in ch
+                            if res.entity_type == gemmi.EntityType.Polymer}
+                           - set(codes))
     defined: list = []
     if libin:
         from .. import dictionaries as _dicts
@@ -459,13 +516,16 @@ def components_needing_restraints(model: str,
             defined = _dicts.components_in(str(libin))
         except Exception:                                    # noqa: BLE001
             defined = []
-    cov = coverage(codes)
+    cov = coverage(codes + polymer_codes)
     comps = cov.get("components") or {}
-    need = [c for c in codes if c not in defined
+    need = [c for c in codes + polymer_codes if c not in defined
             and (comps.get(c) or {}).get("in_monomer_library") is False]
-    undecided = [c for c in codes if c not in defined
+    undecided = [c for c in codes + polymer_codes if c not in defined
                  and (comps.get(c) or {}).get("in_monomer_library") is None]
     return {"non_polymer_components": codes,
+            "polymer_components": polymer_codes,
+            "polymer_components_needing_a_dictionary": sorted(
+                set(need) & set(polymer_codes)),
             "defined_by_the_runs_dictionary": sorted(set(codes)
                                                      & set(defined)),
             "monomer_library": cov.get("monomer_library"),
@@ -507,8 +567,8 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
     rec = {
         "what_this_is": (
             "restraint dictionaries generated by AceDRG from the CCD for "
-            "the non-polymer components the CCP4 monomer library lacks, "
-            "merged with the run's own dictionary into the file every "
+            "the components the CCP4 monomer library lacks (ligands and "
+            "modified residues), merged with the run's own dictionary into the file every "
             "refinement in this run is given"),
         "derived_input": (
             "each dictionary is derived from the CCD copy and the AceDRG "
@@ -526,6 +586,7 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
         return rec
     rec["components"] = need
     codes = need["needs_a_dictionary"]
+    polymer_codes = set(need.get("polymer_components") or [])
     if codes:
         try:
             model_names = _model_heavy_names(model, codes)
@@ -538,7 +599,7 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
             return rec
     if not codes:
         rec["why_nothing_generated"] = (
-            "every non-polymer component has a dictionary the refinement "
+            "every component has a dictionary the refinement "
             "can read" if need.get("coverage_available")
             else "the monomer library or the CCD could not be consulted: "
                  + str(need.get("coverage_why_not") or ""))
@@ -577,7 +638,11 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
                 else None
         except (OSError, ValueError):
             prev = None
+        _group, _group_why = (polymer_group(
+            code, getattr(ccd.get(code), "type", None), model_names)
+            if code in polymer_codes else (None, None))
         if (isinstance(prev, dict) and prev.get("code") == code
+                and prev.get("polymer_group") == _group
                 and prev.get("ccd_sha256") == ccd_rec["sha256"]
                 and pathlib.Path(str(prev.get("dictionary"))).is_file()
                 and _sha256(prev["dictionary"])
@@ -595,6 +660,12 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
                 # parse. Each is this component's could-not-run.
                 return None, (f"AceDRG could not make a dictionary for "
                               f"{code}: {type(exc).__name__}: {exc}")[:1200]
+            _group_was = None
+            if _group:
+                # A polymer residue: the group decides how the refinement
+                # joins it to its neighbours (`POLYMER_PEPTIDE_GROUP`).
+                _group_was = set_dictionary_group(g["dictionary"], code,
+                                                  _group)
             if g.get("atom_names_match_ccd") is False:
                 return None, (
                     f"AceDRG's dictionary for {code} names atoms the CCD "
@@ -617,7 +688,10 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
                 "n_heavy_atoms_defined": g.get("n_heavy_atoms_defined"),
                 "atom_names_match_ccd": g.get("atom_names_match_ccd"),
                 "acedrg_defect": g.get("acedrg_defect"),
-                "acedrg_defect_warning": g.get("acedrg_defect_warning")}
+                "acedrg_defect_warning": g.get("acedrg_defect_warning"),
+                "polymer_group": _group,
+                "polymer_group_why": _group_why,
+                "group_acedrg_wrote": _group_was}
             # Tested before it is cached or used: a dictionary that fails
             # is this component's could-not-run and is never cached.
             refused = dictionary_not_usable(entry, code, model_names)

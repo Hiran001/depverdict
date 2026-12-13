@@ -59,6 +59,80 @@ def present_codes(st: gemmi.Structure, model_index: int = 0) -> set:
     return {r.name.strip().upper() for ch in st[model_index] for r in ch}
 
 
+def library_codes(root) -> set:
+    """Every component code the CCP4 monomer library at `root` defines.
+
+    The library holds a component as `<first letter>/<CODE>.cif`, or as
+    `<first letter>/<CODE>_<CODE>.cif` for a code that is a reserved
+    device name on Windows, so the code is the file stem up to its first
+    underscore. Raises `CodeSubstitutionImpossible` where `root` is not a
+    readable library or lists nothing: a substitute that cannot be shown
+    to be absent from the library the refinement program reads could be
+    one of its entries.
+    """
+    r = pathlib.Path(str(root)) if root else None
+    out: set = set()
+    try:
+        for d in (r.iterdir() if r is not None else ()):
+            if d.is_dir() and len(d.name) == 1:
+                out.update(f.name[:-4].split("_")[0].upper()
+                           for f in d.iterdir() if f.name.endswith(".cif"))
+    except OSError as exc:
+        raise CodeSubstitutionImpossible(
+            f"the monomer library at {root} could not be listed ({exc}), so "
+            f"no substitute code can be shown to be absent from it") from exc
+    if not out:
+        raise CodeSubstitutionImpossible(
+            f"no component file was found under {root}, so no substitute "
+            f"code can be shown to be absent from the monomer library the "
+            f"refinement program reads")
+    return out
+
+
+def _library_entries(root, codes, dst: str) -> None:
+    """Write to `dst` one dictionary holding the monomer library's entry
+    for each of `codes`, with its `comp_list` row. Raises
+    `CodeSubstitutionImpossible` where an entry cannot be found or holds
+    no `comp_<CODE>` block or no `comp_list` row for the code, so a
+    substitute is never left naming nothing."""
+    from ..ligand.ccd import library_file
+    tags = ["id", "three_letter_code", "name", "group", "number_atoms_all",
+            "number_atoms_nh", "desc_level"]
+    out = gemmi.cif.Document()
+    loop = out.add_new_block("comp_list").init_loop("_chem_comp.", tags)
+    for code in codes:
+        p = library_file(root, code)
+        doc = gemmi.cif.read(str(p)) if p is not None else None
+        blk = doc.find_block(f"comp_{code}") if doc is not None else None
+        lst = doc.find_block("comp_list") if doc is not None else None
+        rows = ([list(r) for r in lst.find("_chem_comp.", tags)
+                 if gemmi.cif.as_string(r[0]).strip().upper()
+                 == code.upper()] if lst is not None else [])
+        if blk is None or len(rows) != 1:
+            raise CodeSubstitutionImpossible(
+                f"the monomer library at {root} lists {code} and its entry "
+                f"does not hold one comp_list row and a comp_{code} block, "
+                f"so the substitute would name nothing the program knows")
+        loop.add_row(rows[0])
+        out.add_copied_block(blk)
+    out.write_file(dst)
+
+
+def refinement_library_codes() -> tuple:
+    """(codes, path) of the monomer library the refinement program reads
+    (`geometry.library.chosen`). Raises `CodeSubstitutionImpossible`
+    where no library is available."""
+    try:
+        from ..geometry import library as _lib
+        root = _lib.chosen()["path"]
+    except Exception as exc:                                  # noqa: BLE001
+        raise CodeSubstitutionImpossible(
+            f"the monomer library the refinement program reads could not "
+            f"be located ({type(exc).__name__}: {exc}), so no substitute "
+            f"code can be shown to be absent from it") from exc
+    return library_codes(root), str(root)
+
+
 def choose_substitute(taken: set) -> str:
     """A free three-character code, chosen deterministically.
 
@@ -125,6 +199,7 @@ def rename_in_dictionary(src: str, dst: str, mapping: dict) -> int:
     """
     doc = gemmi.cif.read(src)
     n = 0
+    pairs: list = []
     for block in doc:
         for old, new_code in mapping.items():
             if block.name == f"comp_{old}":
@@ -170,8 +245,12 @@ def rename_in_dictionary(src: str, dst: str, mapping: dict) -> int:
                 tag, val = item.pair
                 cur = val.strip("'\"")
                 if "comp_id" in tag and cur in mapping:
-                    item.pair = [tag, mapping[cur]]
-                    n += 1
+                    pairs.append((tag, mapping[cur]))
+        # Through the block: `Item.pair` has no setter in this gemmi.
+        for tag, value in pairs:
+            block.set_pair(tag, value)
+            n += 1
+        pairs.clear()
     if not n:
         raise CodeSubstitutionImpossible(
             f"no value in {src} carries any of {sorted(mapping)}, so the "
@@ -200,7 +279,18 @@ def prepare(model: str, out_dir: str, libin: str = "") -> dict:
 
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    taken = present_codes(st)
+    # A SUBSTITUTE IS FREE ONLY IF THE REFINEMENT PROGRAM KNOWS NOTHING BY
+    # THAT NAME: not a code of this model, not an entry of the monomer
+    # library it reads, and not a component the run's dictionary defines.
+    # A library entry under the substitute's name is a different compound;
+    # the program then restrains the component to that entry, renames its
+    # hydrogens to that entry's names, or stops on a name clash.
+    lib_codes, lib_path = refinement_library_codes()
+    dict_codes: set = set()
+    if libin:
+        from .. import dictionaries as _dicts
+        dict_codes = {str(c).upper() for c in _dicts.components_in(str(libin))}
+    taken = present_codes(st) | lib_codes | dict_codes
     mapping = {}
     for code in longs:
         sub = choose_substitute(taken | set(mapping.values()))
@@ -213,19 +303,110 @@ def prepare(model: str, out_dir: str, libin: str = "") -> dict:
     work_model = str(out / "refmac_in_shortcode.cif")
     n = rename_in_model(model, work_model, mapping)
 
+    # A LONG CODE THE MONOMER LIBRARY DEFINES, and the run's dictionary
+    # does not, is carried under its substitute: the program looks the
+    # substitute up, so the library's own entry for the long code is
+    # copied into the working dictionary and renamed with the rest.
+    # Without it the substitute names nothing the program knows.
+    from_library = sorted(c for c in longs
+                          if c.upper() in lib_codes
+                          and c.upper() not in dict_codes)
+    src_lib = libin
+    if from_library:
+        carried = str(out / "refmac_in_shortcode_library_entries.cif")
+        _library_entries(lib_path, from_library, carried)
+        if libin:
+            from .. import dictionaries as _dicts
+            merged = str(out / "refmac_in_shortcode_merged.cif")
+            _dicts.merge([str(libin), carried], merged)
+            src_lib = merged
+        else:
+            src_lib = carried
+
     work_lib = libin
     nd = 0
-    if libin:
+    if src_lib:
         work_lib = str(out / "refmac_in_shortcode_dict.cif")
-        nd = rename_in_dictionary(libin, work_lib, mapping)
+        nd = rename_in_dictionary(src_lib, work_lib, mapping)
 
     return {"model": work_model, "libin": work_lib, "mapping": mapping,
             "restore": restore, "n_renamed": n, "n_dictionary_values": nd,
+            "carried_from_the_monomer_library": from_library,
+            "substitutes_exclude": {
+                "codes_of_this_model": len(present_codes(st)),
+                "monomer_library": lib_path,
+                "monomer_library_codes": len(lib_codes),
+                "codes_the_runs_dictionary_defines": len(dict_codes)},
             "reason": f"REFMAC 5.8 stops with 'New ligand has been "
                       f"encountered' on a code longer than "
                       f"{MAX_REFMAC_CODE} characters, so "
                       f"{', '.join(f'{k} was refined as {v}' for k, v in mapping.items())}"
                       f". The rename touches the component NAME only."}
+
+
+def _is_code_tag(tag: str) -> bool:
+    """Whether the values under mmCIF `tag` are component codes: every
+    `*comp_id` and `*mon_id` column, and `_chem_comp.id`."""
+    t = tag.lower()
+    return (t.endswith("comp_id") or t.endswith("mon_id")
+            or t == "_chem_comp.id")
+
+
+def rename_in_coordinates(src: str, dst: str, mapping: dict) -> int:
+    """Substitute component codes in a coordinate file at the token level.
+
+    Only values under a component-code tag (`_is_code_tag`) that equal a
+    mapped code exactly are replaced. Every other category, including
+    those a structure reader does not carry (the refinement program's
+    statement about its U values, `_ccp4_refine_tls.details`, among them),
+    is written back as read. Returns the number of values changed.
+    """
+    doc = gemmi.cif.read(src)
+    n = 0
+    pairs: list = []
+    for block in doc:
+        for item in block:
+            if item.loop is not None:
+                loop = item.loop
+                width = loop.width()
+                cols = [c for c in range(width) if _is_code_tag(loop.tags[c])]
+                if not cols:
+                    continue
+                # Materialised once; `Loop.values` rebuilds the flat list
+                # on every access (see `rename_in_dictionary`).
+                vals = list(loop.values)
+                changed = False
+                for row in range(loop.length()):
+                    for c in cols:
+                        i = row * width + c
+                        cur = vals[i].strip("'\"")
+                        if cur in mapping:
+                            vals[i] = mapping[cur]
+                            n += 1
+                            changed = True
+                if changed:
+                    loop.set_all_values(
+                        [vals[c::width] for c in range(width)])
+            elif item.pair is not None:
+                tag, val = item.pair
+                cur = val.strip("'\"")
+                if _is_code_tag(tag) and cur in mapping:
+                    pairs.append((tag, mapping[cur]))
+        # A pair is rewritten through its block: `Item.pair` has no
+        # setter in the gemmi this package runs with.
+        for tag, value in pairs:
+            block.set_pair(tag, value)
+            n += 1
+        pairs.clear()
+    doc.write_file(dst)
+    return n
+
+
+def _residues_named(path: str, codes) -> int:
+    st = gemmi.read_structure(str(path))
+    want = set(codes)
+    return sum(1 for model in st for ch in model for r in ch
+               if r.name.strip() in want)
 
 
 def restore_output(path: str, restore: dict, expected: int) -> int:
@@ -235,14 +416,28 @@ def restore_output(path: str, restore: dict, expected: int) -> int:
     that comes back with a different count has lost or gained a copy of
     the component during refinement, which must raise rather than be
     renamed quietly.
+
+    The rename is made in the refinement program's own file, value by
+    value (`rename_in_coordinates`), and not by rewriting the file from a
+    parsed structure: a structure reader drops categories it does not
+    carry, and the TLS handling that follows reads the program's statement
+    about its U values from one of them.
     """
     if not restore:
         return 0
-    n = rename_in_model(path, path, restore)
+    n = _residues_named(path, restore)
     if n != expected:
         raise CodeSubstitutionImpossible(
             f"{expected} residue(s) were renamed into the refinement and "
             f"{n} came back, so the refinement did not preserve the "
             f"component. The output is left with the substitute code rather "
             f"than renamed, so nothing claims to be the original")
+    rename_in_coordinates(path, path, restore)
+    left = _residues_named(path, restore)
+    back = _residues_named(path, set(restore.values()))
+    if left or back < n:
+        raise CodeSubstitutionImpossible(
+            f"after the rename {left} residue(s) still carry a substitute "
+            f"code and {back} carry an original one, against {n} renamed "
+            f"back, so the restore is incomplete")
     return n

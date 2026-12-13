@@ -1442,9 +1442,14 @@ OPERATIONS = (
         ),
         cannot=(
             "judge an ion. The triage is gated on a water name, "
-            "`WATER_NAMES = {HOH, DOD, WAT}`, so a badly placed zinc, "
-            "chloride or sulfate receives no verdict here. An ion is "
-            "removed only where the caller names it in "
+            "`WATER_NAMES = {HOH, DOD, WAT}`, so a badly placed zinc or "
+            "chloride receives no verdict here. A crystallization "
+            "additive (sulfate, glycerol and the other "
+            "codes of `refine.additives.ADDITIVES`) is deleted only under "
+            "removal_rule='report_flagged' with remove_additives, where "
+            "the validation report flags it and the file declares a "
+            "subject of investigation that is not that additive. An ion "
+            "is removed only where the caller names it in "
             "`ions_to_remove`, and whether it may go is settled by the "
             "structural-ion rule in `orchestrate.phases`, not by this "
             "route.",
@@ -3518,6 +3523,12 @@ SCRATCH_ONLY = {
         "because MolProbity reads no model from a multi-block mmCIF and "
         "reports '0 model(s) found' rather than failing. The copy is "
         "read by the measuring tool and the depositor's model is not "
+        "touched.",
+    "ligand.restraints.set_dictionary_group":
+        "rewrites the `_chem_comp.group` of a restraint dictionary AceDRG "
+        "has just generated into the run's own directory, so that a "
+        "modified amino acid is joined to its chain by the peptide link. "
+        "It writes a dictionary, not coordinates, and no input is "
         "touched.",
 }
 

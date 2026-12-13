@@ -76,7 +76,13 @@ def test_no_plane_is_measured_across_a_break():
 
 def test_a_tilt_of_the_true_plane_at_an_insertion_residue_is_declined():
     st = _chain()
-    rt = library.restraints({"ALA"})["ALA"].rt
+    # The restraint arm needs a monomer library. Without one it is not run
+    # and says so, which is neither a pass nor a failure.
+    try:
+        rt = library.restraints({"ALA"})["ALA"].rt
+    except library.LibraryUnavailable as exc:
+        import pytest
+        pytest.skip(f"NOT RUN: no monomer library ({exc})")
     res = st[0]["A"][1]
     assert (res.seqid.num, res.seqid.icode) == (52, "A")
     o = res["O"][0]

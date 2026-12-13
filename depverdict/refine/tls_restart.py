@@ -78,7 +78,15 @@ NO_TLS = "no_tls_groups"
 
 
 class TLSRestartRefused(RuntimeError):
-    """No restart input was written. `record` says why."""
+    """No restart input was written. `record` says why.
+
+    Every refusal is a property of this model or of the refinement
+    program's output for it (a layout neither form describes, a chain
+    identifier TLSIN cannot hold, atom ids that do not identify rows), so
+    the same refinement anywhere in this model would refuse again: the
+    scope is ROUTE (`depverdict.refusal`)."""
+
+    scope = "ROUTE"
 
     def __init__(self, record: dict):
         self.record = record

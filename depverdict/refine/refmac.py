@@ -920,16 +920,62 @@ def anisotropic_rows_refused(failed_run_dir) -> str | None:
 
 
 def fits_pdb_format(st) -> str | None:
-    """Why the structure `st` does not fit the PDB format, or None where it
-    does: at most `PDB_ATOM_SERIAL_MAX` atoms, one-character chain names,
-    residue names of at most three characters."""
+    """Why the structure `st` does not fit the PDB format as REFMAC reads
+    it, or None where it does: at most `PDB_ATOM_SERIAL_MAX` atoms,
+    one-character chain names, residue names of at most three characters,
+    and no two residues of one chain under one number and insertion code
+    (microheterogeneity, which REFMAC's PDB reader refuses as "different
+    residues have the same number")."""
     if st[0].count_atom_sites() > PDB_ATOM_SERIAL_MAX:
         return f"more than {PDB_ATOM_SERIAL_MAX} atoms"
     if any(len(ch.name) > 1 for ch in st[0]):
         return "a chain name longer than one character"
     if any(len(r.name.strip()) > 3 for ch in st[0] for r in ch):
         return "a residue name longer than three characters"
+    for ch in st[0]:
+        names: dict = {}
+        for r in ch:
+            names.setdefault((r.seqid.num, (r.seqid.icode or " ").strip()),
+                             set()).add(r.name.strip())
+        shared = sorted((k, sorted(v)) for k, v in names.items()
+                        if len(v) > 1)
+        if shared:
+            (num, ic), v = shared[0]
+            return (f"chain {ch.name} residue {num}{ic} is modelled as "
+                    f"{' and '.join(v)} (microheterogeneity), which the "
+                    f"program's PDB reader refuses as two residues with one "
+                    f"number")
     return None
+
+
+#: Why a PDB-format copy is read with a `cell` keyword: see `run`.
+PDB_COPY_CELL_KEYWORD = (
+    "the program takes its cell from the reflection file and, reading PDB "
+    "format, keeps fractional coordinates; the copy's own CRYST1 cell, "
+    "given as the keyword, leaves no difference to reconcile, so no "
+    "coordinate moves")
+
+
+def pdb_copy_cell(path) -> tuple:
+    """The six cell fields of the first CRYST1 record of the PDB file at
+    `path`, as the text the record holds (columns 7-54). Raises
+    `RefmacFailed` where there is none, so a copy whose cell cannot be
+    stated is not used."""
+    with open(path) as fh:
+        for line in fh:
+            if line.startswith("CRYST1"):
+                fields = [line[6:15], line[15:24], line[24:33],
+                          line[33:40], line[40:47], line[47:54]]
+                vals = [f.strip() for f in fields]
+                try:
+                    [float(v) for v in vals]
+                except ValueError as exc:
+                    raise RefmacFailed(
+                        f"the CRYST1 record of {path} does not hold six "
+                        f"numbers: {line.rstrip()}") from exc
+                return tuple(vals)
+    raise RefmacFailed(f"{path} carries no CRYST1 record, so the cell the "
+                       f"program would read it in cannot be stated")
 
 
 class RefinementDiverged(RefmacFailed):
@@ -961,6 +1007,33 @@ def library_named_in_log(log: str) -> list:
     for rx in _LIBRARY_LINES:
         found += [m.group(1) for m in rx.finditer(log or "")]
     return found
+
+
+#: Why held hydrogens the program did not write back are not counted
+#: among the restraints it had to impose.
+HELD_HYDROGENS_DROPPED = (
+    "held hydrogen(s) the program did not write back: it dropped them, so "
+    "it could neither restrain nor refine them; each is put back riding "
+    "its parent (`restore_hydrogens_not_written_back`), and they are not "
+    "counted among the restraints the program had to impose")
+
+
+def held_hydrogens_not_written_back(model_in, model_out, hold,
+                                    zero_atoms) -> list:
+    """The hydrogens a hold covers (every atom of a residue in `hold`, as
+    `(chain, number)`, and each of `zero_atoms`, as `(chain, number,
+    insertion code, atom name, altloc)`) that `model_in` carries and
+    `model_out` does not, as `(chain, number, insertion code, atom name,
+    altloc)`, sorted."""
+    held_res = {(str(c), int(n)) for c, n in (hold or [])}
+    zero = {(str(c), int(n), str(i or ""), str(a), str(al or ""))
+            for c, n, i, a, al in (zero_atoms or [])}
+    gone = hydrogen_atoms(model_in) - hydrogen_atoms(model_out)
+    out = set()
+    for c, n, i, r, a, al in gone:
+        if (c, n) in held_res or (c, n, i, a, al) in zero:
+            out.add((c, n, i, a, al))
+    return sorted(out)
 
 
 def hydrogen_atoms(path) -> set:
@@ -1752,6 +1825,12 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
     # refined with them and written with them, and the written model must
     # hold the same hydrogens by name (asserted after the run).
     _h_in = hydrogen_atoms(m)
+    # Keyed by the component code the caller's model carries: the program
+    # reads `m` under a substitute code (`refine.longcode`) and its output
+    # is renamed back before the postcondition reads it.
+    if sub["restore"]:
+        _h_in = {(c, n, i, sub["restore"].get(r, r), a, al)
+                 for c, n, i, r, a, al in _h_in}
     _h_changed = None
     if _h_in:
         kw, _h_changed = keep_hydrogens_keywords(kw)
@@ -1806,6 +1885,44 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         # restraint file it prepared, so those names are resolved too.
         for _org in ("refined.mmcif.org", "refined.pdb.org"):
             safe_destination(out, _org, guard=guard)
+    # THE PDB FORMAT, where the caller asks for it
+    # (`pdb_format_for_refmac`): the model as prepared above is written in
+    # PDB format and that copy is what the program reads. REFMAC's mmCIF
+    # reader can refuse a model's anisotropic rows
+    # (`ANISOTROPIC_ROWS_UNREADABLE`) where the same coordinates in PDB
+    # format, each anisotropic record after its atom, are read in full.
+    #
+    # THE CELL IS GIVEN AS THE COPY STATES IT. The program takes its cell
+    # from the reflection file. Reading mmCIF it keeps the model's
+    # Cartesian coordinates; reading PDB format it keeps the fractional
+    # ones, so where the reflection file's cell carries a decimal the
+    # CRYST1 record rounds away, every atom moves in proportion to its
+    # distance from the origin and the map is computed from coordinates
+    # the model does not hold. A `cell` keyword equal to the copy's own
+    # CRYST1 record leaves nothing to reconcile (`PDB_COPY_CELL_KEYWORD`).
+    _pdb_copy = None
+    _pdb_cell = None
+    if pdb_format_for_refmac:
+        import gemmi
+        _st = gemmi.read_structure(str(m))
+        _unfit = fits_pdb_format(_st)
+        if _unfit:
+            raise RefmacFailed(
+                f"{model} does not fit the PDB format as the program reads "
+                f"it ({_unfit}), so it cannot be given to the program in "
+                f"that format")
+        if any(re.match(r"\s*cell\b", k, flags=re.I) for k in kw):
+            raise RefmacFailed(
+                f"the keywords carry a `cell` line, and a PDB-format copy is "
+                f"read with its own CRYST1 cell given as the keyword so that "
+                f"no coordinate moves; the two are not combined, so the "
+                f"copy was not used")
+        _pdb_copy = safe_destination(
+            out, pathlib.Path(str(m)).stem + "_for_refmac.pdb", guard=guard)
+        _st.write_pdb(str(_pdb_copy))
+        _pdb_cell = pdb_copy_cell(_pdb_copy)
+        kw = kw + [f"cell {' '.join(_pdb_cell)}"]
+        m = pathlib.Path(_pdb_copy)
     if route:
         # servalcat reads the keywords before the program does and its
         # reader refuses the `exte harmonic first` form; `atinfo` names
@@ -1819,25 +1936,6 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
 
     if route:
         exe = find_refmacat()
-    # THE PDB FORMAT, where the caller asks for it
-    # (`pdb_format_for_refmac`): the model as prepared above is written in
-    # PDB format and that copy is what the program reads. REFMAC's mmCIF
-    # reader can refuse a model's anisotropic rows
-    # (`ANISOTROPIC_ROWS_UNREADABLE`) where the same coordinates in PDB
-    # format, each anisotropic record after its atom, are read in full.
-    _pdb_copy = None
-    if pdb_format_for_refmac:
-        import gemmi
-        _st = gemmi.read_structure(str(m))
-        _unfit = fits_pdb_format(_st)
-        if _unfit:
-            raise RefmacFailed(
-                f"{model} does not fit the PDB format ({_unfit}), so it "
-                f"cannot be given to the program in that format")
-        _pdb_copy = safe_destination(
-            out, pathlib.Path(str(m)).stem + "_for_refmac.pdb", guard=guard)
-        _st.write_pdb(str(_pdb_copy))
-        m = pathlib.Path(_pdb_copy)
     argv = [exe, "XYZIN", str(m), "XYZOUT", str(xyzout),
             "HKLIN", str(d), "HKLOUT", str(hklout)]
     if route:
@@ -2173,6 +2271,8 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         # the prepared model (`pdb_format_for_refmac`); None otherwise.
         "read_as_pdb_format": (None if _pdb_copy is None else {
             "path": str(_pdb_copy),
+            "cell_keyword": " ".join(_pdb_cell or ()),
+            "cell_keyword_why": PDB_COPY_CELL_KEYWORD,
             "why": "the caller asked for the PDB format, the form in which "
                    "REFMAC reads anisotropic records its mmCIF reader can "
                    "refuse"}),
@@ -2260,20 +2360,47 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         _no.result = {"xyzout": str(xyzout), "log": str(logout),
                       "x_ray_weight": _weight}
         raise _no
+    # A HELD HYDROGEN THE PROGRAM DID NOT WRITE BACK was not restrained,
+    # and it did not refine either: the program dropped it (a hydrogen
+    # its dictionary does not define), so the count it reports is short by
+    # exactly those atoms. Each is put back riding its parent below
+    # (`restore_hydrogens_not_written_back`), which raises where it cannot
+    # be, and a held parent does not move. They are counted out of the
+    # number of restraints required and recorded.
+    _held_h_dropped = (held_hydrogens_not_written_back(
+        str(m), str(xyzout), hold, _zero if _zero_lines else [])
+        if (hold or _zero_lines) else [])
+    if _held_h_dropped:
+        result["held_hydrogens_not_written_back"] = {
+            "atoms": [f"{c}/{n}{i} {a}" + (f" alt {al}" if al else "")
+                      for c, n, i, a, al in _held_h_dropped],
+            "why": HELD_HYDROGENS_DROPPED}
     if _zero_lines:
         _imposed = _anchor.restraint_count(log)
-        _expected = len(_hold_lines) + len(_zero_lines)
+        _expected = (len(_hold_lines) + len(_zero_lines)
+                     - len(_held_h_dropped))
         if not _imposed or _imposed < _expected:
             raise RefmacFailed(
                 f"{len(_zero_lines)} zero-occupancy atom(s) were to be held "
                 f"(with {len(_hold_lines)} other held atom(s)) and the "
                 f"program reports imposing {_imposed} harmonic "
-                f"restraint(s), so the hold did not take effect. The "
-                f"refined model is not used.")
+                f"restraint(s)"
+                + (f", {len(_held_h_dropped)} of the held atoms being "
+                   f"hydrogens it did not write back"
+                   if _held_h_dropped else "")
+                + ", so the hold did not take effect. The refined model is "
+                  "not used.")
         result["zero_occupancy_held"] = {
             "atoms": len(_zero), "sigma_A": HOLD_SIGMA_A,
             "restraints_imposed": _imposed,
-            **_anchor.restore_atoms(str(m), str(xyzout), _zero),
+            # A held hydrogen the program dropped is not in the file to be
+            # moved back; it is put back at its input position by the
+            # hydrogen restore below, being at occupancy zero.
+            **_anchor.restore_atoms(
+                str(m), str(xyzout),
+                [z for z in _zero
+                 if (str(z[0]), int(z[1]), str(z[2] or ""), str(z[3]),
+                     str(z[4] or "")) not in set(_held_h_dropped)]),
             "what_this_means": (
                 "every atom at occupancy zero was restrained where it was "
                 "and written back at its input coordinates, so the "
@@ -2286,12 +2413,17 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
                 f"{len(hold)} residue(s) were to be held and the program "
                 f"reports imposing {_imposed} harmonic restraint(s), so the "
                 f"hold did not take effect. The refined model is not used.")
-        if _imposed < len(_hold_lines):
+        _h_res = [k for k in _held_h_dropped
+                  if (k[0], int(k[1])) in {(str(c), int(n)) for c, n in hold}]
+        if _imposed < len(_hold_lines) - len(_h_res):
             raise RefmacFailed(
                 f"{len(_hold_lines)} atom(s) of {len(hold)} held residue(s) "
                 f"were to be restrained and the program reports imposing "
-                f"{_imposed}, so {len(_hold_lines) - _imposed} held atom(s) "
-                f"refined freely. The refined model is not used.")
+                f"{_imposed}"
+                + (f" ({len(_h_res)} held hydrogen(s) it did not write back "
+                   f"are not counted)" if _h_res else "")
+                + f", so {len(_hold_lines) - len(_h_res) - _imposed} held "
+                  f"atom(s) refined freely. The refined model is not used.")
         result["held"] = {
             "residues": [list(h) for h in hold],
             "sigma_A": HOLD_SIGMA_A,
@@ -2365,8 +2497,17 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         # would replace a model with hydrogens by one without.
         _h_out = hydrogen_atoms(result["xyzout"])
         _lost, _new = sorted(_h_in - _h_out), sorted(_h_out - _h_in)
-        if _new or len(_lost) > (HYDROGENS_NOT_WRITTEN_BACK_MAX_FRACTION
-                                 * len(_h_in)):
+        # A held hydrogen the program dropped is accounted for above
+        # (`held_hydrogens_not_written_back`) and is put back below at its
+        # held parent, so it is not counted against the fraction; every
+        # other missing hydrogen is.
+        _held_keys = {(str(c), int(n), str(i or ""), str(a), str(al or ""))
+                      for c, n, i, a, al in _held_h_dropped}
+        _lost_unheld = [k for k in _lost
+                        if (str(k[0]), int(k[1]), str(k[2] or ""), str(k[4]),
+                            str(k[5] or "")) not in _held_keys]
+        if _new or len(_lost_unheld) > (HYDROGENS_NOT_WRITTEN_BACK_MAX_FRACTION
+                                        * len(_h_in)):
             _no = RefmacFailed(
                 f"the input carries {len(_h_in)} hydrogen(s) and the "
                 f"refined model does not carry the same set: {len(_lost)} "

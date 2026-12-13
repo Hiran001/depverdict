@@ -2280,8 +2280,11 @@ def _s11(state, ctx):
     before a protein side chain is moved into it: removing an atom the
     map refutes is the smaller claim.
 
-    Applies to waters only. The triage is gated on `WATER_NAMES`.
-    `review_waters` deletes an ion only where the caller names it in
+    Applies to waters, and, under the report-flagged rule, to the
+    crystallization additives the validation report flags
+    (`refine.additives`, never a declared subject of investigation). The
+    water triage is gated on `WATER_NAMES`. `review_waters` deletes an
+    ion only where the caller names it in
     `ions_to_remove`, and this branch names none. The ions the
     depositor did not declare are reviewed by `S16`, against their own
     difference density.
@@ -2352,10 +2355,11 @@ def _s11(state, ctx):
         return _rec("S11_a_clashing_water_the_density_does_not_support_"
                     "is_removed", NO_OPERATION,
                     f"{waters} ordered water(s) are modelled and no "
-                    f"close contact is measured, so no water can reach "
-                    f"a REMOVE verdict: removal requires a serious "
-                    f"clash together with weak density, and density "
-                    f"alone never removes",
+                    f"close contact is measured, so this branch proposes "
+                    f"no deletion: two of the three report-flagged "
+                    f"grounds are clashes, and the third, mFo-DFc below "
+                    f"-3.0 sigma at the water, is not proposed on its "
+                    f"own by this branch",
                     [ev("independent_quality.clashscore", clash_v,
                         "<=", 0, "no close contact is measured")])
 
@@ -2370,9 +2374,11 @@ def _s11(state, ctx):
                 f"vacated site empty and nothing guarded gets worse. "
                 f"WEAK density alone is not a ground. The clash evidence "
                 f"is read from the validation report's residue rows, so "
-                f"a run with no report decides on the map arm only. THIS "
-                f"COVERS WATERS ONLY: a badly placed ion is invisible to "
-                f"it",
+                f"a run with no report decides on the map arm only. The "
+                f"crystallization additives the report flags are deleted "
+                f"under the same judgement in a cycle of their own, after "
+                f"the waters. A badly placed ion is invisible to this "
+                f"branch",
                 [ev("model.n_ordered_waters", waters, ">", 0,
                     "ordered waters are modelled"),
                  ev("independent_quality.clashscore", clash_v, ">", 0,
@@ -6742,6 +6748,14 @@ def _key_of_history_row(r) -> str:
 WATER_REMOVAL_RULE = "report_flagged"
 
 
+#: Why the report-flagged deletion of `S11` is proposed as two cycles,
+#: waters first and crystallization additives after (`decide_next`).
+SOLVENT_KINDS_JUDGED_APART = (
+    "a water and an additive are separate claims about the model, and each "
+    "is kept only where nothing guarded gets worse; judged in one cycle, a "
+    "change in a guarded metric caused by one would roll back the other")
+
+
 def residues_held_at_their_site(rows: list | None) -> list:
     """The waters and additives, as `chain/resnum`, that an earlier cycle
     of this run removed and found occupied, or could not assess, at their
@@ -7000,11 +7014,22 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
         # A water whose vacated site an earlier cycle found occupied is
         # kept by every later deletion, so the proposal carries them and
         # a deletion without them is a different proposal.
+        variants = [args]
         if oid == "solvent.prune" and \
                 args.get("removal_rule") == WATER_REMOVAL_RULE:
             _held = residues_held_at_their_site(rows)
             if _held:
                 args["keep_residues"] = _held
+            # WATERS AND ADDITIVES ARE JUDGED IN SEPARATE CYCLES. A
+            # deletion is kept only where nothing guarded gets worse, and
+            # one cycle removing both would roll back a water whose site is
+            # empty because an additive's removal moved a guarded metric,
+            # or the reverse. The waters are proposed first and the
+            # additives after, each a proposal of its own
+            # (`SOLVENT_KINDS_JUDGED_APART`).
+            if args.get("remove_additives"):
+                variants = [{**args, "remove_additives": False},
+                            {**args, "remove_waters": False}]
         # Arguments the driver owns and arguments it can build are both
         # accounted for. `DRIVER_SUPPLIES` is the first. `operations` is
         # the second, built from the state's own outlier rows by the
@@ -7035,9 +7060,14 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
             refused.append(f"{rec.get('branch')} ({oid}): "
                            + str(skipped[-1]["why"]))
             continue
-        key = proposal_key(oid, rec.get("where"), args,
-                           over=rec.get("proposal_over"))
-        if key in done:
+        key = None
+        for _v in variants:
+            _k = proposal_key(oid, rec.get("where"), _v,
+                              over=rec.get("proposal_over"))
+            if _k not in done:
+                args, key = _v, _k
+                break
+        if key is None:
             # Counted, not discarded. This separates the tree having
             # finished from the tree being blocked, and the refusal
             # message below depends on which it is: one recommendation
