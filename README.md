@@ -1094,10 +1094,17 @@ still stops the chain before any edit.
   of the run's input by at most `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`,
   as the package's own REFMAC measures both models; where either R-free was
   not measured that bar is not applied, and the run record lists the cycle
-  under `r_free_bar_not_applied_on_kept_cycles`. The loop adds no water: the
-  unmodelled peaks of the final map that satisfy a water picker's bars are
-  put to the depositor as a question, to be added in a refinement that
-  refines them. A water or crystallization additive the validation report
+  under `r_free_bar_not_applied_on_kept_cycles`. The loop adds water only to
+  a model under-watered for its resolution: waters per polymer residue below
+  a quarter of the median of the development inputs in its resolution bin,
+  and data no worse than 2.8 A. There it places under a strict rule (the
+  interpolated peak, a hydrogen-bond partner at 2.5 to 3.3 A, no new clash,
+  no refill of a site the run emptied, and every water keeping its density
+  in the map recomputed from the model carrying it), in rounds while each
+  round is kept, and R-free against the run's input decides each round.
+  Into any other model it adds none: the unmodelled peaks of the final map
+  that satisfy a water picker's bars are put to the depositor as a question,
+  to be added in a refinement that refines them. A water or crystallization additive the validation report
   flags is removed only where the map recomputed without it shows its site
   empty; one with density at its site is kept and reported. A component the
   file declares the subject of investigation is never removed, and a file

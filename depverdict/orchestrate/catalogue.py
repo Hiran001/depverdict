@@ -2390,9 +2390,16 @@ OPERATIONS = (
         cannot=(
             "tell a water from an ion. Every placement is labelled a water "
             "BY ASSUMPTION and the record says so.",
-            "be judged on R-free. Adding waters almost always lowers it "
-            "because each adds parameters, so it cannot discriminate, and "
-            "R-free is never consulted in the acceptance condition.",
+            "be justified by R-free. Adding waters almost always lowers it "
+            "because each adds parameters, so the operation's own "
+            "acceptance never consults it. In the decision loop the "
+            "cycle's judge applies the bar on R-free against the run's "
+            "input to every operation, this one included, which can refuse "
+            "a placement and never justifies one. The loop places only "
+            "into a model under-watered for its resolution, under "
+            "`UNDER_WATERED_RULE`, whose last test is that every placed "
+            "water keeps its density in the map recomputed from the model "
+            "carrying it.",
             "place a water into density that belongs to a side chain "
             "WITHOUT the classifier: such a water does not clash, so no "
             "clash check and no validation report would catch it. The "
@@ -2400,7 +2407,10 @@ OPERATIONS = (
         ),
         constants=("PEAK_SIGMA_MIN", "MAP_2FOFC_MIN", "H_BOND_MAX_A",
                    "MIN_ANY_ATOM_A", "LOBE_RADIUS_MAX_A",
-                   "LOW_RESOLUTION_LIMIT_A", "DISPUTED_RESIDUES"),
+                   "LOW_RESOLUTION_LIMIT_A", "DISPUTED_RESIDUES",
+                   "UNDER_WATERED_FRACTION", "STRICT_MIN_ANY_ATOM_A",
+                   "STRICT_H_BOND_MAX_A", "REMOVED_SITE_CLEARANCE_A",
+                   "NEXT_MAP_ROUNDS_MAX", "NEXT_MAP_REFUTING_SIGMA"),
         cost_key="",
         validation=VALIDATED,
         validation_note="Positive control: 12 of 12 known waters replaced "

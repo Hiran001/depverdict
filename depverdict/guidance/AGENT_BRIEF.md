@@ -318,8 +318,14 @@ rather than parsing the notes.
   (`refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`). That bar decides for every
   operation, geometry corrections and deletions included. Report the
   correction as declined on R-free; do not repeat it to get past the bar.
-- The decision loop adds no water. Candidate water sites are a question for
-  the depositor (`water_sites_for_the_depositor` in the run record); do not
+- The decision loop adds water only to a model under-watered for its
+  resolution (`inputs.solvent_of_the_run_input` in the state), under
+  `refine.place_waters.UNDER_WATERED_RULE`: each water at the interpolated
+  peak, a hydrogen-bond partner at 2.5 to 3.3 A, no new clash, and kept only
+  where it keeps its density in the map recomputed from the model carrying
+  it, with R-free against the run's input deciding the cycle. Into any
+  other model it adds none: candidate water sites are a question for the
+  depositor (`water_sites_for_the_depositor` in the run record); do not
   call `refine.place_waters` to fill them on the user's behalf unless the
   user asks for it and knows the waters are unrefined.
 - A water or crystallization additive the report flags is kept removed only

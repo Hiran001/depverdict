@@ -517,6 +517,41 @@ VACATED_SITES_MEAN = (
 VACATED_SITE_FLOOR_SIGMA = 2.5
 
 
+def solvent_of_the_run_input(state: dict | None) -> dict:
+    """The run input's ordered waters against its resolution, read from
+    the state of the model the run started from, with the verdict of
+    `refine.place_waters.under_watered` and whether that state's R-free
+    was measured (the R-free bar against the run's input can decide a
+    placement only where it was).
+
+    ON NOTHING: a state that carries no count, no resolution or no
+    polymer residue gives `under_watered` None with the reason, which the
+    policy reads as no placement.
+    """
+    from ..refine import place_waters as _pw
+    st = state or {}
+
+    def val(path):
+        node = _dig(st, path)
+        if isinstance(node, dict):
+            return node.get("value") if node.get("status") == \
+                _state.MEASURED else None
+        return node
+    waters = val("what_is_modelled.waters")
+    residues = val("what_is_modelled.polymer_residues")
+    res = val("global_fit.header.resolution_A")
+    rf = _dig(st, "global_fit.recalculated.r_free")
+    out = _pw.under_watered(waters, residues, res)
+    out["r_free_measured"] = bool(isinstance(rf, dict)
+                                  and rf.get("status") == _state.MEASURED)
+    out["read_from"] = ("the state of the run's input: "
+                        "what_is_modelled.waters, "
+                        "what_is_modelled.polymer_residues, "
+                        "global_fit.header.resolution_A, "
+                        "global_fit.recalculated.r_free")
+    return out
+
+
 def vacated_water_sites(removed: list, model_out: str,
                         maps_path: str | None) -> dict:
     """Whether the site of each water in `removed` (a deletion's
@@ -587,6 +622,7 @@ def vacated_water_sites(removed: list, model_out: str,
                         + str(a.get("why")))
         rec["assessed"].append({
             "where": w.get("where"), "state": state, "why": a.get("why"),
+            "positions": [list(p) for p in (w.get("positions") or [])],
             "observed_mean_sigma": a.get("observed_mean"),
             "null_bar_sigma": a.get("null_bar"),
             "null_max_sigma": a.get("null_max"),
@@ -4033,6 +4069,9 @@ def run(model: str, choose, out_dir: str, *,
     stop, stop_detail = None, None
     #: The state of the run's own input, the first state measured.
     _state_run_input = None
+    #: The run input's waters against its resolution (`inputs.
+    #: solvent_of_the_run_input` in every state the chooser reads).
+    _solvent_of_input = None
 
     #: The reason the last route made no progress, as (reason, detail),
     #: kept so a run that exhausts its routes reports what the last one
@@ -4119,6 +4158,15 @@ def run(model: str, choose, out_dir: str, *,
             str(k).strip(): str(v).strip().upper()
             for k, v in (ligand_identity or {}).items()
             if str(k).strip() and str(v).strip()}
+        # The run input's ordered solvent against its resolution, read once
+        # from the state of the model the run started from, so the policy
+        # deciding from the state alone can tell a model under-watered for
+        # its resolution (where the loop places waters, under the strict
+        # rule) from one that is not (where it places none), and does not
+        # change its mind as the waters it placed accumulate.
+        if _solvent_of_input is None:
+            _solvent_of_input = solvent_of_the_run_input(_state_run_input)
+        state_now["inputs"]["solvent_of_the_run_input"] = _solvent_of_input
 
         decision = choose(state_now, list(rows) + list(refused))
 

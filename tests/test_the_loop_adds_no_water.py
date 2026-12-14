@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
-"""The decision loop adds no water; the sites go to the depositor.
+"""The decision loop adds no water to a model that is not under-watered;
+the sites go to the depositor.
 
-An addition to the model needs strong evidence at the site. A water written
-by `refine.place_waters` sits at a grid point of the map, with a B taken
-from its partners and occupancy 1, and nothing refines it, so the evidence
-for it is the peak that selected it. No policy branch therefore recommends
-the placement, whatever the unmodelled density. At the end of a run the
-final map's lobes are classified by `place_waters.assess`, which writes
-nothing, and those that satisfy a water picker's bars are put to the
-depositor as a question.
+An addition to the model needs strong evidence at the site. Into a model
+whose solvent is at the level its resolution supports, no policy branch
+recommends the placement, whatever the unmodelled density. At the end of a
+run the final map's lobes are classified by `place_waters.assess`, which
+writes nothing, and those that satisfy a water picker's bars are put to the
+depositor as a question. Placement into a model under-watered for its
+resolution, under the strict rule, is controlled in
+`test_under_watered_models_get_waters.py`.
 
 Nothing here needs CCP4: the classification is replaced by its record.
 """
@@ -29,16 +30,24 @@ def _state(n, res=1.8):
 
 
 def test_no_branch_recommends_a_placement_on_any_amount_of_density():
+    """A run input that is not under-watered, or whose solvent was not
+    read, gets no placement whatever the density."""
+    well = {"under_watered": False, "r_free_measured": True,
+            "why": "0.5 per residue, at or above 0.1148"}
     for n in (1, 3, 40, 500):
-        got = P._s15(_state(n), {})
-        assert got["action"] == P.NO_OPERATION, (n, got)
-        assert got.get("operation") is None and \
-            got.get("catalogue_id") is None, got
-    # No other branch names the placement either: it is reachable only as
-    # a direct call.
+        for sol in (None, well):
+            st = _state(n)
+            if sol is not None:
+                st["inputs"] = {"solvent_of_the_run_input": sol}
+            got = P._s15(st, {})
+            assert got["action"] == P.NO_OPERATION, (n, got)
+            assert got.get("operation") is None and \
+                got.get("catalogue_id") is None, got
+    # Only S15 names the placement, and only under the strict rule.
     import inspect
     src = inspect.getsource(P)
-    assert src.count('operation="refine.place_waters"') == 0
+    assert src.count('operation="refine.place_waters"') == 1
+    assert "UNDER_WATERED_RULE" in inspect.getsource(P._s15)
 
 
 def _assessment(n_water, n_ion=0):

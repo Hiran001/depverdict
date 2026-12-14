@@ -36,6 +36,12 @@ Scope:
     after it judge the result.
   * Nothing is refined. Each water is placed at the peak of its lobe with a
     starting B and an occupancy of 1, as a water picker leaves it.
+  * Under `UNDER_WATERED_RULE`, the rule the decision loop places under and
+    only for a model under-watered for its resolution (`under_watered`),
+    the peak is the maximum of the tricubic interpolation of the map rather
+    than a grid point, the partner and floor bars are stricter, a site the
+    run emptied is not refilled, and a water is kept only where it keeps
+    its density in the map recomputed from the model carrying it.
 
 The bars are published ones where published ones exist, and `bars()` gives
 the source of each. The defaults of `mmtbx.solvent.ordered_solvent`, which
@@ -86,6 +92,14 @@ class ResolutionBeyondTheLimit(PlacementError):
     """The data do not reach the resolution at which ordered water is
     placed. That holds for every site of the model, so the scope is
     ROUTE."""
+    scope = "ROUTE"
+
+
+class NextMapUnavailable(PlacementError):
+    """Under the under-watered rule, the map that checks each placed water
+    could not be computed from the model carrying them. The check is part
+    of the rule, so nothing is written. It is a property of the model and
+    the run's data, not of one site, so the scope is ROUTE."""
     scope = "ROUTE"
 
 
@@ -328,6 +342,178 @@ def beyond_the_resolution_limit(resolution_A) -> bool:
     and the operation both decide through this function."""
     return (round(float(resolution_A), RESOLUTION_DECIMALS)
             > LOW_RESOLUTION_LIMIT_A)
+
+
+# ------------------------------------------- under-watered models
+
+#: Upper edges, in Angstrom of header resolution, of the bins the
+#: under-watered criterion is read in. Nothing beyond the picker's own
+#: `LOW_RESOLUTION_LIMIT_A` is binned, so a model there is never placed into.
+UNDER_WATERED_BIN_EDGES_A = (1.5, 1.8, 2.1, 2.4, 2.8)
+
+#: The median waters per polymer residue in each bin, over the 300
+#: development inputs (n 40, 55, 69, 48 and 36; 52 inputs lie beyond
+#: 2.8 Angstrom). Counts are `orchestrate.state.what_is_modelled`'s, the
+#: resolution `orchestrate.state.header_fit`'s, so the criterion is read
+#: with the functions a run measures with.
+UNDER_WATERED_BIN_MEDIANS = (0.9803, 0.666, 0.4593, 0.2699, 0.0813)
+
+#: A model is under-watered when its waters per polymer residue fall below
+#: this fraction of its bin's median: far below the typical value, not
+#: merely in the lower part of the distribution. Over the development
+#: inputs it flags 20 of 248 binned models, ten of them carrying no water.
+UNDER_WATERED_FRACTION = 0.25
+
+#: The rule a caller names to place under the strict bars below, which is
+#: how the decision loop places waters into a model that is under-watered
+#: for its resolution. A well-watered model is never placed into by the
+#: loop (`orchestrate.policy` S15).
+UNDER_WATERED_RULE = "under_watered_model"
+
+#: Under the rule, no modelled atom closer than this, and at least one
+#: nitrogen, oxygen or sulphur no further than `STRICT_H_BOND_MAX_A`: a
+#: hydrogen-bond partner at 2.5 to 3.3 Angstrom.
+STRICT_MIN_ANY_ATOM_A = 2.5
+STRICT_H_BOND_MAX_A = 3.3
+
+#: Under the rule, a site within this distance of a water an earlier cycle
+#: of the run removed from a site found empty is not placed into, so the
+#: loop does not refill a site it has just emptied.
+REMOVED_SITE_CLEARANCE_A = 2.2
+
+#: Under the rule, how many maps are recomputed from the model carrying the
+#: placed waters before the set is accepted. Each round removes the waters
+#: that lost their density; a set that still loses some after this many
+#: maps is not written.
+NEXT_MAP_ROUNDS_MAX = 4
+
+#: In the map recomputed from the model carrying it, a placed water keeps
+#: its density when 2mFo-DFc at it is at least `MAP_2FOFC_MIN` and mFo-DFc
+#: at it is above minus this (the package's own bar for a water in
+#: refuting density, `refine.waters`).
+NEXT_MAP_REFUTING_SIGMA = 3.0
+
+
+def under_watered(n_waters, n_polymer_residues, resolution_A) -> dict:
+    """Whether a model is clearly under-watered for its resolution.
+
+    Returns `under_watered` True or False, or None with the reason where it
+    cannot be read (no resolution, no polymer residue, or data beyond
+    `LOW_RESOLUTION_LIMIT_A`, where no water is placed whatever the count).
+    The bin, its median and the threshold are carried, so the verdict can be
+    checked by hand.
+    """
+    rec = {"waters": n_waters, "polymer_residues": n_polymer_residues,
+           "resolution_A": resolution_A,
+           "fraction_of_bin_median": UNDER_WATERED_FRACTION,
+           "derived_from": ("waters per polymer residue in the 300 "
+                            "development inputs, by resolution bin")}
+    if not isinstance(resolution_A, (int, float)) or resolution_A <= 0:
+        return {**rec, "under_watered": None,
+                "why": "the model states no resolution"}
+    if beyond_the_resolution_limit(resolution_A):
+        return {**rec, "under_watered": None,
+                "why": (f"the data reach {resolution_A} A, short of the "
+                        f"{LOW_RESOLUTION_LIMIT_A} A limit below which a "
+                        f"water picker places ordered water")}
+    if not isinstance(n_polymer_residues, int) or n_polymer_residues <= 0 \
+            or not isinstance(n_waters, int) or n_waters < 0:
+        return {**rec, "under_watered": None,
+                "why": "the waters or the polymer residues were not counted"}
+    r = round(float(resolution_A), RESOLUTION_DECIMALS)
+    i = next(k for k, e in enumerate(UNDER_WATERED_BIN_EDGES_A) if r <= e)
+    med = UNDER_WATERED_BIN_MEDIANS[i]
+    wpr = n_waters / n_polymer_residues
+    th = UNDER_WATERED_FRACTION * med
+    lo = UNDER_WATERED_BIN_EDGES_A[i - 1] if i else 0.0
+    return {**rec, "waters_per_residue": round(wpr, 4),
+            "bin_A": [lo, UNDER_WATERED_BIN_EDGES_A[i]],
+            "bin_median": med, "threshold": round(th, 4),
+            "under_watered": wpr < th,
+            "why": (f"{n_waters} water(s) over {n_polymer_residues} polymer "
+                    f"residue(s) is {wpr:.4f} per residue, "
+                    + ("below" if wpr < th else "at or above")
+                    + f" {th:.4f}, {UNDER_WATERED_FRACTION} of the median "
+                      f"{med} of the development inputs at {lo} to "
+                      f"{UNDER_WATERED_BIN_EDGES_A[i]} A")}
+
+
+def interpolated_peak(grid, pos) -> tuple:
+    """The density's maximum near the grid point nearest `pos`, interpolated.
+
+    A lobe's highest grid point sits up to half a grid step from the
+    density's maximum on each axis. Along each grid axis a parabola is fitted
+    through the logarithms of the three values centred on that point, which
+    is exact for a Gaussian peak; where a value is not positive the parabola
+    is fitted through the values themselves, and where neither is concave the
+    axis keeps the grid point. Each offset is held to one grid step. The
+    position returned is in the periodic image of `pos`. Returns
+    `(position, value, shift_A)`, the value the tricubic interpolation of the
+    grid at that position.
+    """
+    gp = grid.get_nearest_point(pos)
+    u, v, w = gp.u, gp.v, gp.w
+    f0 = grid.get_value(u, v, w)
+    off = []
+    for axis in range(3):
+        lo, hi = [u, v, w], [u, v, w]
+        lo[axis] -= 1
+        hi[axis] += 1
+        fm, fp = grid.get_value(*lo), grid.get_value(*hi)
+        d = 0.0
+        # The logarithms only where all three values are positive; the
+        # values themselves always.
+        fits = ([(math.log(fm), math.log(f0), math.log(fp))]
+                if min(fm, f0, fp) > 0 else []) + [(fm, f0, fp)]
+        for a, b, c in fits:
+            den = a - 2.0 * b + c
+            if den < 0:
+                d = max(-1.0, min(1.0, 0.5 * (a - c) / den))
+                break
+        off.append(d)
+    base = st_cell_image(grid, grid.point_to_position(gp), pos)
+    delta = grid.unit_cell.orthogonalize(gemmi.Fractional(
+        off[0] / grid.nu, off[1] / grid.nv, off[2] / grid.nw))
+    q = gemmi.Position(base.x + delta.x, base.y + delta.y, base.z + delta.z)
+    return q, float(grid.tricubic_interpolation(q)), float(q.dist(pos))
+
+
+def st_cell_image(grid, p, near):
+    """`p` moved to the periodic image nearest `near`."""
+    return grid.unit_cell.find_nearest_pbc_position(near, p, 0)
+
+
+def rule_record(rule: str | None, avoid_sites: list | None = None) -> dict:
+    """What a placement rule changes, for the record."""
+    if rule != UNDER_WATERED_RULE:
+        return {"name": None,
+                "what_it_is": ("the published bars of `bars()`, each water "
+                               "at its lobe's highest grid point")}
+    return {
+        "name": UNDER_WATERED_RULE,
+        "what_it_is": (
+            "the bars a decision loop places under, for a model that is "
+            "under-watered for its resolution: mFo-DFc at least "
+            f"{PEAK_SIGMA_MIN} sigma with 2mFo-DFc at least "
+            f"{MAP_2FOFC_MIN} sigma at the site; a nitrogen, oxygen or "
+            f"sulphur partner at {STRICT_MIN_ANY_ATOM_A} to "
+            f"{STRICT_H_BOND_MAX_A} A and no modelled atom closer than "
+            f"{STRICT_MIN_ANY_ATOM_A} A; each water at the maximum of the "
+            f"tricubic interpolation of the mFo-DFc map; no new clash (the "
+            f"clash stage); no site within {REMOVED_SITE_CLEARANCE_A} A of "
+            f"a water this run removed from an empty site; and each placed "
+            f"water must keep 2mFo-DFc at least {MAP_2FOFC_MIN} sigma and "
+            f"mFo-DFc above -{NEXT_MAP_REFUTING_SIGMA} sigma in the map "
+            f"recomputed from the model carrying it, up to "
+            f"{NEXT_MAP_ROUNDS_MAX} maps. R-free against the run's input "
+            f"then decides the cycle in the loop's judge"),
+        "strict_min_any_atom_A": STRICT_MIN_ANY_ATOM_A,
+        "strict_h_bond_max_A": STRICT_H_BOND_MAX_A,
+        "removed_site_clearance_A": REMOVED_SITE_CLEARANCE_A,
+        "sites_avoided": len(avoid_sites or []),
+        "next_map_rounds_max": NEXT_MAP_ROUNDS_MAX,
+        "next_map_refuting_sigma": NEXT_MAP_REFUTING_SIGMA,
+    }
 
 
 def bars(disputed: tuple = DISPUTED_RESIDUES) -> dict:
@@ -903,8 +1089,11 @@ def classify(lobe: dict, neighbours: list, map_2fofc_sigma: float | None, *,
         if side_chain or incomplete:
             return out(CLASS_SIDE_CHAIN_DENSITY,
                        f"{nearest['distance_A']:.2f} A from {who}, inside the "
-                       f"{min_any_atom_A} A floor and at bonding distance "
-                       f"from a side chain. This is density a side chain "
+                       f"{min_any_atom_A} A floor and "
+                       + ("at bonding distance"
+                          if nearest["distance_A"] < MIN_ANY_ATOM_A else
+                          "closer than the strict rule's hydrogen-bond floor")
+                       + f" from a side chain. This is density a side chain "
                        f"should occupy. A WATER PLACED HERE WOULD NOT CLASH: "
                        f"it would sit in the density looking correct and bury "
                        f"the modelling error"
@@ -920,9 +1109,13 @@ def classify(lobe: dict, neighbours: list, map_2fofc_sigma: float | None, *,
                    f"{nearest['distance_A']:.2f} A from {who}"
                    + (" of a symmetry mate" if nearest["symmetry_image"]
                       else "")
-                   + f", inside the {min_any_atom_A} A floor. A covalent bond "
-                     f"is 1.3 to 1.6 A, so a lobe this close is an atom of "
-                     f"the model that is missing or misplaced, not a water"
+                   + f", inside the {min_any_atom_A} A floor. "
+                   + ("A covalent bond is 1.3 to 1.6 A, so a lobe this close "
+                      "is an atom of the model that is missing or misplaced, "
+                      "not a water"
+                      if nearest["distance_A"] < MIN_ANY_ATOM_A else
+                      "Under the strict rule a water's nearest atom sits at "
+                      "2.5 A or more, so this site is not placed")
                    + (f". ITS SHELL ALSO LOOKS METALLIC: {len(shell)} polar "
                       f"atoms from {len(shell_residues)} residue(s) within "
                       f"{ION_SHELL_A} A. A tightly coordinated metal sits "
@@ -1042,11 +1235,22 @@ def classify(lobe: dict, neighbours: list, map_2fofc_sigma: float | None, *,
 def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
            currency_unverified_ok: bool = False,
            max_waters: int | None = None,
-           disputed: tuple = DISPUTED_RESIDUES) -> dict:
+           disputed: tuple = DISPUTED_RESIDUES,
+           rule: str | None = None,
+           avoid_sites: list | None = None) -> dict:
     """Classify every unmodelled lobe. Writes nothing.
 
     `disputed` is the caller's window of residue numbers whose identity is
     unsettled in this structure, empty by default; see `classify`.
+
+    `rule=UNDER_WATERED_RULE` applies the strict bars: each lobe's position
+    is moved to the maximum of the tricubic interpolation of the mFo-DFc
+    map (`interpolated_peak`) before it is classified, no modelled atom may
+    sit closer than `STRICT_MIN_ANY_ATOM_A`, a partner must sit within
+    `STRICT_H_BOND_MAX_A`, two candidates may not sit closer than
+    `STRICT_MIN_ANY_ATOM_A`, and a candidate within
+    `REMOVED_SITE_CLEARANCE_A` of a position in `avoid_sites` (waters an
+    earlier cycle removed from a site found empty) is refused.
 
     `currency_unverified_ok` lets a run proceed on a map whose currency is
     not established. The record then carries
@@ -1080,16 +1284,52 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
             f"low_resolution = {LOW_RESOLUTION_LIMIT_A}). Nothing was "
             f"classified.")
 
+    if rule not in (None, UNDER_WATERED_RULE):
+        raise PlacementError(
+            f"rule={rule!r} is not a placement rule; the one rule is "
+            f"{UNDER_WATERED_RULE!r}. Nothing was classified.")
+    strict = rule == UNDER_WATERED_RULE
+    floor = STRICT_MIN_ANY_ATOM_A if strict else MIN_ANY_ATOM_A
+    strict_bars = ({"min_any_atom_A": STRICT_MIN_ANY_ATOM_A,
+                    "h_bond_max_A": STRICT_H_BOND_MAX_A} if strict else {})
+    avoid = [gemmi.Position(*a) for a in (avoid_sites or [])]
+
     found = lobes(st, maps)
     ns = gemmi.NeighborSearch(st[0], st.cell, _state.UNMODELLED_NEAR_A + 1.0)
     ns.populate()
 
     records = []
     for lobe in found["lobes"]:
+        if strict:
+            q, v, shift = interpolated_peak(
+                maps.diff, gemmi.Position(*lobe["position"]))
+            lobe = {**lobe,
+                    "position_grid_point": lobe["position"],
+                    "position": [round(q.x, 3), round(q.y, 3),
+                                 round(q.z, 3)],
+                    "interpolation_shift_A": round(shift, 3),
+                    "peak_sigma_interpolated": round(
+                        (v - maps._dm) / maps._ds, 2)}
         pos = gemmi.Position(*lobe["position"])
         nb = _neighbourhood(st, ns, pos, _state.UNMODELLED_NEAR_A)
         best, _diff = maps.at(pos)
-        records.append(classify(lobe, nb, best, disputed=disputed))
+        rec = classify(lobe, nb, best, disputed=disputed, **strict_bars)
+        if strict:
+            for k in ("position_grid_point", "interpolation_shift_A",
+                      "peak_sigma_interpolated"):
+                rec[k] = lobe[k]
+            if rec["class"] == CLASS_WATER_CANDIDATE and avoid:
+                d = min(st.cell.find_nearest_image(pos, a).dist()
+                        for a in avoid)
+                if d < REMOVED_SITE_CLEARANCE_A:
+                    rec["class"] = CLASS_TOO_CLOSE_TO_MODEL
+                    rec["why"] = (
+                        f"{d:.2f} A from a water an earlier cycle of this "
+                        f"run removed from a site the map recomputed "
+                        f"without it showed empty, inside the "
+                        f"{REMOVED_SITE_CLEARANCE_A} A clearance. The run "
+                        f"does not refill a site it has just emptied")
+        records.append(rec)
 
     # Two candidates cannot be placed on top of each other. The lobes are
     # de-duplicated on the crystal's symmetry and excluded from the modelled
@@ -1103,7 +1343,7 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
         clash = None
         for q, other in kept:
             d = st.cell.find_nearest_image(p, q).dist()
-            if d < MIN_ANY_ATOM_A:
+            if d < floor:
                 clash = (round(d, 2), other)
                 break
         if clash is None:
@@ -1113,7 +1353,7 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
         rec["why"] = (
             f"{clash[0]} A from a stronger candidate at "
             f"{clash[1]['position']} ({clash[1]['peak_sigma']} sigma), inside "
-            f"the {MIN_ANY_ATOM_A} A floor. Two waters cannot occupy one "
+            f"the {floor} A floor. Two waters cannot occupy one "
             f"site, and the stronger peak is kept")
 
     candidates = [r for r in records if r["class"] == CLASS_WATER_CANDIDATE]
@@ -1157,6 +1397,7 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
         "map_currency_declared_unverified": bool(
             currency_unverified_ok and not currency.get("current")),
         "bars": bars(disputed),
+        "rule": rule_record(rule, avoid_sites),
         "lobes_found": found["n_lobes"],
         "lobes_classified": len(records),
         "lobe_search": {k: found[k] for k in
@@ -1595,6 +1836,55 @@ def _waters_named_in_new_contacts(before_lines, after_lines,
              "contact_lines": v} for k, v in out.items()]
 
 
+def _next_map_check(model, placed: list, mtz, work, observation,
+                    libin) -> dict:
+    """Each placed water read in the map recomputed from `model`.
+
+    The map is the loop judge's own: a zero-cycle refinement of `model`
+    against `mtz` (`orchestrate.state.recalculated_fit`). A map that could
+    not be computed, or one computed without a refinement, raises
+    `NextMapUnavailable`: the check is part of the rule and is not skipped.
+    """
+    # The refinement refuses an output directory inside the directory of
+    # its input, and the staged model sits in the operation's own
+    # directory, so the model is copied into a directory of its own beside
+    # the one the refinement writes.
+    work = pathlib.Path(work)
+    (work / "model").mkdir(parents=True, exist_ok=True)
+    checked = work / "model" / pathlib.Path(str(model)).name.lstrip(".")
+    checked.write_bytes(pathlib.Path(str(model)).read_bytes())
+    fit = _state.recalculated_fit(str(checked), str(mtz),
+                                  work_dir=str(work / "fit"),
+                                  observation=observation, libin=libin)
+    mc = fit.get("map_coefficients") or {}
+    if mc.get("status") != _state.MEASURED or \
+            mc.get("route") == "computed_without_refinement":
+        raise NextMapUnavailable(
+            f"the map recomputed from the model carrying the placed waters "
+            f"could not be computed by a refinement: "
+            f"{str(mc.get('reason') or mc.get('note') or mc)[:300]}. The "
+            f"check is part of the {UNDER_WATERED_RULE} rule, so nothing "
+            f"was written.")
+    st = gemmi.read_structure(str(checked))
+    st.setup_entities()
+    maps = _density.Maps(str(mc["value"]))
+    maps.assert_matches_model(st)
+    rows = []
+    for pl in placed:
+        b, d = maps.at(gemmi.Position(*pl["position"]))
+        ok = (b is not None and b >= MAP_2FOFC_MIN
+              and d is not None and d > -NEXT_MAP_REFUTING_SIGMA)
+        rows.append({"where": pl["where"], "position": pl["position"],
+                     "map_2fofc_sigma": None if b is None else round(b, 2),
+                     "map_fofc_sigma": None if d is None else round(d, 2),
+                     "keeps_density": bool(ok)})
+    rf = fit.get("r_free") or {}
+    return {"map": str(mc["value"]),
+            "r_free": rf.get("value") if isinstance(rf, dict) else None,
+            "rows": rows, "failing": [r for r in rows
+                                      if not r["keeps_density"]]}
+
+
 def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
           guard: ReadOnlyGuard | None = None,
           currency_unverified_ok: bool = False,
@@ -1603,12 +1893,31 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
           prune_clashing: bool = True, prune_rounds: int = 3,
           assessment: dict | None = None,
           molprobity_copy: dict | None = None,
-          disputed: tuple = DISPUTED_RESIDUES) -> dict:
+          disputed: tuple = DISPUTED_RESIDUES,
+          rule: str | None = None,
+          mtz: str | None = None,
+          observation: str | None = None,
+          libin: str | None = None,
+          avoid_sites: list | None = None,
+          placement_round: int | None = None) -> dict:
     """Write a copy of `model` carrying one water per candidate site.
 
     `disputed` is passed to `assess`, and names the window in the
     refusal of a supplied assessment that still carries a candidate
     justified only by a disputed residue.
+
+    `rule=UNDER_WATERED_RULE` places under the strict bars of `assess` and
+    adds a check after the clash stage: a map is recomputed from the model
+    carrying the placed waters (`orchestrate.state.recalculated_fit`, the
+    zero-cycle refinement the loop's judge runs, against `mtz`, the run's
+    reflections, with `observation` and `libin`), and a water whose
+    2mFo-DFc there is below `MAP_2FOFC_MIN` or whose mFo-DFc is at or below
+    -`NEXT_MAP_REFUTING_SIGMA` is removed, up to `NEXT_MAP_ROUNDS_MAX`
+    maps. The set written is one every member of which kept its density in
+    a map computed from exactly that set; a set that does not settle is not
+    written. `avoid_sites` is passed to `assess`. `placement_round` is the
+    round number a decision loop gives each repeated placement, recorded
+    and not otherwise used.
 
     The edit is applied as row appends to the original `_atom_site` loop
     inside the document that was read, which is how every coordinate operation
@@ -1662,12 +1971,25 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
             "prune is driven by the contact lines the gate's own program "
             "prints, so with no gate there is nothing to prune on. Nothing "
             "was written.")
+    strict = rule == UNDER_WATERED_RULE
+    if strict and not mtz:
+        raise NextMapUnavailable(
+            f"the {UNDER_WATERED_RULE} rule checks each placed water in a "
+            f"map recomputed from the model carrying it, and no reflection "
+            f"file (`mtz`) was given to recompute one from. Nothing was "
+            f"written.")
     out = guard.assert_outside_inputs(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     a = assessment or assess(str(mp), sf, guard=guard,
                              currency_unverified_ok=currency_unverified_ok,
-                             max_waters=max_waters, disputed=disputed)
+                             max_waters=max_waters, disputed=disputed,
+                             rule=rule, avoid_sites=avoid_sites)
+    if strict and (a.get("rule") or {}).get("name") != UNDER_WATERED_RULE:
+        raise PlacementError(
+            f"the {UNDER_WATERED_RULE} rule was asked for and the supplied "
+            f"assessment was not made under it, so its positions and bars "
+            f"are not the rule's. Nothing was written.")
     candidates = list(a["candidates"])
     if not candidates:
         raise NothingToPlace(
@@ -1750,6 +2072,50 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
                 f"every candidate was removed by the clash stage over "
                 f"{attempt} round(s), so no model was written.", a)
         written = _stage(mp, candidates, staged)
+
+    # THE NEXT MAP, under the strict rule. Each round recomputes the map
+    # from the staged model, removes the waters that lost their density,
+    # and re-stages, until a round removes none.
+    next_map = None
+    if strict:
+        next_map = {"what_it_is": (
+            f"each placed water read in the map recomputed from the model "
+            f"carrying the placed set: kept where 2mFo-DFc is at least "
+            f"{MAP_2FOFC_MIN} sigma and mFo-DFc is above "
+            f"-{NEXT_MAP_REFUTING_SIGMA} sigma"), "rounds": [],
+            "removed": []}
+        settled = False
+        for k in range(1, NEXT_MAP_ROUNDS_MAX + 1):
+            chk = _next_map_check(staged, written["placed"], mtz,
+                                  out / f"next_map_{k}", observation, libin)
+            next_map["rounds"].append({
+                "round": k, "map": chk["map"], "r_free": chk["r_free"],
+                "waters_in_the_file": len(written["placed"]),
+                "lost_density": len(chk["failing"])})
+            if not chk["failing"]:
+                next_map["final"] = chk["rows"]
+                settled = True
+                break
+            drop = {r["where"] for r in chk["failing"]}
+            next_map["removed"] += [dict(r, removed_in_round=k)
+                                    for r in chk["failing"]]
+            keep = [(c, pl) for c, pl in zip(candidates, written["placed"])
+                    if pl["where"] not in drop]
+            candidates = [c for c, _ in keep]
+            if not candidates:
+                staged.unlink(missing_ok=True)
+                raise NothingToPlace(
+                    f"every placed water lost its density in the map "
+                    f"recomputed from the model carrying it (round {k}), "
+                    f"so no model was written.", a)
+            written = _stage(mp, candidates, staged)
+        if not settled:
+            staged.unlink(missing_ok=True)
+            raise NothingToPlace(
+                f"the placed set still lost density after "
+                f"{NEXT_MAP_ROUNDS_MAX} recomputed maps, so the last set was "
+                f"never checked in a map computed from itself and no model "
+                f"was written.", a)
 
     verdict = molprobity.verdict_for_write(str(mp), str(staged), run=gate,
                                            require=require_gate,
@@ -1841,6 +2207,9 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
                 "on clashes is independent of how the waters were chosen"),
         },
         "cap": a["cap"],
+        "rule": a.get("rule") or rule_record(None),
+        "placement_round": placement_round,
+        "next_map": next_map,
         "molprobity_gate": verdict,
         "new_clash_contacts_naming_a_placed_water": contacts,
         "gate_coverage": (

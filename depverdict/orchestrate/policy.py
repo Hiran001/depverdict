@@ -2404,18 +2404,27 @@ def _s11(state, ctx):
 def _s15(state, ctx):
     """Unmodelled positive difference density where a water could sit.
 
-    THE DECISION LOOP DOES NOT WRITE WATERS. A water the loop adds is
-    an addition to the model, and an addition needs strong evidence at
-    the site. `refine.place_waters` writes each water at a grid point of
-    the map, with a B taken from its partners and occupancy 1, and
-    nothing refines it afterwards, so the evidence for a placed water is
-    the peak that selected it and no measurement independent of that
-    selection. Every branch therefore ends in NO_OPERATION. Where lobes
-    exist, the run's questions for the depositor name the sites that
-    satisfy a water picker's bars (`questions.water_sites_question`), to
-    be added in the depositor's own refinement, where position, B and
-    occupancy are refined. The operation stays available as a direct
-    call, with its own record.
+    THE DECISION LOOP WRITES WATERS ONLY INTO A MODEL THAT IS UNDER-WATERED
+    FOR ITS RESOLUTION. A water the loop adds is an addition to the model,
+    and an addition needs strong evidence at the site. Into a model whose
+    ordered solvent is at the level its resolution supports, every branch
+    ends in NO_OPERATION, and where lobes exist the run's questions for the
+    depositor name the sites that satisfy a water picker's bars
+    (`questions.water_sites_question`), to be added in the depositor's own
+    refinement.
+
+    A model clearly under-watered for its resolution, read once from the
+    run's input (`inputs.solvent_of_the_run_input`, the verdict of
+    `refine.place_waters.under_watered`), is the early model a user brings
+    before solvent has been built. There the branch recommends
+    `refine.place_waters` under `UNDER_WATERED_RULE`: interpolated peak
+    positions, a hydrogen-bond partner at 2.5 to 3.3 A, no new clash, no
+    refill of a site this run emptied, and every placed water keeping its
+    density in the map recomputed from the model carrying it. R-free
+    against the run's input then decides the cycle (criteria version 14),
+    so where the input's R-free was not measured nothing is placed and the
+    reason is recorded. `policy.decide_next` repeats the placement in
+    rounds while each round is kept, up to `WATER_PLACEMENT_ROUNDS_MAX`.
 
     The measurement is the state's count of positive mFo-DFc lobes away
     from every modelled atom; the resolution limit and the map's source
@@ -2474,18 +2483,58 @@ def _s15(state, ctx):
                         _mc.get("route"), "==",
                         "computed_without_refinement",
                         "a map computed without a refinement")])
+    # THE RUN INPUT DECIDES WHETHER THE LOOP PLACES AT ALL. It is read
+    # once from the model the run started from, so the waters a placement
+    # adds do not switch placement off part way through.
+    _sol = _try(state, "inputs.solvent_of_the_run_input", default=None)
+    _uw = _sol.get("under_watered") if isinstance(_sol, dict) else None
+    if _uw is not True:
+        _reading = (str(_sol.get("why")) if isinstance(_sol, dict)
+                    else "the run input's solvent was not read")
+        return _rec("S15_ordered_waters_at_unmodelled_difference_density",
+                    NO_OPERATION,
+                    f"{n} positive difference lobe(s) lie away from every "
+                    f"modelled atom. The run's input is not under-watered "
+                    f"for its resolution ({_reading}), so the decision loop "
+                    f"writes no water. The sites that satisfy a water "
+                    f"picker's bars are named in the run's questions for "
+                    f"the depositor, to be added in a refinement that "
+                    f"refines them",
+                    [ev("density.unmodelled_positive_density.n_lobes", n,
+                        ">", 0, "unmodelled positive density"),
+                     ev("inputs.solvent_of_the_run_input.under_watered",
+                        _uw, "!=", True,
+                        "the run input is not under-watered")])
+    if not _sol.get("r_free_measured"):
+        return _rec("S15_ordered_waters_at_unmodelled_difference_density",
+                    NO_OPERATION,
+                    f"the run's input is under-watered for its resolution "
+                    f"({_sol.get('why')}), and its R-free was not measured, "
+                    f"so the bar on R-free against the run's input could "
+                    f"not decide a placement. Nothing is placed from the "
+                    f"{n} lobe(s); the sites go to the depositor",
+                    [ev("inputs.solvent_of_the_run_input.r_free_measured",
+                        False, "==", False,
+                        "the run input's R-free was not measured")])
     return _rec("S15_ordered_waters_at_unmodelled_difference_density",
-                NO_OPERATION,
-                f"{n} positive difference lobe(s) lie away from every "
-                f"modelled atom. The decision loop does not write waters: "
-                f"a water it adds would sit at a grid point of this map "
-                f"with an unrefined B and occupancy, which is not strong "
-                f"evidence for an addition. The sites that satisfy a water "
-                f"picker's bars are named in the run's questions for the "
-                f"depositor, to be added in a refinement that refines "
-                f"them",
+                RECOMMEND,
+                f"the run's input is under-watered for its resolution "
+                f"({_sol.get('why')}) and {n} positive difference lobe(s) "
+                f"lie away from every modelled atom. Place waters under "
+                f"the strict rule: interpolated peak positions, a "
+                f"hydrogen-bond partner at 2.5 to 3.3 A, no new clash, and "
+                f"every water keeping its density in the map recomputed "
+                f"from the model carrying it; R-free against the run's "
+                f"input decides the cycle",
                 [ev("density.unmodelled_positive_density.n_lobes", n,
-                    ">", 0, "unmodelled positive density")])
+                    ">", 0, "unmodelled positive density"),
+                 ev("inputs.solvent_of_the_run_input.under_watered",
+                    True, "==", True,
+                    "the run input is under-watered for its resolution")],
+                operation="refine.place_waters",
+                catalogue_id="refine.place_waters",
+                route="place_waters",
+                extra={"kwargs": {"rule": _pw.UNDER_WATERED_RULE}})
 
 
 @branch("S08_relieve_the_close_contacts_the_data_licenses",
@@ -6756,6 +6805,51 @@ SOLVENT_KINDS_JUDGED_APART = (
     "change in a guarded metric caused by one would roll back the other")
 
 
+#: The most rounds of water placement one run makes under the strict
+#: rule. Each round places into the map the last kept round left, as a
+#: water picker's macro-cycles do; each is a cycle that writes.
+WATER_PLACEMENT_ROUNDS_MAX = 5
+
+
+def water_placement_rounds(rows: list | None) -> dict:
+    """The next round of strict-rule water placement, or why there is none.
+
+    Counts this run's rows of `refine.place_waters` made under a rule. A
+    round that was not kept ends the placement, because the next round
+    would place from the same map into the same model.
+    """
+    done = []
+    for r in rows or []:
+        d = (r or {}).get("decision") or {}
+        if d.get("operation_id") == "refine.place_waters" and \
+                (d.get("kwargs_given") or {}).get("rule"):
+            done.append(r.get("outcome"))
+    if done and done[-1] != "ACCEPTED":
+        return {"next": None, "done": len(done),
+                "stop": f"round {len(done)} was {done[-1]}, not kept"}
+    if len(done) >= WATER_PLACEMENT_ROUNDS_MAX:
+        return {"next": None, "done": len(done),
+                "stop": f"{len(done)} rounds, the most one run makes"}
+    return {"next": len(done) + 1, "done": len(done), "stop": None}
+
+
+def emptied_water_sites(rows: list | None) -> list:
+    """Positions of the waters this run removed in a kept cycle from a site
+    the map recomputed without them showed empty (`vacated_sites`), so a
+    placement does not refill them."""
+    out = []
+    for r in rows or []:
+        if (r or {}).get("outcome") != "ACCEPTED":
+            continue
+        vs = r.get("vacated_sites")
+        if not isinstance(vs, dict):
+            continue
+        for a in vs.get("assessed") or []:
+            if a.get("state") == "unoccupied":
+                out.extend([list(p) for p in (a.get("positions") or [])])
+    return out
+
+
 def residues_held_at_their_site(rows: list | None) -> list:
     """The waters and additives, as `chain/resnum`, that an earlier cycle
     of this run removed and found occupied, or could not assess, at their
@@ -7011,6 +7105,22 @@ def decide_next(state: dict, rows: list | None = None) -> dict | None:
                 f"name different callables and the cycle would be logged "
                 f"under a claim it does not make")
         args = dict(rec.get("kwargs") or {})
+        # WATER PLACEMENT IN ROUNDS, under the strict rule only. Each round
+        # is its own proposal, numbered, so a kept round can be followed by
+        # another on the map that round left; a round that was not kept
+        # (rolled back, declined, refused) ends the placement, and so does
+        # `WATER_PLACEMENT_ROUNDS_MAX`. Every round avoids the sites of
+        # waters this run removed from a site found empty.
+        if oid == "refine.place_waters" and args.get("rule"):
+            _rounds = water_placement_rounds(rows)
+            if _rounds["stop"]:
+                already_run.append(f"{rec.get('branch')} ({oid}: "
+                                   f"{_rounds['stop']})")
+                continue
+            args["placement_round"] = _rounds["next"]
+            _avoid = emptied_water_sites(rows)
+            if _avoid:
+                args["avoid_sites"] = _avoid
         # A water whose vacated site an earlier cycle found occupied is
         # kept by every later deletion, so the proposal carries them and
         # a deletion without them is a different proposal.
