@@ -3875,6 +3875,25 @@ def run(model: str, choose, out_dir: str, *,
         raise DriverError(_unconvertible)
     out.mkdir(parents=True, exist_ok=True)
     budget = _cycle.MAX_CYCLES if max_cycles is None else int(max_cycles)
+    # Intensities are converted to amplitudes once, before anything reads
+    # the reflections, by the French-Wilson procedure in CCP4's ctruncate
+    # (`refine.french_wilson`). Every refinement and every state
+    # measurement of the run then reads the converted file, and the run
+    # record carries what was done, with what, and the checks the output
+    # passed. A file that states amplitudes is used as given; a conversion
+    # that fails leaves the file as given, and the refinement's refusal of
+    # intensities stands with the reason recorded here.
+    _reflections_converted = None
+    if reflections:
+        from ..refine import french_wilson as _fw
+        _reflections_converted = _fw.for_the_run(
+            str(reflections), str(out / _fw.DIRNAME),
+            observation=observation)
+        if _reflections_converted.get("written"):
+            _reflections_converted["reflections_as_given"] = str(reflections)
+            _reflections_converted["observation_as_given"] = observation
+            reflections = _reflections_converted["written"]
+            observation = "amplitude"
     #: Whether the chooser is the package's own policy, which declares
     #: the stop its silence means.
     _policy_end = getattr(choose, "stops_with", None) == ROUTES_EXHAUSTED
@@ -4601,6 +4620,7 @@ def run(model: str, choose, out_dir: str, *,
         "registration": registration,
         "refinement_protocol": _script_proto,
         "input_converted_to_mmcif": _input_converted,
+        "reflections_converted": _reflections_converted,
         "input_reduced_to_one_block": _input_reduced,
         "restraint_dictionaries_generated": _dictionaries_generated,
         "restraint_dictionary_used": str(libin) if libin else None,

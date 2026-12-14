@@ -2608,11 +2608,13 @@ def improve(model: str, structure_factors: str, out_dir: str,
     proposes is given it; without one, such a component stops the
     refinement with "New ligand has been encountered".
 
-    `observation` is `amplitude` or `intensity`, and is required in
-    practice when the reflection file states both, which is the ordinary
-    case: refining against one is a different measurement from refining
-    against the other, so nothing here chooses, and without it no R-free
-    and no map are computed and every density-gated step declines.
+    `observation` is `amplitude` or `intensity`. Where the reflection
+    file states both and none is given, the amplitudes are used and the
+    record says the default chose them. A file of intensities with no
+    observed amplitude, or `observation='intensity'`, is converted once by
+    the French-Wilson procedure in CCP4's ctruncate before anything reads
+    it, and the run reads the converted file; `reflections_converted` in
+    the record says with what and which checks the output passed.
 
     Each cycle measures the state, chooses an operation, applies it,
     re-measures, and keeps or rolls back on the judging quantities.

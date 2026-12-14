@@ -501,6 +501,8 @@ BINARY_WRITES_COORDINATES = {
     "acedrg": False,
     "density-fitness": False,
     "gemmi": False,
+    # Writes reflections (amplitudes from intensities), never coordinates.
+    "ctruncate": False,
 }
 
 #: Locator functions whose return value is one of those binaries, so an argv

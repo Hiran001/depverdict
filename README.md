@@ -1055,7 +1055,16 @@ still stops the chain before any edit.
   and the like) are never taken for the observed amplitude, and a file that
   states observed amplitudes only as one Friedel pair is given a mean
   amplitude, `FMEAN`, in a copy written into the output directory, with the
-  method recorded.
+  method recorded. A run given a file of intensities and no observed
+  amplitude (`--improve`, `--end-to-end`, the `improve` and `end_to_end`
+  tools) converts them once, before anything reads them, by the
+  French-Wilson procedure in CCP4's `ctruncate`, and every refinement and
+  state measurement of the run reads the converted file. The run record's
+  `reflections_converted` names the program, its version, the command, the
+  prior it used and its twinning statements, and the checks the output
+  passed: every measured intensity carries an amplitude (systematic
+  absences apart), the free flag is the input's per index, and the file
+  carries only H, K, L, the flag, F and SIGF.
 - **REFMAC refines against the restraint targets the wwPDB report judges
   by.** Every REFMAC process reads CCP4's own monomer library with the 20
   standard amino acids aligned to Engh and Huber 2001: side-chain targets
