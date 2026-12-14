@@ -87,8 +87,9 @@ def test_the_version_and_the_claim_are_declared_in_one_place():
     # Version 10 introduced this rule and versions 11 to 14 keep it: 11
     # and 12 change only the rule for a correction by zone refinement, 13
     # only the rule for a refinement, and 14 adds a bar on R-free against
-    # the run's input that decides for every operation, this one included.
-    assert cycle.CRITERIA_VERSION == 14
+    # the run's input that decides for every operation, this one included;
+    # 15 changes only what the budget counts.
+    assert cycle.CRITERIA_VERSION == 15
     assert (catalogue.CLAIM_DECLARED_COMPOSITION
             == cycle.CLAIM_DECLARED_COMPOSITION == "declared_composition")
     assert cycle.judged_as_declared_composition("declared_composition")

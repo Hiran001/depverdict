@@ -530,7 +530,7 @@ Two surfaces, **89** command-line options and **47** tools over the Model Contex
 | `--maps` | map coefficients MTZ (FWT/PHWT and DELFWT/PHDELWT, as written by REFMAC and friends) |
 | `--maps-model` | the model the maps were computed FROM. |
 | `--maps-policy` | which map each archive request carries. |
-| `--max-cycles` | sets the budget of the local decision loop, which is what --improve runs and what --end-to-end runs between its two reports, as the number of cycles that may write a model. The shipped default is `20` cycles that write a model, and no run executes more than `4` times its budget in cycles of any kind. |
+| `--max-cycles` | sets the budget of the local decision loop, which is what --improve runs and what --end-to-end runs between its two reports, as the number of cycles that may write a model that is kept. The shipped default is `20` cycles that write a model that is kept, a write rolled back not counting, and no run executes more than `4` times its budget in cycles of any kind. |
 | `--min-gain` | the gain on a side chain's weakest atom below which --fix-real-space leaves it alone (default 0.3). |
 | `--ncyc` | with --refine, number of refinement cycles (default 10) |
 | `--notes` | methods draft, deposition remarks, processing logs, as PLAIN TEXT or Markdown. |

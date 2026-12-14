@@ -1110,8 +1110,9 @@ def test_a_zone_refinement_that_adds_no_contact_is_kept(tmp_path,
     assert v["verdicts"]["zone_restraints_kept_inside_collateral_z"] == \
         "PASS", v
     # Version 13 changed only the rule for a refinement; version 14 adds
-    # a bar on R-free against the run's input for every operation.
-    assert v["criteria_version"] == 14
+    # a bar on R-free against the run's input for every operation;
+    # version 15 changes only what the budget counts.
+    assert v["criteria_version"] == 15
     zc = row["zone_contacts"]
     assert zc["counted"] and zc["n_worsened"] <= zc["bar"], zc
     assert zc["n_moved_atoms"] >= 1
@@ -1352,7 +1353,7 @@ def test_the_criteria_version_is_twelve_or_later():
     and a run directory registered under another version is not
     continued."""
     from depverdict.refine import cycle
-    assert cycle.CRITERIA_VERSION == 14
+    assert cycle.CRITERIA_VERSION == 15
     assert cycle.ZONE_COLLATERAL_Z == fix.COLLATERAL_Z
     assert cycle.ZONE_CONTACT_DEEPEN_A == 0.1
 

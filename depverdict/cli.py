@@ -403,11 +403,12 @@ def main(argv: list[str] | None = None) -> int:
                     type=_cycle_budget,
                     default=None, metavar="N",
                     help="stop after N cycles of the local decision "
-                         "loop that wrote a model, which is what "
-                         "--improve runs and what --end-to-end runs "
+                         "loop that wrote a model that was kept, which is "
+                         "what --improve runs and what --end-to-end runs "
                          "between its two reports. A cycle declined on "
-                         "evidence does not count, and all cycles "
-                         "together are capped at a fixed multiple of N. "
+                         "evidence and a write rolled back do not count, "
+                         "and all cycles together are capped at a fixed "
+                         "multiple of N. "
                          "The default is the registered budget. A run "
                          "that stops on the budget says so, which is "
                          "different from converging.")

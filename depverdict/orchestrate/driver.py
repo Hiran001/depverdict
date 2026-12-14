@@ -4032,18 +4032,22 @@ def run(model: str, choose, out_dir: str, *,
     refused = []
     # B4: decisions for a phase already left, recorded and not run.
     left_late = []
-    #: The cycles that count against the budget are the ones that wrote a
-    #: model. A proposal declined on evidence, or one that wrote nothing,
-    #: does not spend it; all cycles are capped at a multiple of it.
-    _wrote = (ACCEPTED, ROLLED_BACK, NOT_JUDGED)
+    #: The cycles that count against the budget are the ones whose write
+    #: was kept (criteria version 15). A proposal declined on evidence,
+    #: one that wrote nothing, and a write rolled back (ROLLED_BACK, or
+    #: NOT_JUDGED, which is rolled back too) leave the model as it was, so
+    #: none of them spends it. Every cycle, kept or not, counts against
+    #: the ceiling of `CYCLE_CEILING_FACTOR` times the budget, so a run
+    #: that keeps proposing writes the judge rolls back still ends.
+    _kept = (ACCEPTED,)
     ceiling = _cycle.CYCLE_CEILING_FACTOR * max(budget, 1)
     #: How many times the run's evidence has been refused in this run.
     #: The first refreshes the maps; the second closes every operation
     #: that reads the map.
     _evidence_refused = 0
     while stop is None:
-        _n_wrote = sum(1 for r in rows if r.get("outcome") in _wrote)
-        if _n_wrote >= budget or len(rows) >= ceiling:
+        _n_kept = sum(1 for r in rows if r.get("outcome") in _kept)
+        if _n_kept >= budget or len(rows) >= ceiling:
             # The budget is the reason. Where the last cycle made no
             # progress, what the final route said is appended, because
             # that part describes the structure rather than the run's
@@ -4052,13 +4056,17 @@ def run(model: str, choose, out_dir: str, *,
             if no_progress:
                 _extra = (" The last cycle made no progress: "
                           + str(no_progress[1] or "")[:300])
+            _n_back = sum(1 for r in rows
+                          if r.get("outcome") in (ROLLED_BACK, NOT_JUDGED))
             stop, stop_detail = "budget", (
-                (f"{_n_wrote} cycle(s) wrote a model, which is the budget "
-                 f"this run was registered with."
-                 if _n_wrote >= budget else
+                (f"{_n_kept} cycle(s) wrote a model that was kept, which "
+                 f"is the budget this run was registered with "
+                 f"({_n_back} write(s) rolled back are not counted)."
+                 if _n_kept >= budget else
                  f"{len(rows)} cycle(s) ran, the ceiling of "
                  f"{_cycle.CYCLE_CEILING_FACTOR} times the budget of "
-                 f"{budget}.") + _extra)
+                 f"{budget} ({_n_kept} kept, {_n_back} rolled back).")
+                + _extra)
             break
 
         if state_now is None:

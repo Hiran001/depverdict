@@ -593,8 +593,9 @@ def test_a_series_input_unmeasured_beside_measured_models_decides_nothing(
     comparison that rises past its interval rejects
     (`test_against_input_not_compared.py`). Version 14 adds a bar on
     R-free against the input for every operation, which is not applied
-    where the input's R-free was not measured, so this case is unchanged."""
-    assert cycle.CRITERIA_VERSION == 14
+    where the input's R-free was not measured, so this case is unchanged.
+    Version 15 changes only what the budget counts."""
+    assert cycle.CRITERIA_VERSION == 15
     series_input = _series_input(tmp_path)
     out, rows, asked = _round(
         tmp_path, monkeypatch, claim="refinement", compare_to=series_input,

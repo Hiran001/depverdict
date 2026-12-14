@@ -37,7 +37,8 @@ def _against(before, after, interval=0.0030):
 
 
 def test_the_bar_and_the_version():
-    assert cycle.CRITERIA_VERSION == 14
+    # Version 14 introduced the bar; version 15 changes only the budget.
+    assert cycle.CRITERIA_VERSION == 15
     assert cycle.R_FREE_AGAINST_INPUT_MAX_RISE == 0.0005
     keys = [m["key"] for m in cycle.MEASURES]
     assert cycle.R_FREE_AGAINST_INPUT_KEY in keys

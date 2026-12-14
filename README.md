@@ -503,9 +503,10 @@ dictionary, as for a component the run's own dictionary defines.
 **The cycle budget is recorded and can be set.** `--max-cycles N` sets it
 for the local loop, which is what `--improve` runs and what `--end-to-end`
 runs between its two reports. The budget counts the cycles that write a
-model: a cycle declined on evidence, or one that wrote nothing, does not
-spend it. The shipped default is `20` cycles that write a model, and no run
-executes more than `4` times its budget in cycles of any kind, the factor
+model that is kept: a cycle declined on evidence, one that wrote nothing,
+and a write the judge rolled back do not spend it.
+The shipped default is `20` cycles that write a model that is kept, and
+no run executes more than `4` times its budget in cycles of any kind, the factor
 `CYCLE_CEILING_FACTOR` in `depverdict/refine/cycle.py`. Every run writes both
 budgets to `cycle_registration.json`, as `max_cycles` for the registered
 default and `max_cycles_for_this_run` for what this run used, so a study
@@ -523,7 +524,7 @@ line, because a run under a budget of `-1` cannot be matched to any arm. On
 the `end_to_end` tool the same parameter takes `-1` for the registered
 default, so a caller asking for zero gets zero. On the `improve` tool `0`
 selects the registered default. The budget bounds the cycles that write a
-model and not the effort a run spends: two arms registered with one budget
+model that is kept and not the effort a run spends: two arms registered with one budget
 can run between that many cycles and the ceiling above. Comparing arms at
 equal effort therefore means comparing the cycles each arm ran,
 `cycles_run` in its run record, as well as the budget in its registration.

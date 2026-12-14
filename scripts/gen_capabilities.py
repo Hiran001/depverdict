@@ -78,7 +78,8 @@ def _budget_figures():
     """The loop's two budget figures, read from the module that applies them."""
     from depverdict.refine import cycle as _cycle
     return (f" The shipped default is `{_cycle.MAX_CYCLES}` cycles that "
-            f"write a model, and no run executes more than "
+            f"write a model that is kept, a write rolled back not counting, "
+            f"and no run executes more than "
             f"`{_cycle.CYCLE_CEILING_FACTOR}` times its budget in cycles of "
             f"any kind.")
 

@@ -271,8 +271,9 @@ def test_the_driver_keeps_a_correction_its_twin_explains(tmp_path,
     # unchanged, changing only the rule for a correction by zone
     # refinement.
     # Version 13 changed only the rule for a refinement; version 14 adds
-    # a bar on R-free against the run's input for every operation.
-    assert row["verdict"]["criteria_version"] == 14
+    # a bar on R-free against the run's input for every operation;
+    # version 15 changes only what the budget counts.
+    assert row["verdict"]["criteria_version"] == 15
 
 
 def test_the_driver_rolls_back_a_correction_worse_than_its_twin(

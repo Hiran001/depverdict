@@ -250,7 +250,15 @@ from ..validate import molprobity as _mp
 #: measured on the input or on the result the bar is not applied, the
 #: cycle is judged as in version `13`, and the record says so
 #: (`r_free_against_input_bar`). Every rule of version `13` still holds.
-CRITERIA_VERSION = 14
+#:
+#: Version `15`: the budget counts the cycles whose write was kept. A write
+#: the judge rolled back (`ROLLED_BACK`, or `NOT_JUDGED`, which is rolled
+#: back as well) leaves the model as it was and no longer spends the
+#: budget, so a run whose writes are refused is not stopped early by them.
+#: The ceiling of `CYCLE_CEILING_FACTOR` times the budget on all cycles,
+#: kept, rolled back, declined or empty, is unchanged and still ends every
+#: run. No cycle is judged differently.
+CRITERIA_VERSION = 15
 
 #: The verdict key of R-free against the run's input (version 14).
 R_FREE_AGAINST_INPUT_KEY = "r_free_against_run_input"
@@ -996,8 +1004,8 @@ CRITERIA = {
                     "did not change",
         "oscillating": "the set of residues moved repeats a set moved in "
                        "an earlier cycle",
-        "budget": ("max_cycles cycles wrote a model, or the ceiling on "
-                   "all cycles was reached"),
+        "budget": ("max_cycles cycles wrote a model that was kept, or "
+                   "the ceiling on all cycles was reached"),
         # Each of the states below is one the loop arrives at, and each
         # is named rather than folded into `converged`, which is a
         # statement about the structure and would be false of them.
@@ -1334,10 +1342,13 @@ MOLPROBITY_KEYS = ("clashscore", "rotamer_outlier_percent",
 #: drives cannot disagree about what a clash is.
 from ..geometry.fix import CLASH  # noqa: E402  (re-exported deliberately)
 
-#: The default budget: how many cycles may write a model in one run.
+#: The default budget: how many cycles may write a model that is kept in
+#: one run (version 15). A write rolled back does not count.
 MAX_CYCLES = 20
 
-#: All cycles, written or not, are capped at this multiple of the budget.
+#: All cycles, kept, rolled back, declined or empty, are capped at this
+#: multiple of the budget, so a run cannot go on proposing writes the
+#: judge refuses.
 CYCLE_CEILING_FACTOR = 4
 
 
