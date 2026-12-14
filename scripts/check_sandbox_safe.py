@@ -18,7 +18,8 @@ in it, or the suites named on the command line.
 A suite exit status of 0, 2 (a control could not run) or 3 (its cohort
 is absent) is accepted. A suite that runs past 240 s here is reported
 as slow and is not judged: the gate asks whether a suite can start in
-the sandbox. A suite named on the command line and absent from the
+the sandbox. The slow suite is then killed together with every process
+it started. A suite named on the command line and absent from the
 sandbox is printed as absent and is not counted either.
 
 Exit: 0 every suite is sandbox-safe, 1 at least one would void the
@@ -97,10 +98,11 @@ with tempfile.TemporaryDirectory() as td:
         q = mybox / "tests" / name
         if not q.is_file():
             return name, None, "ABSENT from the sandbox", ""
+        # At the time limit the suite and every process it started are
+        # killed, REFMAC included (`run_in_own_session`).
         try:
-            r = subprocess.run([sys.executable, "-I", str(q)],
-                               capture_output=True, text=True,
-                               timeout=240, cwd=str(mybox))
+            r = MC.run_in_own_session([sys.executable, "-I", str(q)],
+                                      timeout=240, cwd=str(mybox))
         except subprocess.TimeoutExpired:
             # A slow suite is not an unsafe one. The scan allows each
             # suite far longer. This gate asks only whether it can start.

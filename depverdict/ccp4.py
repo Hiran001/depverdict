@@ -27,6 +27,8 @@ import shutil
 import subprocess
 import tempfile
 
+from . import process_tree
+
 
 def root() -> pathlib.Path | None:
     """The CCP4 installation, found without assuming where it was installed."""
@@ -169,6 +171,12 @@ def run(argv: list, input: str | None = None, timeout: int = 7200,
     it was not, so that a failure can be attributed. `Ccp4NotEnterable` is
     raised when the installation offers only a batch setup script and the
     environment is not already set.
+
+    At `timeout`, capped by `$DEPVERDICT_PROGRAM_TIME_LIMIT` where that is
+    set, the program and every process it started are ended
+    (`depverdict.process_tree`), and `subprocess.TimeoutExpired` is raised.
+    refmacat, for one, is a Python wrapper that runs refmac5 as its child,
+    and ending the wrapper alone would leave refmac5 running.
     """
     env = dict(os.environ)
     # One thread unless the caller says otherwise, so that a result does
@@ -248,16 +256,17 @@ def _run_in(argv, input, timeout, cwd, env, extra_env) -> tuple:
                           for k, v in again.items())
         shell = (f". {shlex.quote(str(script))} >/dev/null 2>&1 && "
                  f"{exports}exec {cmd}")
-        return (subprocess.run(["bash", "-c", shell], input=input,
-                               capture_output=True, text=True,
-                               timeout=timeout, cwd=cwd, env=env),
+        return (process_tree.run(["bash", "-c", shell], input=input,
+                                 timeout=process_tree.time_limit(timeout),
+                                 cwd=cwd, env=env),
                 "subshell")
     r = root()
     if r:
         env.setdefault("CCP4", str(r))
         env["PATH"] = f"{r / 'bin'}:" + env.get("PATH", "")
-    return (subprocess.run(argv, input=input, capture_output=True, text=True,
-                           timeout=timeout, cwd=cwd, env=env),
+    return (process_tree.run(argv, input=input,
+                             timeout=process_tree.time_limit(timeout),
+                             cwd=cwd, env=env),
             "direct")
 
 

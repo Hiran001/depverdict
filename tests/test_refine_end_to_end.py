@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 import math
 import pathlib
-import subprocess
 import sys
 import tempfile
 
@@ -39,6 +38,7 @@ import gemmi  # noqa: E402
 
 from depverdict.ligand import inventory as inv  # noqa: E402
 from depverdict.wording import R_FACTOR_LIMITS  # noqa: E402
+from depverdict import process_tree  # noqa: E402
 from depverdict.refine import refmac  # noqa: E402
 
 import fixture  # noqa: E402  tests/fixture.py, beside this file
@@ -195,8 +195,8 @@ def check_cli_can_refine(fx: dict, out: pathlib.Path) -> str:
     cmd = [sys.executable, "-I", "-m", "depverdict.cli",
            fx["model"], "--sf", fx["sf"], "--refine",
            "--out-dir", str(out), "--ncyc", "1"]
-    pr = subprocess.run(cmd, capture_output=True, text=True, timeout=3600,
-                        cwd=str(ROOT))
+    # At the time limit the command and the REFMAC it started both end.
+    pr = process_tree.run(cmd, timeout=3600, cwd=str(ROOT))
     assert pr.returncode == 0, \
         f"depverdict --refine exited {pr.returncode}\n{pr.stdout}\n{pr.stderr}"
     o = pr.stdout

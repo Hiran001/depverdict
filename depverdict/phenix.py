@@ -31,7 +31,8 @@ from __future__ import annotations
 import os
 import pathlib
 import shutil
-import subprocess
+
+from . import process_tree
 
 #: Programs that only exist in a Phenix installation, used to locate one.
 PHENIX_ONLY = ("phenix.refine", "phenix.version", "phenix.model_statistics")
@@ -109,10 +110,16 @@ def run(argv: list, timeout: int = 3600, cwd: str | None = None) -> tuple | None
     attributed rather than guessed at. None is returned where no
     installation was located, which is NOT A PASS: the caller must raise
     or report `not_assessed`, never carry on as though the check ran.
+
+    At `timeout`, capped by `$DEPVERDICT_PROGRAM_TIME_LIMIT` where that is
+    set, the program and every process it started are ended
+    (`depverdict.process_tree`), not only the shell that entered Phenix,
+    and `subprocess.TimeoutExpired` is raised.
     """
     if already_sourced():
-        return (subprocess.run(argv, capture_output=True, text=True,
-                               timeout=timeout, cwd=cwd), "direct")
+        return (process_tree.run(argv,
+                                 timeout=process_tree.time_limit(timeout),
+                                 cwd=cwd), "direct")
     s = setup_script()
     if s is None:
         return None
@@ -121,8 +128,9 @@ def run(argv: list, timeout: int = 3600, cwd: str | None = None) -> tuple | None
     # the program runs, which looks like the program failing.
     quoted = " ".join(_shq(a) for a in argv)
     script = f"set +u\n. {_shq(str(s))}\nset -u\n{quoted}\n"
-    return (subprocess.run(["bash", "-c", script], capture_output=True,
-                           text=True, timeout=timeout, cwd=cwd), "subshell")
+    return (process_tree.run(["bash", "-c", script],
+                             timeout=process_tree.time_limit(timeout),
+                             cwd=cwd), "subshell")
 
 
 def _shq(s: str) -> str:

@@ -19,6 +19,14 @@ cd "$(dirname "$0")/.." || exit 2
 PY=./.venv/bin/python
 [ -x "$PY" ] || PY=python3
 
+# Every CCP4 and Phenix program a control starts is ended, together with
+# every process it started, after at most this many seconds
+# (depverdict.process_tree). These controls refine deposited entries, so
+# the cap is wider than the 600 s tests/conftest.py sets for the pytest
+# suites. A value already set in the environment is kept.
+DEPVERDICT_PROGRAM_TIME_LIMIT="${DEPVERDICT_PROGRAM_TIME_LIMIT:-1800}"
+export DEPVERDICT_PROGRAM_TIME_LIMIT
+
 fail=0
 notrun=0
 

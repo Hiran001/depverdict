@@ -715,7 +715,7 @@ def test_ccp4_programs_run_single_threaded_unless_the_caller_says_otherwise():
             returncode, stdout, stderr = 0, "", ""
         return _R()
 
-    with mock.patch.object(ccp4.subprocess, "run", _fake_run), \
+    with mock.patch.object(ccp4.process_tree, "run", _fake_run), \
             mock.patch.object(ccp4, "setup_script", lambda: None), \
             mock.patch.object(ccp4, "already_sourced", lambda: True):
         ccp4.run(["true"])
@@ -725,7 +725,7 @@ def test_ccp4_programs_run_single_threaded_unless_the_caller_says_otherwise():
         assert seen["env"].get(v) == "1", v
 
     # The caller keeps the override.
-    with mock.patch.object(ccp4.subprocess, "run", _fake_run), \
+    with mock.patch.object(ccp4.process_tree, "run", _fake_run), \
             mock.patch.object(ccp4, "setup_script", lambda: None), \
             mock.patch.object(ccp4, "already_sourced", lambda: True):
         ccp4.run(["true"], extra_env={"OMP_NUM_THREADS": "8"})
@@ -748,7 +748,7 @@ def test_an_inherited_thread_setting_is_not_overridden():
         return _R()
 
     with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "4"}), \
-            mock.patch.object(ccp4.subprocess, "run", _fake_run), \
+            mock.patch.object(ccp4.process_tree, "run", _fake_run), \
             mock.patch.object(ccp4, "setup_script", lambda: None), \
             mock.patch.object(ccp4, "already_sourced", lambda: True):
         ccp4.run(["true"])

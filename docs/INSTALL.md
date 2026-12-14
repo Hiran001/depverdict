@@ -146,6 +146,15 @@ the program exits. `$DEPVERDICT_CCP4_SCR` names a directory to use
 instead, which is not removed. A `CCP4_SCR` already set in the shell is
 not used.
 
+**Time limits.** Each CCP4 and Phenix program runs under a time limit,
+two hours for a refinement. At the limit the program and every process it
+started are ended, not only the program the package started: refmacat,
+for example, is a Python wrapper that runs refmac5 as its child. The
+programs stay in the caller's process group, so a signal sent to that
+group from outside (Ctrl-C, `timeout`, `kill -- -PGID`) reaches them as
+well. `$DEPVERDICT_PROGRAM_TIME_LIMIT`, a number of seconds, caps every
+program's limit; the test suite sets it to 600.
+
 **When CCP4 is absent,** `--doctor` prints
 `CCP4 (not found; NOT required for depverdict, only for refinement)` and
 lists each capability that needs it as `NO` with the missing program

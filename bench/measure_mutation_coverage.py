@@ -35,6 +35,7 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -620,11 +621,43 @@ def _run_suite(suite: str, d) -> tuple:
             f"script {first[1]}; pytest {second[1]}")
 
 
+def run_in_own_session(argv, *, timeout, cwd=None, env=None):
+    """`subprocess.run(argv, capture_output=True, text=True, timeout=...)`
+    with the child started in a session of its own, and every process in
+    that session's process group killed at the time limit or on any
+    exception while waiting.
+
+    `subprocess.run` kills the process it started and nothing else. A
+    suite that runs REFMAC starts it as a child of the suite's
+    interpreter, so killing the interpreter alone leaves REFMAC running,
+    reparented, with nothing waiting for it; one that hangs keeps a core
+    busy indefinitely. The package starts every CCP4 and Phenix program
+    in its caller's process group (`depverdict.process_tree`), so the
+    group is the suite and everything it started. Standard input is
+    /dev/null: a process in a session of its own has no terminal to read.
+    """
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, cwd=cwd, env=env,
+                          start_new_session=True) as p:
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except BaseException:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            p.wait()
+            raise
+        return subprocess.CompletedProcess(p.args, p.poll(), out, err)
+
+
 def _invoke(argv, d, env, cannot) -> tuple:
-    """(verdict, detail) for one invocation of one suite."""
+    """(verdict, detail) for one invocation of one suite. At
+    `SUITE_TIMEOUT` the suite and every process it started are killed
+    (`run_in_own_session`)."""
     try:
-        r = subprocess.run(argv, cwd=d, capture_output=True, text=True,
-                           timeout=SUITE_TIMEOUT, env=env)
+        r = run_in_own_session(argv, cwd=d, timeout=SUITE_TIMEOUT, env=env)
     except subprocess.TimeoutExpired:
         return ("timeout", f"no result in {SUITE_TIMEOUT}s")
     return (classify_exit(r.returncode, cannot), f"exit {r.returncode}")

@@ -252,6 +252,9 @@ SUBPROCESS_RUNNERS = frozenset({
     ("subprocess", "getoutput"), ("subprocess", "getstatusoutput"),
     ("os", "execve"), ("os", "execvpe"), ("os", "spawnve"),
     ("os", "posix_spawn"), ("os", "posix_spawnp"),
+    # The package's own runner, which `ccp4.py` and `phenix.py` start
+    # every program through, imported as `from . import process_tree`.
+    ("process_tree", "run"),
 })
 
 #: The modules permitted to start a program, each with the reason. A
@@ -263,6 +266,10 @@ DECLARED_EGRESS = {
         "the generic runner for a locally installed Phenix program",
     "depverdict/ccp4.py":
         "the generic runner for a locally installed CCP4 program",
+    "depverdict/process_tree.py":
+        "starts the program for ccp4.py and phenix.py and ends its whole "
+        "process tree at its time limit; where /proc is absent it runs "
+        "`ps` to list the processes",
     "depverdict/setup_cmd.py":
         "version probes, to report what this machine has",
     "depverdict/advise/reference.py":
@@ -304,6 +311,9 @@ PLANTED_RUNNER_FORMS = (
     # Two of the further spellings in SUBPROCESS_RUNNERS.
     "import subprocess\nsubprocess.getoutput('x')",
     "import os\nos.execve('x', [], {})",
+    # The package's runner, bound by a relative from-import of the module.
+    "from . import process_tree\nprocess_tree.run(['x'])",
+    "from depverdict import process_tree as pt\npt.run(['x'])",
 )
 
 
@@ -350,6 +360,11 @@ def modules_that_start_a_program(root: pathlib.Path) -> dict:
                         if al.name in runner_attrs.get(node.module, ()):
                             direct[al.asname or al.name] = (
                                 f"{node.module}.{al.name}")
+                # `from . import process_tree` binds the runner module
+                # itself, so its calls carry the module's local name.
+                for al in node.names:
+                    if al.name in runner_mods:
+                        alias_of[al.asname or al.name] = al.name
 
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):

@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import json
 import pathlib
-import subprocess
 import sys
 import tempfile
 
@@ -37,6 +36,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import gemmi  # noqa: E402
 
+from depverdict import process_tree  # noqa: E402
 from depverdict.ligand import inventory as inv  # noqa: E402
 from depverdict.refine import refmac, waters  # noqa: E402
 
@@ -255,8 +255,8 @@ def check_cli_can_review_and_prune(fx: dict, maps: str,
     cmd = [sys.executable, "-I", "-m", "depverdict.cli",
            fx["model"], "--waters", "--maps", maps, "--prune-waters",
            "--out-dir", str(out)]
-    pr = subprocess.run(cmd, capture_output=True, text=True, timeout=1800,
-                        cwd=str(ROOT))
+    # At the time limit the command and any program it started both end.
+    pr = process_tree.run(cmd, timeout=1800, cwd=str(ROOT))
     assert pr.returncode == 0, \
         f"exited {pr.returncode}\n{pr.stdout}\n{pr.stderr}"
     for needed in ("KEEP", "REVIEW", "REMOVE", "wrote ", "polymer residues",
