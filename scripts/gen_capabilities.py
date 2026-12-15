@@ -84,9 +84,20 @@ def _budget_figures():
             f"any kind.")
 
 
+def _r_free_bar_figures():
+    """The bar on R-free against the run's input, its default and its
+    ceiling, read from the module that applies them."""
+    from depverdict.refine import cycle as _cycle
+    return (f" The shipped default is "
+            f"`{_cycle.R_FREE_AGAINST_INPUT_MAX_RISE:.4f}`, and a value from "
+            f"`0` to `{_cycle.r_free_max_rise_ceiling():.4f}`, the archive "
+            f"comparison's own R-free tolerance, is accepted.")
+
+
 #: A sentence appended to a command-line option's row, built from the code
 #: that defines the figures it states, so the row changes when they do.
-FLAG_FIGURES = {"--max-cycles": _budget_figures}
+FLAG_FIGURES = {"--max-cycles": _budget_figures,
+                "--r-free-max-rise": _r_free_bar_figures}
 
 
 def first_sentence(text, limit=240):

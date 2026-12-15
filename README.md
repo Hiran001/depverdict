@@ -529,6 +529,52 @@ can run between that many cycles and the ceiling above. Comparing arms at
 equal effort therefore means comparing the cycles each arm ran,
 `cycles_run` in its run record, as well as the budget in its registration.
 
+**The bar on R-free against the run's input can be set.** Every cycle the
+loop keeps, whatever the operation, may raise the R-free of the run's input
+(or of the model named by `--compare-to`) by at most this bar, as the
+package's own REFMAC measures both models. The default is `0.0005`
+(`R_FREE_AGAINST_INPUT_MAX_RISE` in `depverdict/refine/cycle.py`).
+`--r-free-max-rise VALUE` sets it for `--improve` and `--end-to-end`, and
+the `improve` and `end_to_end` tools take it as `r_free_max_rise`. A value
+from `0` to `0.0020`, the archive comparison's own R-free tolerance
+(`endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`), is accepted at no more than
+four decimals, the precision the rise is compared at. Anything else is
+refused before anything runs, and nothing is written. `0` allows no rise.
+Given to any other action the option is refused, because it would have no
+effect there.
+
+```bash
+./.venv/bin/depverdict model.cif --sf data.mtz --maps maps.mtz \
+    --validation-report report.xml --improve --out-dir run_relaxed \
+    --r-free-max-rise 0.0015
+```
+
+When to relax it:
+
+| situation | bar |
+|---|---|
+| a well refined model, or a run to be compared with runs at the default | the default, `0.0005` |
+| a poorly refined model, where useful corrections may each cost a little R-free | up to `0.0020` |
+
+The default sits below the run-to-run variation of the R-free this loop
+measures. On repeat runs of identical code on identical input, single
+cycles near the bar rose by amounts that differed by `0.0001` to `0.0002`
+between runs, so one run kept a cycle at `+0.0005` that another rolled
+back at `+0.0006`. On one entry run three times, the final R-free values
+differed by up to `0.0014`. A relaxed bar keeps more cycles. Its cost is
+the archive's own recalculation, which uses its own program run: rises
+measured here at `+0.0003` to `+0.0016` have been reported by the archive
+at `+0.0023` to `+0.0026`, past its comparison tolerance.
+
+The bar is recorded wherever a decision rests on it. The run record
+carries it under `r_free_max_rise`, with the default, the most allowed and
+whether the run's value differs from the default. `cycle_registration.json`
+registers the criteria at that bar, every row of `decision_log.jsonl`
+carries it, and each verdict's `r_free_against_input_bar` names the bar it
+applied. Where it differs from the default, the command's summary, the
+tool's reply and `DECISION_LOG.md` state it. A run directory registered
+under one bar is refused when a run under another is started in it.
+
 #### A report paired with the wrong model
 
 `sample_validation.xml` describes a different model by design. It names
@@ -1091,7 +1137,10 @@ still stops the chain before any edit.
   The count gates the 20 standard amino acids; nucleic acid is outside it,
   and the run record says how many nucleotide residues it did not gate.
   Every cycle the loop keeps, whatever the operation, may raise the R-free
-  of the run's input by at most `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`,
+  of the run's input by at most the run's bar: by default
+  `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`, `0.0005`, and up to
+  `0.0020` where `--r-free-max-rise` sets it (when to relax it is under
+  [Tutorial on generated fixtures](#tutorial-on-generated-fixtures)),
   as the package's own REFMAC measures both models; where either R-free was
   not measured that bar is not applied, and the run record lists the cycle
   under `r_free_bar_not_applied_on_kept_cycles`. The loop adds water only to

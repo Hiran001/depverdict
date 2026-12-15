@@ -473,7 +473,7 @@ Each branch asks one question of the state record and returns a recommendation, 
 
 ## How it is run
 
-Two surfaces, **89** command-line options and **47** tools over the Model Context Protocol. A capability on one and not the other is declared as such, with its reason, and a control compares the two.
+Two surfaces, **90** command-line options and **47** tools over the Model Context Protocol. A capability on one and not the other is declared as such, with its reason, and a control compares the two.
 
 ### Command line
 
@@ -539,6 +539,7 @@ Two surfaces, **89** command-line options and **47** tools over the Model Contex
 | `--out-dir` | where writes go. |
 | `--paired-refinement` | settle a resolution-limit question. |
 | `--prune-waters` | with --waters, write a copy of the model with the REMOVE waters deleted. |
+| `--r-free-max-rise` | the most a cycle of the decision loop that --improve and --end-to-end run may raise the R-free of the run's input and still be kept, as the package's own REFMAC measures both. The shipped default is `0.0005`, and a value from `0` to `0.0020`, the archive comparison's own R-free tolerance, is accepted. |
 | `--real-space` | refit each flagged side chain to the DENSITY by rotating its torsions continuously, and report what the map says about the result. |
 | `--reference-sequence` | the construct's own sequence as FASTA, to compare the deposition against something it did not produce. |
 | `--refine` | refine the model against --sf with REFMAC5, writing only inside --out-dir. |

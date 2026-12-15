@@ -83,7 +83,9 @@ module accepts is a cycle worth submitting, not a cycle shown to be good.
 """
 from __future__ import annotations
 
+import copy as _copy
 import json
+import math
 import pathlib
 import re
 
@@ -271,6 +273,16 @@ R_FREE_AGAINST_INPUT_KEY = "r_free_against_run_input"
 #: a model can differ from this package's: rises measured here at +0.0003
 #: to +0.0016 have been reported by the archive at +0.0023 to +0.0026. A
 #: rise of exactly this much, at the printed precision, keeps the cycle.
+#:
+#: This is the default. A run may set its own bar (`r_free_max_rise` on
+#: `judge`, `driver.iterate`, `driver.run` and `endtoend.chain`, the
+#: `--r-free-max-rise` option, and the server's `improve` and `end_to_end`
+#: tools), from 0 up to `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`
+#: (`resolve_r_free_max_rise`). The default sits below the run-to-run
+#: variation of REFMAC's R-free on identical input, so a cycle that
+#: rises by about the bar may be kept in one run and rolled back in the
+#: next; a bar raised toward the archive tolerance lets more cycles be
+#: kept, at the cost the archive's own recalculation above describes.
 R_FREE_AGAINST_INPUT_MAX_RISE = 0.0005
 
 #: The claim an operation declares when it corrects the model toward the
@@ -338,6 +350,84 @@ ZONE_CONTACT_MOVED_EPS = 1.0e-4
 #: the subtraction.
 CLASHSCORE_DECIMALS = 2
 R_FREE_DECIMALS = 4
+
+
+def r_free_max_rise_ceiling() -> float:
+    """The highest bar on R-free against the run's input a run may set.
+
+    The archive comparison's own R-free tolerance,
+    `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`, read from there rather than
+    restated, so the two cannot diverge.
+    """
+    from .. import endtoend as _e2e
+    return float(_e2e.ARCHIVE_TOLERANCE["DCC_Rfree"])
+
+
+def resolve_r_free_max_rise(value=None) -> float:
+    """The bar on R-free against the run's input that a run applies.
+
+    `None` returns the default, `R_FREE_AGAINST_INPUT_MAX_RISE`. A value
+    given is accepted from 0 up to `r_free_max_rise_ceiling()`, both ends
+    included, written to at most `R_FREE_DECIMALS` decimals: the rise is
+    rounded to that precision before it is compared with the bar, so a
+    finer bar would act as the printed value below it. Anything else
+    raises `ValueError` naming the range, so a caller refuses it before
+    anything runs. A boolean, a string that is not a number, NaN and an
+    infinity are refused.
+    """
+    if value is None:
+        return R_FREE_AGAINST_INPUT_MAX_RISE
+    ceiling = r_free_max_rise_ceiling()
+    allowed = (f"The bar on R-free against the run's input "
+               f"(r_free_max_rise, --r-free-max-rise) is accepted from 0 to "
+               f"{ceiling:.4f}, the archive comparison's own R-free "
+               f"tolerance, at no more than {R_FREE_DECIMALS} decimals; the "
+               f"default is {R_FREE_AGAINST_INPUT_MAX_RISE:.4f}")
+    if isinstance(value, bool):
+        raise ValueError(f"r_free_max_rise={value!r} is not a number. "
+                         f"{allowed}")
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"r_free_max_rise={value!r} is not a number. "
+                         f"{allowed}") from None
+    if not math.isfinite(v) or not (0.0 <= v <= ceiling):
+        raise ValueError(f"r_free_max_rise={value!r} is outside the "
+                         f"allowed range. {allowed}")
+    if round(v, R_FREE_DECIMALS) != v:
+        raise ValueError(
+            f"r_free_max_rise={value!r} has more than {R_FREE_DECIMALS} "
+            f"decimals. A rise is compared with the bar at "
+            f"{R_FREE_DECIMALS} decimals, so this bar would act as "
+            f"{math.floor(v * 10 ** R_FREE_DECIMALS) / 10 ** R_FREE_DECIMALS:.{R_FREE_DECIMALS}f}. "
+            f"{allowed}")
+    return 0.0 if v == 0 else v
+
+
+def r_free_max_rise_record(value=None) -> dict:
+    """The bar a run applies, as the run record and the registration carry
+    it: the value in force, the default, the ceiling, and whether the
+    caller gave a value and whether it differs from the default."""
+    bar = resolve_r_free_max_rise(value)
+    return {"value": bar,
+            "default": R_FREE_AGAINST_INPUT_MAX_RISE,
+            "ceiling": r_free_max_rise_ceiling(),
+            "compared_at_decimals": R_FREE_DECIMALS,
+            "given_by_the_caller": value is not None,
+            "differs_from_the_default": bar != R_FREE_AGAINST_INPUT_MAX_RISE}
+
+
+def r_free_max_rise_statement(record) -> str | None:
+    """The sentence a run's summary carries where its bar on R-free against
+    the run's input differs from the default, read from the record
+    `r_free_max_rise_record` returns; None where it is the default or no
+    record was given."""
+    if not isinstance(record, dict) \
+            or not record.get("differs_from_the_default"):
+        return None
+    return ("the bar on R-free against the run's input was %.4f for this "
+            "run, not the default %.4f (the most allowed is %.4f)"
+            % (record["value"], record["default"], record["ceiling"]))
 
 #: The verdict keys of the version 10 rule's four deciding comparisons, in
 #: the order they are printed, with the words a reason names each by.
@@ -752,10 +842,34 @@ def refinement_rule(before: dict, after: dict,
                 and total.get("before") == total.get("after")
                 and not (rfree.get("change") or 0.0) < 0)}
 
+def _against_input_criterion(bar: float) -> str:
+    """The registered statement of the bar on R-free against the run's
+    input, at `bar`."""
+    return (
+        "FOR EVERY OPERATION, AND DECIDING (criteria version 14): the "
+        "R-free of the cycle's result is no more than %.4f above the "
+        "R-free of the run's input, both measured by the package's own "
+        "zero-cycle refinement program run and compared at %d decimals; "
+        "a rise of exactly %.4f keeps the cycle. No rule that demotes a "
+        "verdict to advisory applies to it, so it decides a standard-"
+        "geometry correction, a correction toward the declared "
+        "component and a refinement alike. Where R-free was not "
+        "measured on the input or on the result, and where the two "
+        "were read by the refinement program in different file forms "
+        "(one through a PDB-format copy, `against_input"
+        "[\"not_comparable\"]`), the bar is NOT APPLIED: the cycle is "
+        "judged by the other criteria, and "
+        "`r_free_against_input_bar` records that the bar was not "
+        "applied and why"
+        % (bar, R_FREE_DECIMALS, bar))
+
+
 #: Registered before any cycle runs, and emitted into the run directory
 #: so a reader can tell what was decided in advance from what was
 #: decided after seeing numbers. Changing one of these invalidates every
-#: run recorded under the old values, which `register()` stamps.
+#: run recorded under the old values, which `register()` stamps. These
+#: are the criteria at the default bar on R-free against the run's input;
+#: `criteria()` gives them at the bar a run sets.
 CRITERIA = {
     "criteria_version": CRITERIA_VERSION,
     "accept_a_cycle_when": {
@@ -835,24 +949,8 @@ CRITERIA = {
                    "with the input that could not be made, because R-free "
                    "was not measured on one of the two, is reported as NOT "
                    "COMPARED on the cycle's verdict and is not a pass"),
-        R_FREE_AGAINST_INPUT_KEY: (
-            "FOR EVERY OPERATION, AND DECIDING (criteria version 14): the "
-            "R-free of the cycle's result is no more than %.4f above the "
-            "R-free of the run's input, both measured by the package's own "
-            "zero-cycle refinement program run and compared at %d decimals; "
-            "a rise of exactly %.4f keeps the cycle. No rule that demotes a "
-            "verdict to advisory applies to it, so it decides a standard-"
-            "geometry correction, a correction toward the declared "
-            "component and a refinement alike. Where R-free was not "
-            "measured on the input or on the result, and where the two "
-            "were read by the refinement program in different file forms "
-            "(one through a PDB-format copy, `against_input"
-            "[\"not_comparable\"]`), the bar is NOT APPLIED: the cycle is "
-            "judged by the other criteria, and "
-            "`r_free_against_input_bar` records that the bar was not "
-            "applied and why"
-            % (R_FREE_AGAINST_INPUT_MAX_RISE, R_FREE_DECIMALS,
-               R_FREE_AGAINST_INPUT_MAX_RISE)),
+        R_FREE_AGAINST_INPUT_KEY: _against_input_criterion(
+            R_FREE_AGAINST_INPUT_MAX_RISE),
         "declared_composition": (
             "FOR A CORRECTION TOWARD THE DECLARED COMPONENT, AND DECIDING "
             "ONLY THERE, judged against its PAIRED TWIN: the cycle's input "
@@ -1073,6 +1171,38 @@ CRITERIA = {
                            "wwPDB report and are not it"),
 }
 
+
+def criteria(r_free_max_rise=None) -> dict:
+    """The criteria a run registers and is judged by, at its bar on R-free
+    against the run's input.
+
+    At the default bar this is `CRITERIA` itself. At another bar the
+    statement of that criterion and the R-free policy state the bar the
+    run was given, with the default beside it, so the registration and
+    the readable log describe the bar the run applied, and `register`
+    refuses to continue a run directory under a different bar. A bar
+    outside the allowed range raises `ValueError`
+    (`resolve_r_free_max_rise`).
+    """
+    bar = resolve_r_free_max_rise(r_free_max_rise)
+    if bar == R_FREE_AGAINST_INPUT_MAX_RISE:
+        return CRITERIA
+    c = _copy.deepcopy(CRITERIA)
+    c["accept_a_cycle_when"][R_FREE_AGAINST_INPUT_KEY] = (
+        _against_input_criterion(bar)
+        + ". The bar is the one this run was given (`r_free_max_rise`); "
+          "the default is %.4f" % R_FREE_AGAINST_INPUT_MAX_RISE)
+    name = "`R_FREE_AGAINST_INPUT_MAX_RISE`"
+    policy = c["r_free_policy"]
+    if policy.count(name) != 1:
+        raise RuntimeError(
+            "the R-free policy no longer names %s once, so the bar this "
+            "run was given cannot be stated in it" % name)
+    c["r_free_policy"] = policy.replace(
+        name, "%.4f (the bar this run was given; the default, %s, is %.4f)"
+        % (bar, name, R_FREE_AGAINST_INPUT_MAX_RISE))
+    return c
+
 #: Every criterion, as data, so the judge walks a table rather than
 #: carrying a branch per quantity. A criterion added to `CRITERIA` and
 #: not added here would go unevaluated, which a control asserts against,
@@ -1216,8 +1346,9 @@ MEASURES = (
                      "state.JUDGING_QUANTITIES"
                      "['global_fit.recalculated.r_free'] of each"),
      "evaluated_by": (
-         "the against-input branch of `judge`, because its bar is "
-         "`R_FREE_AGAINST_INPUT_MAX_RISE` against a model the cycle did "
+         "the against-input branch of `judge`, because its bar is the "
+         "run's `r_free_max_rise` (by default "
+         "`R_FREE_AGAINST_INPUT_MAX_RISE`) against a model the cycle did "
          "not start from, and it is evaluated after the rules that demote "
          "a verdict to advisory so that it decides for every operation"),
      "selects_for_operations": (),
@@ -1356,25 +1487,36 @@ class CycleAborted(RuntimeError):
     """A cycle could not be completed, so nothing is concluded from it."""
 
 
-def register(out_dir: str, model: str, mtz: str, **extra) -> dict:
+def register(out_dir: str, model: str, mtz: str, *,
+             r_free_max_rise=None, **extra) -> dict:
     """Write the criteria to disk before the first cycle runs.
 
     A criterion that exists only in the code that applies it is a
     criterion a reader cannot tell was fixed in advance.
+
+    `r_free_max_rise` is the run's bar on R-free against the run's input
+    (`resolve_r_free_max_rise`; `None` is the default). The criteria are
+    registered at that bar (`criteria`) and the bar is recorded under
+    `r_free_max_rise`, so a run continued in the same directory under a
+    different bar is refused as a change of criteria.
     """
+    crit = criteria(r_free_max_rise)
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     reg = {"what_this_is": "criteria registered before any cycle ran",
-           "criteria": CRITERIA, "clash_overlap_A": CLASH,
+           "criteria": crit, "clash_overlap_A": CLASH,
            "max_cycles": MAX_CYCLES, "model": str(model), "mtz": str(mtz),
+           "r_free_max_rise": r_free_max_rise_record(r_free_max_rise),
            **extra}
     p = out / "cycle_registration.json"
     if p.exists():
         prior = json.loads(p.read_text())
-        if prior.get("criteria") != CRITERIA:
+        if prior.get("criteria") != crit:
             raise CycleAborted(
                 f"{p} registers criteria that differ from the ones in this "
-                f"code. A run cannot be continued under changed criteria: "
+                f"code at this run's bar on R-free against the run's input "
+                f"({resolve_r_free_max_rise(r_free_max_rise):.4f}). A run "
+                f"cannot be continued under changed criteria: "
                 f"start a new directory, or state which run the old one was.")
     p.write_text(json.dumps(reg, indent=2) + "\n")
     return reg
@@ -1991,7 +2133,8 @@ def judge(before: dict, after: dict,
           paired_twin: dict | None = None,
           zone_contacts: dict | None = None,
           zone_geometry: dict | None = None,
-          standard_geometry_count: dict | None = None) -> dict:
+          standard_geometry_count: dict | None = None,
+          r_free_max_rise: float | None = None) -> dict:
     """Accept or reject one cycle, on quantities the refit did not optimise.
 
     Every verdict and every reason is computed from the two measurements
@@ -2080,7 +2223,15 @@ def judge(before: dict, after: dict,
     `ZONE_COLLATERAL_Z` to past it. A count or a measurement that was not
     made, including the other argument being absent, leaves the cycle NOT
     JUDGED with the reason.
+
+    `r_free_max_rise` is the bar on R-free against the run's input
+    (`against_input`), from 0 up to `endtoend.ARCHIVE_TOLERANCE
+    ['DCC_Rfree']`. `None` applies the default,
+    `R_FREE_AGAINST_INPUT_MAX_RISE`. A value outside that range raises
+    `ValueError` before anything is judged. The bar applied is recorded
+    under `r_free_against_input_bar["bar"]`, beside the default.
     """
+    _bar = resolve_r_free_max_rise(r_free_max_rise)
     if declared_composition is not None and (refinement
                                              or standard_geometry):
         raise ValueError(
@@ -2520,8 +2671,8 @@ def judge(before: dict, after: dict,
     # read as past it through the binary representation of the
     # subtraction.
     _rk = R_FREE_AGAINST_INPUT_KEY
-    _bar = R_FREE_AGAINST_INPUT_MAX_RISE
-    bar_record = {"bar": _bar, "applied": False, "rise": None,
+    bar_record = {"bar": _bar, "default": R_FREE_AGAINST_INPUT_MAX_RISE,
+                  "applied": False, "rise": None,
                   "input": (against_input or {}).get("before"),
                   "result": (against_input or {}).get("after"),
                   "why_not_applied": None}
@@ -2656,8 +2807,7 @@ def judge(before: dict, after: dict,
                           "the cycle's input reported, and against the "
                           "run's input it rises by no more than %.4f"
                           % (ZONE_COLLATERAL_Z, ZONE_CONTACT_BAR,
-                             ZONE_CONTACT_DEEPEN_A,
-                             R_FREE_AGAINST_INPUT_MAX_RISE)
+                             ZONE_CONTACT_DEEPEN_A, _bar)
                           if standard_geometry
                           and (zone_record is not None
                                or geometry_record is not None)
@@ -2665,8 +2815,7 @@ def judge(before: dict, after: dict,
                           "a standard-geometry correction: no geometry "
                           "criterion got worse; R-free against the cycle's "
                           "input reported, and against the run's input it "
-                          "rises by no more than %.4f"
-                          % R_FREE_AGAINST_INPUT_MAX_RISE
+                          "rises by no more than %.4f" % _bar
                           if standard_geometry else
                           "a local correction: no criterion the operation "
                           "does not optimise got worse"),

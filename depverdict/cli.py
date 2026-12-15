@@ -43,6 +43,22 @@ def _cycle_budget(raw: str) -> int:
     return n
 
 
+def _r_free_max_rise(raw: str) -> float:
+    """`--r-free-max-rise`, refusing a value outside the allowed range.
+
+    The range and the precision are `cycle.resolve_r_free_max_rise`'s, so
+    the command line refuses what every other route refuses, before
+    anything is read or written. An empty value is refused rather than
+    read as the default: omitting the option requests the default, and an
+    empty value may equally be an unset shell variable.
+    """
+    from .refine import cycle as _cycle
+    try:
+        return _cycle.resolve_r_free_max_rise(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
 def _refine_text(res: dict, refused=None) -> str:
     """Render a refinement result. Every number is read from `res`; nothing
     about whether the refinement was an improvement is asserted here."""
@@ -143,6 +159,7 @@ class _VersionAction(argparse.Action):
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .refine import cycle as _cycle_bar
     ap = argparse.ArgumentParser(
         # Abbreviated flags are disabled. argparse otherwise accepts
         # any unique prefix, and the consent flag is long so that it
@@ -412,6 +429,37 @@ def main(argv: list[str] | None = None) -> int:
                          "The default is the registered budget. A run "
                          "that stops on the budget says so, which is "
                          "different from converging.")
+    # The first sentence carries no figure, because scripts/
+    # gen_capabilities.py renders it into CAPABILITIES.md from the constant
+    # parts of this text and appends the figures from the code.
+    ap.add_argument("--r-free-max-rise", dest="r_free_max_rise",
+                    type=_r_free_max_rise, default=None, metavar="VALUE",
+                    help="the most a cycle of the decision loop that "
+                         "--improve and --end-to-end run may raise the "
+                         "R-free of the run's input and still be kept, as "
+                         "the package's own REFMAC measures both. "
+                         f"The default is "
+                         f"{_cycle_bar.R_FREE_AGAINST_INPUT_MAX_RISE:.4f}; "
+                         f"a value from 0 to "
+                         f"{_cycle_bar.r_free_max_rise_ceiling():.4f}, the "
+                         f"archive comparison's own R-free tolerance, is "
+                         f"accepted, at no more than "
+                         f"{_cycle_bar.R_FREE_DECIMALS} decimals, and "
+                         f"anything else is refused before anything runs, "
+                         f"as is the option on any other action. "
+                         f"The default sits below the run-to-run variation "
+                         f"of the R-free this loop measures with REFMAC, "
+                         f"so on repeat runs of identical code and input a "
+                         f"cycle that rises by about the bar can be kept in "
+                         f"one run and rolled back in the next. For a "
+                         f"poorly refined model the bar may be relaxed up "
+                         f"to {_cycle_bar.r_free_max_rise_ceiling():.4f}. "
+                         f"More cycles are then kept, and a rise allowed "
+                         f"here can be reported by the archive's own "
+                         f"recalculation as a larger one. The value is "
+                         f"recorded in the run record and on every row of "
+                         f"the decision log, and the summary states it "
+                         f"where it differs from the default.")
     ap.add_argument("--what-do-i-need", dest="what_needed",
                     action="store_true",
                     help="list what a depositor still has to supply, "
@@ -1003,6 +1051,18 @@ def main(argv: list[str] | None = None) -> int:
                   f"run --identify with it and --out-dir, then --improve "
                   f"on the copy it writes.", file=sys.stderr)
             return 2
+    # `--r-free-max-rise` is the decision loop's bar, read by --improve and
+    # --end-to-end. Elsewhere it would be accepted and have no effect, so
+    # it is refused, as `--decline` is. Zero is a value, so the test is
+    # against None.
+    if (getattr(a, "r_free_max_rise", None) is not None
+            and not getattr(a, "improve", False)
+            and not getattr(a, "end_to_end", False)):
+        print("depverdict: --r-free-max-rise is the decision loop's bar on "
+              "R-free against the run's input, read by --improve and "
+              "--end-to-end, and by no other action. Nothing was done. "
+              "Pass it to one of those.", file=sys.stderr)
+        return 2
     _chosen = sorted(k for k, v in _ACTIONS.items() if v)
     if len(_chosen) > 1:
         print(f"depverdict: {', '.join(_chosen)} are separate actions and "
@@ -1136,6 +1196,8 @@ def main(argv: list[str] | None = None) -> int:
                 report_before=(getattr(a, "valreport", "") or ""),
                 ligand_identity=_named_ids or None,
                 ligand_name=_names or None,
+                # None when not given, which is the default bar.
+                r_free_max_rise=getattr(a, "r_free_max_rise", None),
                 # Omitted when not given, so the module's own default
                 # stays the single place the default is declared.
                 **({} if not getattr(a, "maps_policy", None)
@@ -1168,6 +1230,10 @@ def main(argv: list[str] | None = None) -> int:
                   f"{got['fetch_bound']} permitted")
             for st in got.get("steps", []):
                 print(f"  {st}")
+            _bar_said = _cycle_bar.r_free_max_rise_statement(
+                (got.get("local_loop") or {}).get("r_free_max_rise"))
+            if _bar_said:
+                print(f"  {_bar_said}")
             if (got.get("local_loop") or {}).get("ran"):
                 from .orchestrate import questions as _questions
                 print()
@@ -1308,7 +1374,10 @@ def main(argv: list[str] | None = None) -> int:
                            # on, so that a refinement proposed by the loop
                            # has it for a component the monomer library
                            # lacks.
-                           libin=(getattr(a, "libin", "") or None))
+                           libin=(getattr(a, "libin", "") or None),
+                           # None when not given, which is the default bar.
+                           r_free_max_rise=getattr(a, "r_free_max_rise",
+                                                   None))
         except FileNotFoundError as e:
             print(f"depverdict: no such file: {e}", file=sys.stderr)
             return 2
@@ -1339,6 +1408,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {res['stop_detail']}")
             if _why.get("because"):
                 print(f"  WHY: {_why['because']}")
+            _bar_said = _cycle_bar.r_free_max_rise_statement(
+                res.get("r_free_max_rise"))
+            if _bar_said:
+                print(f"  {_bar_said}")
             print(f"  execution       : {_status['execution']}")
             if _status.get("execution_why"):
                 print(f"    {_status['execution_why']}")

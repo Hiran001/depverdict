@@ -2328,7 +2328,8 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             state_input: dict | None = None,
             refinement_script: str | None = None,
             ions_admitted_for_removal=None,
-            output_name: str | None = None) -> dict:
+            output_name: str | None = None,
+            r_free_max_rise: float | None = None) -> dict:
     """One cycle: state, apply, recompute, state, judge, keep or roll back.
 
     Returns the log row. It does not raise on a failed operation: a
@@ -2353,7 +2354,13 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     the run. The directory holds that one file, because a directory holding
     a model is that model's input tree, and every measurement of the model
     writes beside it in `out_dir`.
+
+    `r_free_max_rise` is the bar on R-free against the run's input the
+    cycle is judged by (`cycle.resolve_r_free_max_rise`; `None` is the
+    default). A value outside the allowed range raises `ValueError` before
+    anything is applied. The row records the bar under `r_free_max_rise`.
     """
+    _bar = _cycle.resolve_r_free_max_rise(r_free_max_rise)
     started = time.time()
     out = pathlib.Path(out_dir)
     model_in = str(model)
@@ -2385,6 +2392,9 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         "run_id": run_id or "not stated by the caller of iterate()",
         "started": _now(),
         "criteria_version": _cycle.CRITERIA_VERSION,
+        # The bar on R-free against the run's input this cycle is judged
+        # by, on every row whether or not the judge was reached.
+        "r_free_max_rise": _bar,
         "model_in": {"path": model_in, "sha256": sha_in},
         "maps_in": str(maps) if maps else None,
         "decision": {
@@ -3184,6 +3194,7 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             resolved["record"].get("claim")),
         against_input=_against,
         declared_composition=_composition,
+        r_free_max_rise=_bar,
         **({"paired_twin": _twin} if _composition is not None else {}))
     row["verdict"] = verdict
     # Whether the bar on R-free against the run's input was applied to this
@@ -3693,6 +3704,10 @@ def _composition_why(verdict: dict, accepted: bool) -> str:
         f"the decision may not repeat on identical input. "
         if at_bar else "")
     lbar = _cycle.LOCAL_CONTACT_BAR
+    # The bar on R-free against the run's input the judge applied.
+    _rbar = (verdict.get("r_free_against_input_bar") or {}).get("bar")
+    if _rbar is None:
+        _rbar = _cycle.R_FREE_AGAINST_INPUT_MAX_RISE
     if accepted:
         worse = sorted((verdict.get("advisory") or {}))
         return (
@@ -3734,7 +3749,7 @@ def _composition_why(verdict: dict, accepted: bool) -> str:
                                             f"paired twin",
              _cycle.R_FREE_AGAINST_INPUT_KEY: (
                  f"R-free against the run's input risen by more than "
-                 f"{_cycle.R_FREE_AGAINST_INPUT_MAX_RISE:.4f}, which "
+                 f"{_rbar:.4f}, which "
                  f"decides for every operation")}
     failed = list(verdict.get("failed_criteria") or [])
     return ("the rule for a correction toward the declared component was "
@@ -3858,7 +3873,8 @@ def run(model: str, choose, out_dir: str, *,
         libin: str | None = None,
         refinement_script: str | None = None,
         compare_to: str | None = None,
-        ligand_identity: dict | None = None) -> dict:
+        ligand_identity: dict | None = None,
+        r_free_max_rise: float | None = None) -> dict:
     """Iterate until a registered stop condition fires.
 
     `choose(state, history) -> decision | None` is the caller's, and it
@@ -3901,7 +3917,18 @@ def run(model: str, choose, out_dir: str, *,
     pass, and `r_free_not_measured` in the run record carries the reason,
     naming any component REFMAC stopped on for want of a restraint
     dictionary, which the questions for the depositor then put to them.
+
+    `r_free_max_rise` is the most a kept cycle may raise the R-free of the
+    run's input (or of `compare_to`), from 0 up to
+    `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`; `None` applies the default,
+    `cycle.R_FREE_AGAINST_INPUT_MAX_RISE`. A value outside that range
+    raises `ValueError` before the run's directory is created. The bar is
+    registered with the criteria, carried on every row of the decision
+    log, recorded under `r_free_max_rise` in the run record, and stated in
+    the readable log's summary where it differs from the default.
     """
+    _bar_record = _cycle.r_free_max_rise_record(r_free_max_rise)
+    _bar = _bar_record["value"]
     out = pathlib.Path(out_dir)
     _assert_new_directory(out, str(model), reflections, maps, report)
     # A PDB-format model the converter cannot read is refused here, before
@@ -4030,7 +4057,8 @@ def run(model: str, choose, out_dir: str, *,
         driver="depverdict.orchestrate.driver.run",
         max_cycles_for_this_run=budget,
         r_free_interval=r_free_interval,
-        required_criteria=list(REQUIRE))
+        required_criteria=list(REQUIRE),
+        r_free_max_rise=r_free_max_rise)
 
     #: This run, named, because the decision log is appended to and a
     #: directory may carry more than one. `register` permits a second
@@ -4339,7 +4367,8 @@ def run(model: str, choose, out_dir: str, *,
                               if refinement_script else None),
                           ions_admitted_for_removal=_ions_admitted,
                           output_name=(f"{pathlib.Path(str(model)).stem}"
-                                       f"_iteration_{n}"))
+                                       f"_iteration_{n}"),
+                          r_free_max_rise=_bar)
         except DecisionRefused as exc:
             # A refused decision leaves a trace. `iterate` raises
             # before anything is applied, so no row exists for it,
@@ -4684,6 +4713,9 @@ def run(model: str, choose, out_dir: str, *,
         "outcomes": [r["outcome"] for r in rows],
         "stop_reason": stop,
         "stop_reason_means": _cycle.CRITERIA["stop_when"][stop],
+        # The bar on R-free against the run's input every cycle of this
+        # run was judged by, with the default and whether it differs.
+        "r_free_max_rise": _bar_record,
         # Decisions refused before anything ran. Present on every run,
         # with a count of zero where there were none, so a reader can
         # tell a run with no refusals from a record that does not carry
@@ -4917,6 +4949,8 @@ def _render(log_path, md_path, registration: dict,
                  if summary.get("rows_in_the_log_from_earlier_runs")
                  else ", the only run in this log"),
               f"- registered meaning: {summary['stop_reason_means']}",
+              *[f"- {s}" for s in [_cycle.r_free_max_rise_statement(
+                  summary.get("r_free_max_rise"))] if s],
               f"- what happened: {summary['stop_detail']}"
               + "".join(
                   f"\n- an operation raised and the run carried on: "

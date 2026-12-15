@@ -230,6 +230,9 @@ def main() -> int:
         "--decline": ("decline", "declined"),
         "--min-gain": ("min_gain",),
         "--max-cycles": ("max_cycles",),
+        # The loop's bar on R-free against the run's input, taken by
+        # `improve` and `end_to_end` under the same name.
+        "--r-free-max-rise": ("r_free_max_rise",),
         "--maps-policy": ("maps_policy",),
         "--i-am-sending-this-to-wwpdb": ("i_am_sending_this_to_wwpdb",),
         # Every input exempted as shared is listed in this dict, so

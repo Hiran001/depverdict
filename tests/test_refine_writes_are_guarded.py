@@ -26,7 +26,17 @@ The external program is not run. `find_refmac` and `ccp4.run` are replaced,
 so what is exercised is the wrapper's own writes and its refusal, which
 come before any external process.
 
-Exit status: 0 every control passed, 1 one or more failed, 2 could not run.
+Two cases need CCP4 all the same: the ordinary run and the damaged input
+let the wrapper reach the point where it builds the aligned monomer
+library (`refine.restraint_library`) from the installed CCP4's monomer
+library and geostd copy. Where those cannot be located, as on a machine
+without CCP4, the two cases are reported NOT RUN with the reason and the
+control exits 2; every other case still runs, and a failure among them
+still exits 1. A library that is located and cannot be built is not
+treated as absent: the cases run and report what happened.
+
+Exit status: 0 every control passed, 1 one or more failed, 2 every control
+that ran passed and at least one could not run.
 
 Run: ./.venv/bin/python -I tests/test_refine_writes_are_guarded.py
 """
@@ -50,6 +60,7 @@ MTZ_FIXTURE = ROOT / "tests" / "synthetic" / "synthetic.mtz"
 
 from depverdict import ccp4                                   # noqa: E402
 from depverdict.refine import refmac                          # noqa: E402
+from depverdict.refine import restraint_library               # noqa: E402
 from depverdict.safety import (ReadOnlyGuard, UnsafeDestination,  # noqa: E402
                             InputCorrupted)
 
@@ -256,6 +267,29 @@ def cli_case(tmp: pathlib.Path) -> None:
           f"digest {before[:12]} -> {after[:12]}")
 
 
+def library_unavailable() -> str | None:
+    """Why CCP4's monomer library cannot be located here, or None.
+
+    Only `LibraryUnavailable` from locating the sources counts as absent.
+    Anything that goes wrong after the sources are found is left to the
+    cases, which report it as a failure.
+    """
+    try:
+        restraint_library.sources()
+    except restraint_library.LibraryUnavailable as exc:
+        return str(exc)
+    return None
+
+
+#: The cases that reach the aligned library build, by the name each
+#: reports under.
+NEEDS_THE_LIBRARY = (
+    ("an ordinary run with no alias still completes", accepting_case, "ok"),
+    ("an input damaged by the external program is terminal",
+     external_corruption_case, "hostile"),
+)
+
+
 def main() -> int:
     if not WRITES:
         print("no destination names to check. NOT A PASS.")
@@ -264,18 +298,30 @@ def main() -> int:
         if not f.exists():
             print(f"{f} is absent, so nothing was exercised. NOT A PASS.")
             return 2
+    absent = library_unavailable()
+    not_run = []
     with tempfile.TemporaryDirectory() as td:
         root = pathlib.Path(td)
         for i, alias in enumerate(WRITES):
             one_case(root / f"case{i}", alias)
-        accepting_case(root / "ok")
-        external_corruption_case(root / "hostile")
+        for name, case, sub in NEEDS_THE_LIBRARY:
+            if absent is None:
+                case(root / sub)
+            else:
+                not_run.append(name)
+                print(f"  NOT RUN  {name}: {absent}")
         cli_case(root / "cli")
     bad = [n for n, ok, _ in results if not ok]
-    print(f"\n  {len(results) - len(bad)} of {len(results)} control(s) passed")
+    print(f"\n  {len(results) - len(bad)} of {len(results)} control(s) passed"
+          + (f", {len(not_run)} case(s) not run" if not_run else ""))
     if bad:
         print(f"  FAILED: {', '.join(bad)}")
         return 1
+    if not_run:
+        print(f"  NOT A PASS: {len(not_run)} case(s) could not run here, "
+              f"because the refinement wrapper builds its monomer library "
+              f"from CCP4's and {absent}. Every case that ran passed.")
+        return 2
     print("  every file the refinement wrapper writes is refused when it "
           "aliases a registered input, and an ordinary run is unaffected")
     return 0

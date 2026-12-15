@@ -521,6 +521,9 @@ def loop_fields(summary: dict) -> dict:
             "r_free_bar_not_applied_on_kept_cycles": list(
                 summary.get("r_free_bar_not_applied_on_kept_cycles")
                 or []),
+            # The bar on R-free against the run's input the loop applied,
+            # as the run record carries it.
+            "r_free_max_rise": summary.get("r_free_max_rise"),
             "standard_geometry_not_gated": summary.get(
                 "standard_geometry_not_gated")}
 
@@ -1966,6 +1969,7 @@ def chain(model: str,
           report_before: str = "",
           ligand_identity: dict | None = None,
           ligand_name: dict | None = None,
+          r_free_max_rise: float | None = None,
           **kwargs) -> dict:
     """Check, improve locally to saturation, and let the archive judge.
 
@@ -2025,6 +2029,12 @@ def chain(model: str,
     two stages, and the resolved pairing is recorded on the result as
     `maps_sent`. Neither request carries a map. `MAPS_POLICIES` lists
     the settings.
+
+    `r_free_max_rise` is the local loop's bar on R-free against the run's
+    input (`driver.run`); `None` is the default. A value outside the
+    allowed range is refused with `ChainRefused` before anything runs or
+    is sent. The bar applied is recorded under
+    `local_loop["r_free_max_rise"]`.
     """
     # Consent is the literal `True` and nothing else. `bool("no")`,
     # `bool("false")` and `bool("0")` are all True, so a truthiness
@@ -2041,6 +2051,14 @@ def chain(model: str,
             f"{list(MAPS_POLICIES)}, so which map coefficients each "
             f"request would carry is undeclared. Nothing has run and "
             f"nothing has been sent.")
+    # The loop's bar on R-free against the run's input is validated
+    # before anything runs, so an unusable value sends nothing.
+    from .refine import cycle as _cycle_bar
+    try:
+        _cycle_bar.resolve_r_free_max_rise(r_free_max_rise)
+    except ValueError as exc:
+        raise ChainRefused(f"{exc}. Nothing has run and nothing has been "
+                           f"sent.") from exc
 
     # A component is named one way. Two statements about one component
     # are refused before anything runs, rather than one chosen silently.
@@ -2545,7 +2563,8 @@ def chain(model: str,
                             structural_ions=structural_ions or None,
                             refinement_script=refinement_script or None,
                             compare_to=_loop_compare_to,
-                            ligand_identity=_named or None)
+                            ligand_identity=_named or None,
+                            r_free_max_rise=r_free_max_rise)
         except _drv.DriverError as _dexc:
             # The loop refused before its first cycle (a PDB-format model
             # the converter could not read, an output directory holding

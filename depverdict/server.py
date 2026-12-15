@@ -1133,11 +1133,19 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
                ligand_identity: str = "",
                ligand_name: str = "",
                as_json: bool = False,
-               i_am_sending_this_to_wwpdb: bool = False) -> str:
+               i_am_sending_this_to_wwpdb: bool = False,
+               r_free_max_rise: float | None = None) -> str:
     """The whole chain, with two archive metrics held out as the judge.
 
     `refinement_script` is the depositor's REFMAC script; the loop's
     refinement and measurements then run under its protocol.
+
+    `r_free_max_rise` is the local loop's bar on R-free against the run's
+    input, as `improve` takes it: omitted (null) for the default, otherwise
+    a value from 0 up to the archive comparison's own R-free tolerance.
+    A value outside that range is refused before anything runs or is
+    sent. The bar applied is in the record's `local_loop`, and the reply
+    states it where it differs from the default.
 
     `as_json` returns the run's record as named fields, the record the
     command line's --json prints: `verdict` (the archive's), `execution`,
@@ -1253,6 +1261,7 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
             report_before=validation_report or "",
             ligand_identity=named or None,
             ligand_name=names or None,
+            r_free_max_rise=r_free_max_rise,
             # Consent is the literal `True`, not any truthy value.
             # `bool("false")`, `bool("no")` and `bool("0")` are all
             # True, so wrapping this in bool() would pass consent to
@@ -1292,6 +1301,11 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
              f"archive fetches: {got['fetches_performed']} of "
              f"{got['fetch_bound']} permitted"]
     lines += [f"  {s}" for s in got.get("steps", [])]
+    from depverdict.refine import cycle as _cycle
+    _bar_said = _cycle.r_free_max_rise_statement(
+        (got.get("local_loop") or {}).get("r_free_max_rise"))
+    if _bar_said:
+        lines.append(f"  {_bar_said}")
     if (got.get("local_loop") or {}).get("ran"):
         from depverdict.orchestrate import questions as _questions
         lines.append("")
@@ -2567,7 +2581,8 @@ def improve(model: str, structure_factors: str, out_dir: str,
             restraint_dictionary: str = "",
             observation: str = "",
             refinement_script: str = "",
-            compare_to: str = "") -> str:
+            compare_to: str = "",
+            r_free_max_rise: float | None = None) -> str:
     """Run the decision loop. Writes into `out_dir`.
 
     A PDB-format `model` (or `compare_to`) is converted to mmCIF inside
@@ -2587,6 +2602,24 @@ def improve(model: str, structure_factors: str, out_dir: str,
     `refinement_script` is the depositor's REFMAC script. Given, the
     loop's whole-model refinement and its measurements run under its
     protocol (weights, B restraint, solvent, scaling).
+
+    `r_free_max_rise` is the most a kept cycle may raise the R-free of the
+    run's input (or of `compare_to`), as the package's own REFMAC measures
+    both. Omitted (null), the default applies,
+    `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`. A value from 0 up to the
+    archive comparison's own R-free tolerance,
+    `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`, written to at most
+    `refine.cycle.R_FREE_DECIMALS` decimals, is accepted, and anything else
+    is refused before anything runs. `0` means no rise at all. The default
+    sits below the run-to-run variation of the R-free this loop measures,
+    so on repeat runs of identical code and input a cycle that rises by
+    about the bar can be kept in one run and rolled back in the next. For
+    a poorly refined model the bar may be relaxed up to the archive
+    tolerance. More cycles are then kept, and a rise allowed here can be
+    reported by the archive's own recalculation as a larger one. The run
+    record carries the bar under `r_free_max_rise`, every row of the
+    decision log carries it, and the reply states it where it differs from
+    the default.
 
     `structural_ions` is a judgement the caller supplies. Name the
     modelled ions that are part of the structure, as a comma-separated
@@ -2658,6 +2691,13 @@ def improve(model: str, structure_factors: str, out_dir: str,
         return ("structure_factors is required: every cycle is judged on "
                 "quantities recomputed from the data, so without it "
                 "nothing could be judged and nothing is attempted.")
+    # The bar is checked before anything runs, so a value outside the
+    # allowed range writes nothing.
+    from depverdict.refine import cycle as _cycle
+    try:
+        _cycle.resolve_r_free_max_rise(r_free_max_rise)
+    except ValueError as e:
+        return f"REFUSED, nothing was run or written: {e}"
     # The package's own policy, through the chooser the command line and
     # the end-to-end chain use, so the three report one stop reason and
     # one statement of why nothing further was proposed.
@@ -2673,7 +2713,8 @@ def improve(model: str, structure_factors: str, out_dir: str,
                        libin=_one_libin(restraint_dictionary) or None,
                        refinement_script=refinement_script or None,
                        compare_to=compare_to or None,
-                       observation=observation or None)
+                       observation=observation or None,
+                       r_free_max_rise=r_free_max_rise)
     except FileNotFoundError as e:
         return f"No such file: {e}"
     except _drv.DecisionRefused as e:
@@ -2690,6 +2731,9 @@ def improve(model: str, structure_factors: str, out_dir: str,
         out.append(f"  {res['stop_detail']}")
     if why.get("because"):
         out.append(f"  WHY: {why['because']}")
+    _bar_said = _cycle.r_free_max_rise_statement(res.get("r_free_max_rise"))
+    if _bar_said:
+        out.append(f"  {_bar_said}")
     out.append(f"  execution       : {_status['execution']}   "
                f"exit: {_status['exit']}")
     if _status.get("execution_why"):
