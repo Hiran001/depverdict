@@ -43,6 +43,10 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
+#: The guide the README points to for its detail. The figures moved there
+#: with the sections that state them, so a run on this checkout reads the
+#: README and the guide as one text.
+GUIDE = ROOT / "GUIDE.md"
 PY_BIN = str(ROOT / ".venv" / "bin" / "python")
 
 
@@ -343,6 +347,7 @@ def main(readme: pathlib.Path = None, claims=None, retired=None) -> int:
     claim list. A control that could only run against the real README
     would exercise whichever branch this checkout happens to be in.
     """
+    guide = GUIDE if readme is None else None
     readme = README if readme is None else readme
     claims = CLAIMS if claims is None else claims
     retired = RETIRED if retired is None else retired
@@ -351,6 +356,12 @@ def main(readme: pathlib.Path = None, claims=None, retired=None) -> int:
         print("NOT A PASS: nothing was checked.")
         return 2
     text = readme.read_text()
+    if guide is not None:
+        if guide.exists():
+            text += "\n\n" + guide.read_text()
+            print(f"  read {readme.name} and {guide.name} as one text")
+        else:
+            print(f"  {guide.name} is absent: only {readme.name} was read")
 
     # A claim that is not compared falls into one of three classes, counted
     # separately. RETIRED: the README does not state it and the claim is

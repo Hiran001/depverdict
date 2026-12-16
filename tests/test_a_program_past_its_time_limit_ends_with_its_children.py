@@ -53,6 +53,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 VARIABLE = "DEPVERDICT_PROGRAM_TIME_LIMIT"
 
+#: The arms that start a POSIX shell stand-in and end it by process group.
+#: Process groups, `os.killpg` and the process table the package reads
+#: (`/proc`, or `ps`) are POSIX facilities, so on Windows these arms are
+#: reported as not run; the arm on the variable runs everywhere.
+posix_only = pytest.mark.skipif(
+    os.name == "nt",
+    reason="NOT RUN, not a pass: process groups, os.killpg and a POSIX "
+           "shell stand-in are not available on Windows")
+
 STANDIN = """#!/bin/sh
 # A stand-in for a program that starts a child and waits on it.
 d="$DEPVERDICT_TEST_STANDIN_DIR"
@@ -142,6 +151,7 @@ def _empty_setup_script(tmp_path):
 
 # ------------------------------------------------------------------ ccp4.run
 
+@posix_only
 @pytest.mark.parametrize("route", ["direct", "subshell"])
 def test_ccp4_run_at_its_limit_ends_the_program_and_its_child(
         tmp_path, monkeypatch, route):
@@ -168,6 +178,7 @@ def test_ccp4_run_at_its_limit_ends_the_program_and_its_child(
 
 # ---------------------------------------------------------------- phenix.run
 
+@posix_only
 @pytest.mark.parametrize("route", ["direct", "subshell"])
 def test_phenix_run_at_its_limit_ends_the_program_and_its_child(
         tmp_path, monkeypatch, route):
@@ -191,6 +202,7 @@ def test_phenix_run_at_its_limit_ends_the_program_and_its_child(
 
 # ---------------------------------------------------------------- refmac.run
 
+@posix_only
 def test_refmac_run_at_the_limit_ends_refmac_and_its_child(
         tmp_path, monkeypatch):
     """The stand-in exits by itself after 20 s, so code that ignores the
@@ -231,6 +243,7 @@ def _scan_module():
     return m
 
 
+@posix_only
 def test_the_scan_kills_a_timed_out_suite_with_what_it_started(
         tmp_path, monkeypatch):
     """A suite that runs past the scan's limit is reported as a timeout,
@@ -253,6 +266,7 @@ def test_the_scan_kills_a_timed_out_suite_with_what_it_started(
 
 # ----------------------------------- a group kill sent from outside the run
 
+@posix_only
 def test_a_group_kill_from_outside_reaches_the_program(tmp_path,
                                                        monkeypatch):
     """A campaign driver starts each run in a session of its own and ends

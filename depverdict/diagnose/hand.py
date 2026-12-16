@@ -1410,8 +1410,10 @@ def _as_mtz(path: pathlib.Path, work: pathlib.Path) -> dict:
         gemmi.read_mtz_file(str(path))
         return {"path": str(path), "converted": False}
     except Exception as mtz_error:                             # noqa: BLE001
-        from ..run import read_reflections
-        mtz, fmt, errors = read_reflections(path)
+        # Converted as the refinement converts it, with the deposited test
+        # set carried in the convention REFMAC reads.
+        from ..refine.refmac import reflections_for_refinement
+        mtz, fmt, errors, test_set = reflections_for_refinement(path)
         if mtz is None:
             raise ValueError(
                 f"{path} is neither a readable MTZ nor a readable "
@@ -1421,7 +1423,7 @@ def _as_mtz(path: pathlib.Path, work: pathlib.Path) -> dict:
         dest = work / "reflections_from_mmcif.mtz"
         mtz.write_to_file(str(dest))
         return {"path": str(dest), "converted": True, "source_format": fmt,
-                "source": str(path)}
+                "source": str(path), "test_set": test_set}
 
 
 def diagnose(model: str, sf: str = "", out_dir: str = "",

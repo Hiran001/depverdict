@@ -124,6 +124,29 @@ def run_script_arms(arms, fallback: type[BaseException],
     return 0
 
 
+#: Why an arm that reads a ligand's hand or stereoisomer, or resolves a
+#: SMILES, cannot run on an installation without RDKit. RDKit is the
+#: package's optional `ligand` dependency; without it the package reports
+#: such a reading as not assessed, with the reason, and the arm that
+#: checks the reading itself has nothing to check.
+RDKIT_ABSENT = ("NOT RUN, not a pass: RDKit is not installed here, and this "
+                "arm reads a ligand's hand or stereoisomer through it "
+                "(pip install -e '.[ligand]')")
+
+
+def rdkit_absent() -> bool:
+    """Whether RDKit cannot be imported in this interpreter."""
+    import importlib.util
+    return importlib.util.find_spec("rdkit") is None
+
+
+def needs_rdkit(fn):
+    """Skip a pytest arm, with `RDKIT_ABSENT` as the reason, where RDKit is
+    absent. Where it is installed the arm runs unchanged."""
+    import pytest
+    return pytest.mark.skipif(rdkit_absent(), reason=RDKIT_ABSENT)(fn)
+
+
 def selftest() -> int:
     """Both arms: with pytest it skips, without it raises the caller's class."""
     import sys

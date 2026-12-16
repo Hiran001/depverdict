@@ -8,8 +8,10 @@ atom and at hydrogen-bond distance from a nitrogen or an oxygen, which is
 where an unmodelled solvent shell shows, and writes a water at each lobe
 that passes every test below.
 
-R-free is not the acceptance condition. Adding a water adds parameters, so
-R-free almost always falls whether or not the water is real (see `waters.py`).
+R-free is not the acceptance condition. Adding a water adds parameters,
+which lowers R-work, and R-free can then move in either direction whether
+or not the water is real (see `waters.py`), so neither direction shows that
+it is.
 The evidence used is the peak height in the difference map, the hydrogen-bond
 geometry at the site, the absence of a close contact, and the 2mFo-DFc value
 where the atom would go.
@@ -1427,8 +1429,9 @@ def assess(model: str, sf: str, *, guard: ReadOnlyGuard | None = None,
             "that any candidate is a real water. It establishes that the site "
             "satisfies the bars a published water picker applies and that no "
             "modelled atom, symmetry copies included, contradicts it. R-free "
-            "is not consulted and must not be: a water adds parameters, so "
-            "R-free falls whether or not the water is real."),
+            "is not consulted and must not be: a water adds parameters, and "
+            "R-free can move in either direction whether or not the water "
+            "is real, so neither direction shows that it is."),
     }
 
 
@@ -2231,8 +2234,9 @@ def place(model: str, sf: str, out_dir: str, *, out_name: str = "",
             "that the placed waters are real, or that the model is better. "
             "Nothing was refined: each water sits at its lobe's peak with a "
             "starting B and an occupancy of 1. R-free is not reported here "
-            "and must not be used to judge this: a water adds parameters, so "
-            "R-free falls whether or not the water is real. The judge is the "
+            "and must not be used to judge this: a water adds parameters, and "
+            "R-free can move in either direction whether or not the water is "
+            "real, so neither direction shows that it is. The judge is the "
             "refinement that follows and the validation report after it."),
     }
     rec_path = safe_destination(out, "placed_waters.json", guard)

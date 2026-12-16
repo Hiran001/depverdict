@@ -22,6 +22,12 @@ import pytest
 CODE = "NDV"
 
 
+import sys as _sys
+import pathlib as _pathlib
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parent))
+from cannot_run import needs_rdkit  # noqa: E402
+
+
 def _ccd_or_skip():
     from depverdict.ligand import ccd
     try:
@@ -64,6 +70,7 @@ def _model(tmp_path, *, mirror=False, drop=None, name="m.cif"):
     return str(p)
 
 
+@needs_rdkit
 def test_the_dictionary_s_own_coordinates_agree_at_every_centre(tmp_path):
     from depverdict.ligand import stereo
     got = stereo.assess(_model(tmp_path), "A", 701, CODE)
@@ -72,6 +79,7 @@ def test_the_dictionary_s_own_coordinates_agree_at_every_centre(tmp_path):
     assert got["differ_at"] == [] and got["agrees"] is True
 
 
+@needs_rdkit
 def test_the_mirror_image_differs_at_every_centre_and_is_searched(tmp_path):
     from depverdict.ligand import stereo
     got = stereo.assess(_model(tmp_path, mirror=True), "A", 701, CODE)
@@ -80,6 +88,7 @@ def test_the_mirror_image_differs_at_every_centre_and_is_searched(tmp_path):
     assert got["reading"].startswith("the model's hand differs")
 
 
+@needs_rdkit
 def test_a_named_identity_is_compared_and_nothing_is_searched(tmp_path):
     from depverdict.ligand import stereo
     got = stereo.assess(_model(tmp_path), "A", 701, CODE, supplied=CODE)
@@ -87,6 +96,7 @@ def test_a_named_identity_is_compared_and_nothing_is_searched(tmp_path):
     assert "stereoisomers_in_the_dictionary" not in got
 
 
+@needs_rdkit
 def test_nothing_readable_is_not_assessed(tmp_path):
     from depverdict.ligand import stereo
     _ccd_or_skip()
@@ -99,6 +109,7 @@ def test_nothing_readable_is_not_assessed(tmp_path):
                          "QQQZ")["assessed"] is False
 
 
+@needs_rdkit
 def test_identification_takes_a_named_component_as_given(tmp_path):
     from depverdict.ligand import identify
     got = identify.advise(_model(tmp_path), supplied={"A/701": CODE})
@@ -106,6 +117,7 @@ def test_identification_takes_a_named_component_as_given(tmp_path):
     assert got["stereochemistry"][0]["identity_supplied_by_the_user"]
 
 
+@needs_rdkit
 def test_the_command_line_reports_the_hand(tmp_path):
     m = _model(tmp_path, mirror=True)
     p = subprocess.run([sys.executable, "-m", "depverdict", m, "--identify",

@@ -314,22 +314,30 @@ rather than parsing the notes.
   is the gate working. Do not propose the same refinement again to get past
   it.
 - A cycle rolled back on `r_free_against_run_input` raised the R-free of the
-  run's input by more than the run allows any kept cycle. That bar decides
-  for every operation, geometry corrections and deletions included. Report
+  run's input by more than the run allows any kept cycle. Where both R-free
+  values are measured, that bar decides for every operation, geometry
+  corrections and deletions included. Report
   the correction as declined on R-free; do not repeat it to get past the
   bar.
 - The bar is a setting: `r_free_max_rise` on `improve` and `end_to_end`,
   `--r-free-max-rise` on the command line. The default is
   `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`, `0.0005`. A value from `0`
-  to `0.0020`, the archive comparison's own R-free tolerance
-  (`endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`), is accepted at no more than
-  four decimals; anything else is refused before anything runs. The default
-  sits below the run-to-run variation of the R-free the loop measures
-  (repeat runs of identical code and input have kept a cycle at `+0.0005`
-  and rolled it back at `+0.0006`), so for a poorly refined model it may be
-  relaxed up to `0.0020`. More cycles are then kept, and a rise allowed
-  locally can be reported by the archive's own recalculation as a larger
-  one. Relaxing it is the user's choice, not a way past a rolled-back
+  to `0.0020` is accepted at no more than four decimals; anything else is
+  refused before anything runs. The bar applies where the loop's REFMAC
+  measures both R-free values; where either is not measured the comparison
+  is not made, which is not a pass. For a poorly refined model the bar may
+  be relaxed up to `0.0020`, the tolerance within which the program's own
+  comparison of two archive reports treats an R-free change as noise
+  (`endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`). A relaxed bar can keep more
+  cycles, and a rise allowed locally can be reported by the archive's own
+  recalculation as a larger one. The bar is measured against the run's
+  input, so once a whole-model refinement is kept it rarely decides a later
+  cycle. Near the bar a decision may not repeat: repeat runs of one input
+  have kept a cycle at the bar in one run and rolled the same cycle back in
+  another. The archive recalculates R-free on the same free reflections the
+  loop uses to keep or refuse a change, so its value is an external
+  cross-check of the loop's choices and not a blind test. Relaxing it is
+  the user's choice, not a way past a rolled-back
   cycle: ask before setting it, and state the bar used in the report. The
   run record carries it under `r_free_max_rise`, and every verdict names
   the bar it applied under `r_free_against_input_bar`.
@@ -338,7 +346,8 @@ rather than parsing the notes.
   `refine.place_waters.UNDER_WATERED_RULE`: each water at the interpolated
   peak, a hydrogen-bond partner at 2.5 to 3.3 A, no new clash, and kept only
   where it keeps its density in the map recomputed from the model carrying
-  it, with R-free against the run's input deciding the cycle. Into any
+  it, with R-free against the run's input deciding the cycle where it is
+  measured. Into any
   other model it adds none: candidate water sites are a question for the
   depositor (`water_sites_for_the_depositor` in the run record); do not
   call `refine.place_waters` to fill them on the user's behalf unless the

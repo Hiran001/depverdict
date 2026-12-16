@@ -393,7 +393,7 @@ def test_doc_no_network_claim_is_gone_everywhere() -> None:
     """
     import re
     root = pathlib.Path(__file__).resolve().parents[1]
-    docs = [root / "README.md", root / "CAPABILITIES.md",
+    docs = [root / "README.md", root / "GUIDE.md", root / "CAPABILITIES.md",
             root / "AGENT_BRIEF.md", root / "INSTRUCTIONS.md"]
     # These live outside the coverage scan's input set and are absent
     # from its sandbox. An arm that fails there fails on an unmutated

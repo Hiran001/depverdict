@@ -30,6 +30,12 @@ HERE = pathlib.Path(__file__).resolve().parent
 SYNTH = HERE / "synthetic" / "synthetic.cif"
 
 
+import sys as _sys
+import pathlib as _pathlib
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parent))
+from cannot_run import needs_rdkit  # noqa: E402
+
+
 def _with_zinc(tmp_path):
     st = gemmi.read_structure(str(SYNTH))
     ch, r = gemmi.Chain("Z"), gemmi.Residue()
@@ -90,6 +96,7 @@ def test_a_run_carries_its_questions_and_renders_them(tmp_path):
     assert len(got) == 2 and all("text" in q for q in got)
 
 
+@needs_rdkit
 def test_a_mirrored_ligand_raises_the_hand_question(tmp_path):
     import importlib.util
     spec = importlib.util.spec_from_file_location(

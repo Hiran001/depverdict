@@ -241,8 +241,25 @@ def mean_of_friedel_pairs(mtz_path, out: pathlib.Path,
     only one was. Returns `(path, record)`.
     """
     import gemmi
-    import numpy as np
     mtz = gemmi.read_mtz_file(str(mtz_path))
+    got = mean_of_friedel_pairs_in(mtz)
+    if got is None:
+        return None
+    rec = got
+    dest = safe_destination(out, "reflections_mean_of_friedel_pairs.mtz",
+                            guard=guard)
+    mtz.write_to_file(str(dest))
+    return dest, {"written": str(dest), **rec}
+
+
+def mean_of_friedel_pairs_in(mtz) -> dict | None:
+    """`mean_of_friedel_pairs` on an MTZ held in memory: adds `FMEAN` and
+    `SIGFMEAN` to `mtz` where it states observed amplitudes only as one
+    Friedel pair, and returns the record without `written`; None, with
+    `mtz` unchanged, where it does not need one. The route that computes
+    maps without a refinement (`maps_from_model`) uses it, so it reads the
+    same files the refinement reads."""
+    import numpy as np
     types = {c.label: c.type for c in mtz.columns}
     observed_f = [lab for lab, t in types.items()
                   if t == "F" and lab not in MAP_COEFFICIENT_LABELS]
@@ -272,11 +289,8 @@ def mean_of_friedel_pairs(mtz_path, out: pathlib.Path,
     mtz.add_column(MEAN_OF_PAIRS_LABELS[1], "Q", dataset_id=ds)
     data = np.column_stack([data, f, s])
     mtz.set_data(data)
-    dest = safe_destination(out, "reflections_mean_of_friedel_pairs.mtz",
-                            guard=guard)
-    mtz.write_to_file(str(dest))
-    return dest, {
-        "written": str(dest), "from": [p, sp, m, sm],
+    return {
+        "from": [p, sp, m, sm],
         "labels": list(MEAN_OF_PAIRS_LABELS),
         "reflections_with_both_mates": int(both.sum()),
         "reflections_with_one_mate": int((has_p ^ has_m).sum()),
@@ -348,6 +362,390 @@ def _looks_like_a_flag(mtz, label: str) -> tuple:
     return True, ""
 
 
+def free_flag_column(mtz, dataset_id=None, *, fallback: bool = True) -> dict:
+    """The column of `mtz` that holds the test-set flag, by the one rule
+    the refinement (`detect_columns`), the French-Wilson conversion
+    (`refine.french_wilson`) and the free-set carry
+    (`data.reflections.carry_free_set`) all apply.
+
+    1. By label: the first label of `_WANTED["FREE"]`, in that order, that
+       is present with MTZ type I. The comparison is exact and
+       case-sensitive.
+    2. Otherwise, where `fallback` is true, by values: among the type-I
+       columns, in `dataset_id` where one is given, those whose values
+       look like a test flag (`_looks_like_a_flag`). Exactly one is taken.
+       Two or more are ambiguous and none is taken.
+
+    Returns `{"label", "how", "rejected", "ambiguous"}`. `label` is None
+    where no column was taken; `ambiguous` then lists the candidates in
+    file order, and `rejected` names every type-I column the values
+    excluded, with the reason.
+    """
+    present = [(c.label, c.type, c.dataset_id) for c in mtz.columns]
+    types = {lab: typ for lab, typ, _d in present}
+    for lab in _WANTED["FREE"]:
+        if types.get(lab) == _TYPE_FOR["FREE"]:
+            return {"label": lab, "how": "matched by label",
+                    "rejected": [], "ambiguous": []}
+    if not fallback:
+        return {"label": None, "how": "", "rejected": [], "ambiguous": []}
+    keep, rejected = [], []
+    for lab, typ, d in present:
+        if typ != _TYPE_FOR["FREE"] or (dataset_id is not None
+                                        and d != dataset_id):
+            continue
+        ok, reason = _looks_like_a_flag(mtz, lab)
+        (keep if ok else rejected).append(lab if ok else f"{lab} ({reason})")
+    if len(keep) == 1:
+        return {"label": keep[0],
+                "how": (f"the only unused column of type "
+                        f"{_TYPE_FOR['FREE']}"
+                        + ("" if dataset_id is None
+                           else f" in dataset {dataset_id}")),
+                "rejected": rejected, "ambiguous": []}
+    return {"label": None, "how": "", "rejected": rejected,
+            "ambiguous": keep}
+
+
+def as_the_model_names_it(text: str, restore: dict) -> str:
+    """`text` with every substitute component code (`refine.longcode`)
+    replaced by the code the model carries, the substitute named beside it,
+    so a message asks the depositor about a code in their own file."""
+    for short, long_ in (restore or {}).items():
+        text = re.sub(rf"\b{re.escape(short)}\b",
+                      f"{long_} (named {short} for refmac5)", str(text))
+    return text
+
+
+def _restore_named(entries: list, restore: dict) -> list:
+    """Entries of `no_restraint_dictionary_for` and its kin with `code` the
+    model's own and `refmac_code` the name REFMAC read, where they differ."""
+    out = []
+    for n in entries or ():
+        n = dict(n)
+        if n.get("code") in (restore or {}):
+            n["refmac_code"] = n["code"]
+            n["code"] = restore[n["code"]]
+        out.append(n)
+    return out
+
+
+def _restore_links(links, restore: dict) -> tuple:
+    """Link records with each side's `code` the model's own."""
+    out = []
+    for k in links or ():
+        k = dict(k)
+        for side in ("polymer", "ligand"):
+            if isinstance(k.get(side), dict) and \
+                    k[side].get("code") in (restore or {}):
+                k[side] = {**k[side], "code": restore[k[side]["code"]],
+                           "refmac_code": k[side]["code"]}
+        out.append(k)
+    return tuple(out)
+
+
+class TLSRestartNotReproduced(RefmacFailed):
+    """The TLS restart was written and failed its own check on the files
+    it wrote (`tls_restart.prepare`), so the model was not refined or
+    measured through it. A measurement can still be made on the atom
+    records as they stand (`state.recalculated_fit` does so)."""
+
+
+class TestSetNotIdentified(RefmacFailed):
+    """The test set of a structure-factor mmCIF cannot be identified from
+    the file, or cannot be written so that REFMAC reads it. Nothing is
+    refined or measured against the file, because an R-free computed on a
+    set that is not the depositor's test set is computed on reflections the
+    model was refined against, and reads like a valid one."""
+
+
+class TestSetNotRead(RefmacFailed):
+    """REFMAC's log states a test-flag value other than the one the
+    reflection file was written for, so the R-free it reports is not on
+    the deposited test set. The result is not used."""
+
+
+#: MTZ types that state an observation: an amplitude, a mean intensity and
+#: the two members of an anomalous pair of either.
+_OBSERVATION_TYPES = ("F", "J", "G", "K")
+
+
+def refmac_test_value(flags) -> int:
+    """The flag value REFMAC takes as the test set when it is given no FREE
+    keyword: 0, or 1 where flag 0 is on more than half of the reflections
+    in the file. REFMAC states the switch in its log ("Switching to free
+    flag = 1"), which `refine.paired.free_flag_used` reads."""
+    import numpy as np
+    f = np.asarray(flags, dtype=float)
+    return 1 if int((f == 0).sum()) > len(f) / 2 else 0
+
+
+def _rows_with_an_observation(mtz, data):
+    """Per reflection, whether any observed amplitude or intensity is
+    present. A reflection with none takes no part in R or R-free whatever
+    its flag."""
+    import numpy as np
+    idx = [i for i, c in enumerate(mtz.columns)
+           if c.type in _OBSERVATION_TYPES
+           and c.label not in MAP_COEFFICIENT_LABELS]
+    if not idx:
+        return np.zeros(len(data), dtype=bool)
+    return np.isfinite(data[:, idx]).any(axis=1)
+
+
+def _repeated(miller) -> int:
+    seen, n = set(), 0
+    for h, k, l in miller:
+        key = (int(h), int(k), int(l))
+        n += key in seen
+        seen.add(key)
+    return n
+
+
+def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
+    """The deposited test set of the structure-factor mmCIF at `path`, of
+    which `mtz` is the conversion (`run.read_reflections`), carried in
+    `mtz` in the convention REFMAC reads.
+
+    The test set is identified from the file:
+
+      1. where `_refln.status` marks any reflection `f`, from the
+         archive's own statement of the test set. Where every observed
+         reflection marked `f` carries one value of the flag column and no
+         observed reflection marked `o` carries it, the test set is every
+         reflection carrying that value: a status holds one code per
+         reflection, so a weak test reflection is marked `<` and only its
+         flag says it is in the test set. Where they disagree, or the file
+         carries no flag, the reflections marked `f`, and the record names
+         the disagreement;
+      2. otherwise, from the flag column (`free_flag_column`, the one
+         reader of a test flag in the package) where it takes exactly two
+         values: the less frequent of them, which is the test set under
+         every convention in use;
+      3. otherwise it is not identified. A flag taking more than two values
+         does not say which of them marks the test set (the PDBx dictionary
+         leaves that to the program that wrote it: 0 in CCP4's convention,
+         another value in some files), so `TestSetNotIdentified` is raised.
+         A file with neither a status `f` nor a flag of two or more values
+         carries no test set, and the record says so.
+
+    REFMAC's reading of the flag (`refmac_test_value`) is then compared,
+    reflection by reflection and matched on Miller index, with the
+    identified set over the reflections that carry an observation. Where
+    they agree the conversion is left exactly as it is. Where they do not,
+    and `rewrite` is true, the flag column is rewritten: 0 on the test set
+    and 1 on every other reflection that carried a flag, which REFMAC reads
+    as the test set by its default. The comparison is repeated on the
+    result, and anything but agreement raises `TestSetNotIdentified`, as
+    does a repeated Miller index in either file, a test set on more than
+    half of the reflections, and, where `rewrite` is false, a file that
+    would need rewriting.
+
+    Returns the record: where the set came from, its size, whether the
+    file's flag and status agree, the flag value REFMAC reads, whether the
+    column was rewritten and that the result was verified per index.
+    """
+    import gemmi
+    import numpy as np
+    blocks = gemmi.as_refln_blocks(gemmi.cif.read(str(path)))
+    if not blocks:
+        raise TestSetNotIdentified(
+            f"{path} carries no reflection block, so no test set was read")
+    block = blocks[0]
+    status = [gemmi.cif.as_string(x).strip()
+              for x in block.block.find_values("_refln.status")]
+    cif_hkl = np.asarray(block.make_miller_array(), dtype=int)
+    data = np.array(mtz, copy=True)
+    hkl = np.asarray(mtz.make_miller_array(), dtype=int)
+    for what, miller in (("the structure-factor file", cif_hkl),
+                         ("its conversion", hkl)):
+        n_rep = _repeated(miller)
+        if n_rep:
+            raise TestSetNotIdentified(
+                f"{path}: {what} repeats {n_rep} Miller index(es), so the "
+                f"test set cannot be matched reflection by reflection. "
+                f"Nothing was refined against it.")
+    if status and len(status) != len(cif_hkl):
+        raise TestSetNotIdentified(
+            f"{path}: `_refln.status` has {len(status)} value(s) for "
+            f"{len(cif_hkl)} reflection(s), so the test set it marks cannot "
+            f"be placed")
+    status_of = ({(int(h), int(k), int(l)): s
+                  for (h, k, l), s in zip(cif_hkl, status)}
+                 if status else {})
+    row_status = np.array([status_of.get((int(h), int(k), int(l)), "")
+                           for h, k, l in hkl]) if status else None
+    obs = _rows_with_an_observation(mtz, data)
+    fr = free_flag_column(mtz)
+    if fr["ambiguous"]:
+        raise TestSetNotIdentified(
+            f"{path}: {len(fr['ambiguous'])} integer columns could each be "
+            f"the test flag ({sorted(fr['ambiguous'])}), so the test set "
+            f"is not identified. Nothing was refined against it.")
+    labels = [c.label for c in mtz.columns]
+    col = labels.index(fr["label"]) if fr["label"] else None
+    flags = data[:, col] if col is not None else None
+    rec = {"source": None, "flag_label": fr["label"],
+           "reflections_with_an_observation": int(obs.sum()),
+           "rewritten": False, "verified_per_index": False,
+           "rule": ("the test set is the flag value `_refln.status` 'f' "
+                    "marks, or the reflections marked 'f' where flag and "
+                    "status disagree; without a status 'f', the less "
+                    "frequent value of a two-valued flag; REFMAC reads "
+                    "flag 0 as the test set, or 1 where flag 0 is on more "
+                    "than half of the reflections, and the file is "
+                    "rewritten 0 on the test set and 1 elsewhere where "
+                    "that reading is not the identified set")}
+    n_f = int((row_status == "f").sum()) if row_status is not None else 0
+    if n_f:
+        marked = row_status == "f"
+        test = marked
+        rec["source"] = "`_refln.status` 'f'"
+        if flags is not None:
+            on_test = sorted({int(v) for v in flags[marked & obs]
+                              if np.isfinite(v)})
+            on_o = int(np.isin(flags[(row_status == "o") & obs],
+                               on_test).sum())
+            agree = len(on_test) == 1 and on_o == 0
+            rec["flag_value_on_the_test_set"] = on_test
+            rec["flag_and_status_agree"] = agree
+            if agree:
+                test = flags == on_test[0]
+                rec["source"] = (f"`_refln.status` 'f', which marks flag "
+                                 f"value {on_test[0]} of {fr['label']}")
+                rec["reflections_carrying_it_not_marked_f"] = int(
+                    (test & ~marked).sum())
+            else:
+                rec["disagreement"] = {
+                    "flag_values_on_status_f": on_test,
+                    "observed_reflections_marked_o_carrying_them": on_o,
+                    "followed": "`_refln.status`, the archive's statement"}
+    else:
+        vals = (sorted({int(v) for v in flags[np.isfinite(flags)]})
+                if flags is not None else [])
+        if len(vals) > 2:
+            raise TestSetNotIdentified(
+                f"{path} marks no reflection `f` in `_refln.status` and its "
+                f"flag {fr['label']} takes {len(vals)} values ({vals[:6]}"
+                f"{' ...' if len(vals) > 6 else ''}). Which value marks the "
+                f"test set is the convention of the program that wrote it "
+                f"(0 in CCP4's, another value in some files), and the file "
+                f"does not state it, so the test set is not identified and "
+                f"nothing was refined against it. Supply the structure-"
+                f"factor file the archive returns, which marks the test set "
+                f"`f` in `_refln.status`, or an MTZ whose flag column the "
+                f"refinement reads in its own convention.")
+        if len(vals) < 2:
+            rec.update(source=None, identified=False, why=(
+                "the file marks no reflection `f` and carries no flag "
+                "taking two or more values, so it states no test set"))
+            return rec
+        counts = {v: int((flags == v).sum()) for v in vals}
+        if counts[vals[0]] == counts[vals[1]]:
+            raise TestSetNotIdentified(
+                f"{path} marks no reflection `f` and its flag "
+                f"{fr['label']} takes two values on equal numbers of "
+                f"reflections ({counts}), so neither is identified as the "
+                f"test set. Nothing was refined against it.")
+        t = min(vals, key=lambda v: counts[v])
+        test = flags == t
+        rec["source"] = (f"{fr['label']}, the less frequent of its two "
+                         f"values ({t})")
+    rec["identified"] = True
+    rec["test_reflections_with_an_observation"] = int((test & obs).sum())
+    rec["test_fraction_of_observed"] = (
+        round(float((test & obs).sum()) / float(obs.sum()), 4)
+        if obs.sum() else None)
+    current = (flags == refmac_test_value(flags)) if flags is not None \
+        else np.zeros(len(data), dtype=bool)
+    if flags is not None and np.array_equal(current & obs, test & obs):
+        rec.update(refmac_reads_value=refmac_test_value(flags),
+                   verified_per_index=True)
+        return rec
+    if not rewrite:
+        raise TestSetNotIdentified(
+            f"{path}: the written reflection file does not carry the "
+            f"identified test set as REFMAC reads it")
+    if int(test.sum()) > len(data) / 2:
+        raise TestSetNotIdentified(
+            f"{path}: the test set it marks holds {int(test.sum())} of "
+            f"{len(data)} reflections, more than half, and REFMAC reads a "
+            f"flag on more than half of the reflections as the working "
+            f"set. Nothing was refined against it.")
+    new = np.where(test, 0.0,
+                   np.where(np.isfinite(flags), 1.0, np.nan)
+                   if flags is not None else 1.0)
+    if col is None:
+        ds = next((c.dataset_id for c in mtz.columns
+                   if c.type in _OBSERVATION_TYPES), 0)
+        mtz.add_column("FreeR_flag", "I", dataset_id=ds)
+        data = np.column_stack([data, new])
+        rec["flag_label"] = "FreeR_flag"
+    else:
+        data[:, col] = new
+    mtz.set_data(data)
+    back = np.array(mtz, copy=True)
+    written = back[:, [c.label for c in mtz.columns].index(
+        rec["flag_label"])]
+    reads = refmac_test_value(written)
+    if reads != 0 or not np.array_equal(
+            (written == reads) & obs, test & obs) or not np.array_equal(
+            np.asarray(mtz.make_miller_array(), dtype=int), hkl):
+        raise TestSetNotIdentified(
+            f"{path}: the rewritten flag does not carry the identified test "
+            f"set as REFMAC reads it, so nothing was refined against it")
+    rec.update(rewritten=True, refmac_reads_value=0,
+               verified_per_index=True,
+               written_as=(f"{rec['flag_label']}: 0 on the test set, 1 on "
+                           f"every other reflection carrying a flag"))
+    return rec
+
+
+def reflections_for_refinement(path) -> tuple:
+    """`(mtz, format, errors, test_set)` for a reflection file a refinement
+    will read. An MTZ is returned as read and `test_set` is None: its flag
+    is read in REFMAC's own convention. A structure-factor mmCIF is
+    converted by `run.read_reflections` and its deposited test set carried
+    in REFMAC's convention by `test_set_for_refinement`, whose record is
+    `test_set`; that function's refusal is raised."""
+    from ..run import read_reflections
+    mtz, fmt, errors = read_reflections(path)
+    if mtz is None or fmt != "sf-mmcif":
+        return mtz, fmt, errors, None
+    return mtz, fmt, errors, test_set_for_refinement(mtz, path)
+
+
+def _ensure_mtz_for_refinement(path: pathlib.Path, out: pathlib.Path,
+                               guard: ReadOnlyGuard | None = None) -> tuple:
+    """`(path to an MTZ, whether a conversion happened, test_set)`.
+
+    As `_ensure_mtz`, with the deposited test set of a structure-factor
+    mmCIF carried in REFMAC's convention (`reflections_for_refinement`).
+    The written file is read back and identified again with no rewrite
+    allowed, so what REFMAC opens is what was checked.
+    """
+    try:
+        import gemmi
+        gemmi.read_mtz_file(str(path))
+        return path, False, None
+    except Exception:
+        pass
+    mtz, fmt, errors, test_set = reflections_for_refinement(path)
+    if mtz is None:
+        raise RefmacFailed(
+            f"{path} is neither an MTZ nor a readable structure-factor "
+            f"mmCIF, so there is nothing to refine against. "
+            + " | ".join(errors))
+    conv = safe_destination(out, "reflections_from_mmcif.mtz", guard=guard)
+    mtz.write_to_file(str(conv))
+    if test_set and test_set.get("identified"):
+        import gemmi
+        test_set_for_refinement(gemmi.read_mtz_file(str(conv)), path,
+                                rewrite=False)
+        test_set["written_file_checked"] = str(conv)
+    return conv, True, test_set
+
+
 #: The two observations a refinement can be run against. Naming them here
 #: rather than in a message means a caller can pass one.
 OBSERVATION_CHOICES = ("amplitude", "intensity")
@@ -379,7 +777,17 @@ def detect_columns(mtz_path: str, observation: str = "") -> dict:
     out, used, why = {}, set(), {}
 
     # 1. By name, in preference order, with the type required to agree.
+    #    The free flag is resolved by `free_flag_column`, the one reader
+    #    of a test flag in the package; here its label pass only, and its
+    #    value pass below once the observation's dataset is known.
     for role, candidates in _WANTED.items():
+        if role == "FREE":
+            _fr = free_flag_column(mtz, fallback=False)
+            if _fr["label"]:
+                out[role] = _fr["label"]
+                used.add(_fr["label"])
+                why[role] = _fr["how"]
+            continue
         for lab in candidates:
             if lab in present and lab not in used \
                     and present[lab] == _TYPE_FOR[role]:
@@ -411,13 +819,6 @@ def detect_columns(mtz_path: str, observation: str = "") -> dict:
                 if typ == want and lab not in used and lab not in exclude
                 and (ds is None or d == ds)
                 and not (role == "FP" and lab in MAP_COEFFICIENT_LABELS)]
-        if role == "FREE":
-            keep, rejected = [], []
-            for lab in pool:
-                ok, reason = _looks_like_a_flag(mtz, lab)
-                (keep if ok else rejected).append(
-                    lab if ok else f"{lab} ({reason})")
-            pool, why["FREE_rejected"] = keep, rejected
         if len(pool) == 1:
             out[role] = pool[0]
             used.add(pool[0])
@@ -448,7 +849,20 @@ def detect_columns(mtz_path: str, observation: str = "") -> dict:
     ds = (dataset_of.get(out.get("FP")) if "FP" in out
           else dataset_of.get(out.get("IP")))
     if "FREE" not in out:
-        _fallback("FREE", ds)
+        _fr = free_flag_column(mtz, ds)
+        why["FREE_rejected"] = _fr["rejected"]
+        if _fr["ambiguous"]:
+            raise RefmacFailed(
+                f"{mtz_path}: FREE is ambiguous. {len(_fr['ambiguous'])} "
+                f"columns of type {_TYPE_FOR['FREE']} could be it: "
+                f"{sorted(_fr['ambiguous'])}. This refuses rather than "
+                f"choosing, because choosing wrongly completes a refinement "
+                f"against the wrong data and reports nothing. Pass the "
+                f"column explicitly.")
+        if _fr["label"]:
+            out["FREE"] = _fr["label"]
+            used.add(_fr["label"])
+            why["FREE"] = _fr["how"]
 
     # Which observation the refinement uses. A file may state amplitudes,
     # intensities, or both, and refining against one is a different
@@ -1659,7 +2073,16 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
             # THE RESTART. Derived files, written inside `out` like the
             # component-code substitution below, and never registered as
             # inputs: the inputs are the files the caller named.
-            _restart = _tr.prepare(str(m), str(out))
+            try:
+                _restart = _tr.prepare(str(m), str(out))
+            except _tr.TLSRestartRefused:
+                # The restart's own refusal, with its record and scope.
+                raise
+            except RuntimeError as exc:
+                raise TLSRestartNotReproduced(
+                    f"{model}: the TLS restart failed its own check on the "
+                    f"files it wrote ({exc}), so nothing was run through "
+                    f"it") from exc
             m = pathlib.Path(_restart["model"])
             tlsin = _restart["tlsin"]
         else:
@@ -1715,6 +2138,9 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
             f"{k['ligand']['code']} {k['ligand']['chain']}/"
             f"{k['ligand']['seqid']} {k['ligand']['atom']}"
             for k in _links)
+        # Every message and record below names each component by the code
+        # the model carries, not by a substitute REFMAC reads it under.
+        _named = as_the_model_names_it(_named, sub["restore"])
         if not route:
             _no = CovalentLinkNotApplied(
                 f"{model}: the model declares a covalent link between a "
@@ -1725,13 +2151,17 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
                 f"replaces. This is a could-not-run, not a result. "
                 f"refmacat is servalcat's REFMAC wrapper, distributed with "
                 f"CCP4.")
-            _no.links = tuple(_links)
+            _no.links = _restore_links(_links, sub["restore"])
+            _no.cause = "refmacat_not_installed"
             raise _no
         try:
             covalent = _covalent.describe(str(m), str(out), libin=libin)
         except _covalent.LinkNotDescribed as exc:
-            _no = CovalentLinkNotApplied(f"{model}: {exc}")
-            _no.links = tuple(exc.links)
+            _no = CovalentLinkNotApplied(
+                f"{model}: "
+                + as_the_model_names_it(str(exc), sub["restore"]))
+            _no.links = _restore_links(exc.links, sub["restore"])
+            _no.cause = "covalent_link_not_described"
             raise _no from exc
         except Exception as exc:                              # noqa: BLE001
             # AceDRG absent, or a dictionary that cannot be read: the
@@ -1740,12 +2170,14 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
                 f"{model}: the model declares a covalent link between a "
                 f"ligand and a polymer residue ({_named}), and it could "
                 f"not be described so that its modifications apply: "
-                f"{type(exc).__name__}: {exc}. Nothing was refined. This "
-                f"is a could-not-run, not a result.")
-            _no.links = tuple(_links)
+                f"{type(exc).__name__}: "
+                f"{as_the_model_names_it(str(exc), sub['restore'])}. "
+                f"Nothing was refined. This is a could-not-run, not a "
+                f"result.")
+            _no.links = _restore_links(_links, sub["restore"])
             raise _no from exc
 
-    d, converted = _ensure_mtz(d, out, guard=guard)
+    d, converted, _test_set = _ensure_mtz_for_refinement(d, out, guard=guard)
     _pairs = mean_of_friedel_pairs(d, out, guard=guard)
     _mean_of_pairs = None
     if _pairs is not None:
@@ -2132,8 +2564,13 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         # as not matching its library's description of their code, carried
         # on the exception so a caller can name them without parsing this
         # message.
-        named = no_restraint_dictionary_for(log)
-        mismatched = library_description_mismatch_for(log)
+        # Named by the code the model carries, with REFMAC's own name for a
+        # substituted component kept as `refmac_code`, so a remedy asks for
+        # a dictionary under a code in the depositor's file.
+        named = _restore_named(no_restraint_dictionary_for(log),
+                               sub["restore"])
+        mismatched = _restore_named(library_description_mismatch_for(log),
+                                    sub["restore"])
         # The log's own error lines are always included, whatever else is
         # diagnosed below.
         said = [ln.strip() for ln in log.splitlines()
@@ -2211,8 +2648,32 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         _failed.library_description_mismatch_for = mismatched
         raise _failed
 
+    # THE TEST SET REFMAC USED, from its own log, against the one the
+    # reflection file was written for. A disagreement means the R-free it
+    # reports is on reflections the deposited test set does not hold.
+    # The log is read by `refine.paired.free_flag_used`, the package's one
+    # reader of it; a log that does not state the value is recorded as
+    # such and is not a refusal.
+    if _test_set and _test_set.get("identified"):
+        from . import paired as _paired
+        try:
+            _used = _paired.free_flag_used(logout)
+        except _paired.FreeFlagUnread as exc:
+            _test_set["refmac_log_states"] = {"unread": str(exc)}
+        else:
+            _test_set["refmac_log_states"] = {
+                k: _used[k] for k in ("value", "told", "switched_to")}
+            if _used["value"] != _test_set["refmac_reads_value"]:
+                raise TestSetNotRead(
+                    f"REFMAC's log states test flag {_used['value']}, and "
+                    f"the reflection file was written for flag "
+                    f"{_test_set['refmac_reads_value']} on the deposited "
+                    f"test set, so the R-free it reports is not on that "
+                    f"set. The result is not used. See {logout}.")
+
     covalent_record = None
     if _undefined:
+        _undefined = [sub["restore"].get(c, c) for c in _undefined]
         _no = CovalentLinkNotApplied(
             f"refmac5 completed on a model declaring a covalent link to "
             f"{', '.join(_undefined)}, which no dictionary defines, so the "
@@ -2301,6 +2762,10 @@ def run(model: str, mtz: str, out_dir: str, keywords: list[str] | None = None,
         "keyword_file": str(kwout),
         "reflections_used": str(d),
         "converted_from_mmcif": converted,
+        # The deposited test set of a structure-factor mmCIF, as
+        # identified and carried (`test_set_for_refinement`); None for an
+        # MTZ, whose flag REFMAC reads in its own convention.
+        "test_set": _test_set,
         "mean_amplitude_from_friedel_pairs": _mean_of_pairs,
         "columns": cols,
         "xyzout": str(xyzout),

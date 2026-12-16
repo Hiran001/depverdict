@@ -132,6 +132,16 @@ def compute(model: str, observations: str, out_path: str, *,
         if a in labels and b in labels:
             pair = (labels[a], labels[b])
             break
+    # A file that states observed amplitudes only as one Friedel pair is
+    # read through their mean, as the refinement reads it
+    # (`refine.refmac.mean_of_friedel_pairs_in`).
+    mean_of_pairs = None
+    if pair is None:
+        from .refine.refmac import (MEAN_OF_PAIRS_LABELS,
+                                    mean_of_friedel_pairs_in)
+        mean_of_pairs = mean_of_friedel_pairs_in(mtz)
+        if mean_of_pairs is not None:
+            pair = tuple(MEAN_OF_PAIRS_LABELS)
     if pair is None:
         raise RuntimeError(
             f"no {observation_kind} column pair was found in "
@@ -265,6 +275,7 @@ def compute(model: str, observations: str, out_path: str, *,
         "d_min": round(dc.d_min, 3),
         "observation_kind": observation_kind,
         "observation_columns": list(pair),
+        "mean_amplitude_from_friedel_pairs": mean_of_pairs,
         "observations_format": observations_format,
         "needs_no_library": True,
         "limits": list(COMPUTED_LIMITS),

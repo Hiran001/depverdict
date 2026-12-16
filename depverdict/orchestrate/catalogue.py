@@ -503,6 +503,8 @@ BINARY_WRITES_COORDINATES = {
     "gemmi": False,
     # Writes reflections (amplitudes from intensities), never coordinates.
     "ctruncate": False,
+    # Asked where its site-packages is, to locate geostd; writes nothing.
+    "ccp4-python": False,
 }
 
 #: Locator functions whose return value is one of those binaries, so an argv
@@ -2390,9 +2392,10 @@ OPERATIONS = (
         cannot=(
             "tell a water from an ion. Every placement is labelled a water "
             "BY ASSUMPTION and the record says so.",
-            "be justified by R-free. Adding waters almost always lowers it "
-            "because each adds parameters, so the operation's own "
-            "acceptance never consults it. In the decision loop the "
+            "be justified by R-free. Adding waters adds parameters, and "
+            "R-free can then move in either direction whether or not a "
+            "water is real, so the operation's own acceptance never "
+            "consults it. In the decision loop the "
             "cycle's judge applies the bar on R-free against the run's "
             "input to every operation, this one included, which can refuse "
             "a placement and never justifies one. The loop places only "

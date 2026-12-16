@@ -47,9 +47,10 @@ derived value with the strings it came from.
 Scope. A held clause does not establish that a model is better. It means
 the archive's own measurement agrees with what was written down in advance
 about that quantity. Several of the clauses worth registering are
-information rather than evidence: adding ordered solvent almost always
-lowers R-free, so an R-free clause holding says the arithmetic behaved and
-says nothing about the solvent. The clause's own `why` is where that is
+information rather than evidence: adding ordered solvent adds parameters
+and R-free can then move in either direction, so an R-free clause holding
+says the arithmetic behaved and says nothing about the solvent. The
+clause's own `why` is where that is
 recorded, and it travels with the verdict.
 
 A headline figure need not agree with the rows beneath it.

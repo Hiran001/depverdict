@@ -32,7 +32,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-DOCS = ("README.md", "CAPABILITIES.md", "INSTRUCTIONS.md",
+DOCS = ("README.md", "GUIDE.md", "CAPABILITIES.md", "INSTRUCTIONS.md",
         "AGENT_BRIEF.md")
 
 #: Each entry is (pattern, why it is a promise). A match is reported

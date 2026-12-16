@@ -79,7 +79,7 @@ import pathlib
 import gemmi
 import numpy as np
 
-from ..refine.refmac import _WANTED, _looks_like_a_flag
+from ..refine.refmac import _WANTED, _looks_like_a_flag, free_flag_column
 from ..safety import (InputCorrupted, ReadOnlyGuard, UnsafeDestination,
                       safe_destination)
 
@@ -197,7 +197,7 @@ def _resolve_group(value) -> "gemmi.SpaceGroup":
 
 
 def _read_mtz(path, guard: ReadOnlyGuard, role: str,
-              require_mtz: bool = True) -> tuple:
+              require_mtz: bool = True, test_set: dict | None = None) -> tuple:
     """(mtz, format name) for a reflection file, or a refusal.
 
     `require_mtz` is set for the file an output is derived from. Converting
@@ -206,7 +206,10 @@ def _read_mtz(path, guard: ReadOnlyGuard, role: str,
     is a different operation from the one asked for. The flag source is
     read in either format, because nothing is written to it and the
     archive's own structure-factor file carries the test set in
-    `_refln.status`.
+    `_refln.status`. A structure-factor mmCIF read here has its deposited
+    test set carried in the convention the refinement reads
+    (`refine.refmac.test_set_for_refinement`), and where `test_set` is a
+    dict that function's record is put in it under "record".
     """
     from ..run import read_reflections
     p = guard.register(path)
@@ -215,6 +218,16 @@ def _read_mtz(path, guard: ReadOnlyGuard, role: str,
         raise ReflectionOpRefused(
             f"the {role} {p} could not be read as reflection data. "
             + " | ".join(errors) + ". Nothing was written.")
+    if fmt == "sf-mmcif" and not require_mtz:
+        from ..refine.refmac import (TestSetNotIdentified,
+                                     test_set_for_refinement)
+        try:
+            _rec = test_set_for_refinement(mtz, p)
+        except TestSetNotIdentified as exc:
+            raise ReflectionOpRefused(
+                f"the {role}: {exc}. Nothing was written.") from exc
+        if test_set is not None:
+            test_set["record"] = _rec
     if require_mtz and fmt != "mtz":
         raise ReflectionOpRefused(
             f"the {role} {p} reads as {fmt} and not as an MTZ. This "
@@ -280,23 +293,18 @@ def _flag_candidates(mtz) -> dict:
     and a run index are all type `I`, and a column of 300 distinct
     integers is a counter.
     """
-    by_label = {c.label: c for c in mtz.columns}
     integer = [c.label for c in mtz.columns if c.type == "I"]
-    for lab in FREE_LABELS:
-        if lab in by_label and by_label[lab].type == "I":
-            return {"chosen": lab, "how": "matched by label",
-                    "integer_columns": integer, "rejected": []}
-    keep, rejected = [], []
-    for lab in integer:
-        ok, why = _looks_like_a_flag(mtz, lab)
-        (keep if ok else rejected).append(lab if ok else f"{lab} ({why})")
-    if len(keep) == 1:
-        return {"chosen": keep[0],
+    fr = free_flag_column(mtz)
+    if fr["how"] == "matched by label":
+        return {"chosen": fr["label"], "how": "matched by label",
+                "integer_columns": integer, "rejected": []}
+    if fr["label"]:
+        return {"chosen": fr["label"],
                 "how": "the only integer column whose values look like a "
                        "flag",
-                "integer_columns": integer, "rejected": rejected}
+                "integer_columns": integer, "rejected": fr["rejected"]}
     return {"chosen": "", "how": "", "integer_columns": integer,
-            "rejected": rejected, "ambiguous": keep}
+            "rejected": fr["rejected"], "ambiguous": fr["ambiguous"]}
 
 
 def _cell_differences(a, b) -> list:
@@ -615,8 +623,10 @@ def carry_free_set(intensities: str, flag_source: str, out_dir: str,
     """
     guard = guard or ReadOnlyGuard()
     dest_mtz, _dfmt = _read_mtz(intensities, guard, "intensity file")
+    _source_test_set = {}
     flag_mtz, flag_fmt = _read_mtz(flag_source, guard, "flag source",
-                                   require_mtz=False)
+                                   require_mtz=False,
+                                   test_set=_source_test_set)
     dest_path = pathlib.Path(intensities).expanduser().resolve()
     flag_path = pathlib.Path(flag_source).expanduser().resolve()
 
@@ -846,10 +856,19 @@ def carry_free_set(intensities: str, flag_source: str, out_dir: str,
             f"from {flag_path.name}, so the test set covers the whole "
             f"file.")
     if flag_fmt == "sf-mmcif":
+        _ts = _source_test_set.get("record") or {}
         provenance = (
             f"the flag came from the structure-factor mmCIF "
-            f"{flag_path.name}, whose `_refln.status` the reader converts "
-            f"to {flag_label} with 0 for 'f' and 1 for 'o'.")
+            f"{flag_path.name}. "
+            + (f"Its test set was identified from {_ts['source']} and is "
+               f"carried as {flag_label} in the convention the refinement "
+               f"reads: "
+               + (_ts["written_as"] if _ts.get("rewritten") else
+                  f"flag {_ts.get('refmac_reads_value')} on the test set, "
+                  f"as the conversion wrote it")
+               + "." if _ts.get("identified") else
+               "It states no test set (`refine.refmac."
+               "test_set_for_refinement`)."))
     else:
         provenance = (
             f"the flag came from column {flag_label} of the MTZ "
@@ -861,6 +880,7 @@ def carry_free_set(intensities: str, flag_source: str, out_dir: str,
         "intensities": str(dest_path),
         "flag_source": str(flag_path),
         "flag_source_format": flag_fmt,
+        "flag_source_test_set": _source_test_set.get("record"),
         "intensities_sha256_16": ReadOnlyGuard.digest(dest_path)[:16],
         "flag_source_sha256_16": ReadOnlyGuard.digest(flag_path)[:16],
         "space_group": _group_record(d_sg),

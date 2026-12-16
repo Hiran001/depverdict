@@ -1,6 +1,6 @@
 [project]
 name = "depverdict"
-version = "1.0.6"
+version = "1.0.7"
 description = "Deposition-readiness checking and density-anchored diagnosis for macromolecular crystal structures"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -10,11 +10,15 @@ dependencies = ["gemmi>=0.6", "numpy>=1.21"]
 
 [project.optional-dependencies]
 mcp = ["mcp"]
-# RDKit is needed only to go from a SMILES to a CCD code, which needs an
-# InChIKey computed from the SMILES. Everything else in the ligand layer runs
-# on gemmi alone, against a local copy of the Chemical Component Dictionary.
-# Without RDKit a SMILES can still be refuted on molecular formula and
-# heavy-atom count, which is weaker evidence and is labelled as such.
+# RDKit is needed for two things. A SMILES: going from it to a CCD code
+# needs an InChIKey computed from it, and without RDKit a SMILES can still
+# be refuted on molecular formula and heavy-atom count, which is weaker
+# evidence and is labeled as such. Ligand stereochemistry: which
+# stereoisomer a modeled component is, its hand at each declared center,
+# and the rebuild of an inverted center; without RDKit these are reported
+# as not assessed, with the reason. The deposition checks, the chirality
+# check among them, run on gemmi alone against a local copy of the
+# Chemical Component Dictionary.
 ligand = ["rdkit"]
 
 [project.scripts]

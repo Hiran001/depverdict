@@ -105,6 +105,40 @@ def _cache_dir() -> pathlib.Path:
     return pathlib.Path(base) / "depverdict" / "monomer_library"
 
 
+#: Where CCP4's own Python keeps geostd, relative to the CCP4 root, in the
+#: order they are tried. Linux and macOS installations keep site-packages
+#: under `lib/python3.X/`; a Windows installation keeps it under `Lib/`,
+#: Python's layout on that platform. The first layout that yields a copy
+#: holding `a/data_ALA.cif` is used, and within it the last in sorted
+#: order. Where none does, CCP4's Python is asked where its site-packages
+#: is (`_geostd_from_ccp4_python`).
+GEOSTD_LAYOUTS = ("lib/python3*/site-packages/chem_data/geostd",
+                  "Lib/site-packages/chem_data/geostd",
+                  "lib/site-packages/chem_data/geostd")
+
+
+def _geostd_from_ccp4_python() -> list:
+    """geostd under the site-packages CCP4's own Python reports, or [].
+
+    Asked only where no layout in `GEOSTD_LAYOUTS` holds a copy, so an
+    installation laid out differently is still found by the interpreter
+    that installed it.
+    """
+    try:
+        proc, _how = ccp4.run(
+            ["ccp4-python", "-c",
+             "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+            timeout=120)
+    except Exception:                                         # noqa: BLE001
+        return []
+    lines = [ln.strip() for ln in (proc.stdout or "").splitlines()
+             if ln.strip()]
+    if proc.returncode != 0 or not lines:
+        return []
+    g = pathlib.Path(lines[-1]) / "chem_data" / "geostd"
+    return [g] if (g / "a" / "data_ALA.cif").is_file() else []
+
+
 def sources() -> dict:
     """CCP4's monomer library and its geostd copy, located on disk."""
     root = ccp4.root()
@@ -116,14 +150,21 @@ def sources() -> dict:
     if not (mon / "a" / "ALA.cif").is_file():
         raise LibraryUnavailable(
             f"CCP4's monomer library was not found at {mon} (no a/ALA.cif)")
-    geo = sorted(root.glob("lib/python3*/site-packages/chem_data/geostd"))
-    geo = [g for g in geo if (g / "a" / "data_ALA.cif").is_file()]
+    geo = []
+    for layout in GEOSTD_LAYOUTS:
+        geo = [g for g in sorted(root.glob(layout))
+               if (g / "a" / "data_ALA.cif").is_file()]
+        if geo:
+            break
+    if not geo:
+        geo = _geostd_from_ccp4_python()
     if not geo:
         raise LibraryUnavailable(
-            f"CCP4's copy of the geostd restraint library "
-            f"(lib/python3*/site-packages/chem_data/geostd under {root}) "
-            f"was not found, so the Engh and Huber targets the report uses "
-            f"are not available to align the amino acids to")
+            f"CCP4's copy of the geostd restraint library (searched "
+            f"{', '.join(GEOSTD_LAYOUTS)} under {root}, and the "
+            f"site-packages CCP4's Python reports) was not found, so the "
+            f"Engh and Huber targets the report uses are not available to "
+            f"align the amino acids to")
     return {"ccp4": root, "monomers": mon, "geostd": geo[-1]}
 
 
@@ -232,6 +273,32 @@ def _angle_row(cc, atoms):
     return None
 
 
+def _relative_key(path, top, pathmod=os.path) -> str:
+    """`path` relative to `top`, written with "/" whatever separator the
+    platform uses, so `a\\ALA.cif` on Windows and `a/ALA.cif` elsewhere
+    compare equal to the same expected name. `pathmod` is `os.path` here;
+    a test passes `ntpath` to exercise Windows paths on any platform."""
+    return pathmod.relpath(str(path), str(top)).replace(pathmod.sep, "/")
+
+
+def _link_target_is(target, expected, pathmod=os.path) -> bool:
+    """Whether a link's stored `target` names `expected`.
+
+    Windows can store a link target in its extended-length form, prefixed
+    `\\\\?\\` (or `\\\\?\\UNC\\` for a network share); the prefix is removed.
+    Both sides are then normalized for separators and, where the platform
+    folds it, for case. `pathmod` is as in `_relative_key`.
+    """
+    def norm(p) -> str:
+        p = str(p)
+        if p.startswith("\\\\?\\UNC\\"):
+            p = "\\\\" + p[8:]
+        elif p.startswith("\\\\?\\"):
+            p = p[4:]
+        return pathmod.normcase(pathmod.normpath(p))
+    return norm(target) == norm(expected)
+
+
 def verify(directory: pathlib.Path, src: dict) -> list:
     """What is wrong with a built directory; an empty list when nothing."""
     bad = []
@@ -250,12 +317,14 @@ def verify(directory: pathlib.Path, src: dict) -> list:
                        f"expected {want}")
     # Walked without following linked directories, so only the files the
     # build wrote are seen, whatever the Python version's rglob does.
+    # Each name is written with "/" (`_relative_key`), so the comparison
+    # with the expected names holds on a platform whose separator is "\".
     real = []
     for top, _dirs, files in os.walk(directory, followlinks=False):
         for f in files:
             q = pathlib.Path(top) / f
             if f.endswith(".cif") and not q.is_symlink():
-                real.append(str(q.relative_to(directory)))
+                real.append(_relative_key(q, directory))
     real.sort()
     want_real = sorted(f"{c[0].lower()}/{c}.cif" for c in AMINO_ACIDS)
     if real != want_real:
@@ -263,7 +332,7 @@ def verify(directory: pathlib.Path, src: dict) -> list:
                    f"where {len(want_real)} were expected")
     for e in directory.iterdir():
         if e.is_symlink():
-            if pathlib.Path(os.readlink(e)) != src["monomers"] / e.name:
+            if not _link_target_is(os.readlink(e), src["monomers"] / e.name):
                 bad.append(f"{e.name} does not link to CCP4's own entry")
     return bad
 
@@ -285,13 +354,24 @@ def aligned_library() -> dict:
         try:
             changed = {}
             subdirs = {c[0].lower() for c in AMINO_ACIDS}
-            for e in src["monomers"].iterdir():
-                if e.name in subdirs and e.is_dir():
-                    (tmp / e.name).mkdir()
-                    for f in e.iterdir():
-                        (tmp / e.name / f.name).symlink_to(f)
-                else:
-                    (tmp / e.name).symlink_to(e)
+            try:
+                for e in src["monomers"].iterdir():
+                    if e.name in subdirs and e.is_dir():
+                        (tmp / e.name).mkdir()
+                        for f in e.iterdir():
+                            (tmp / e.name / f.name).symlink_to(f)
+                    else:
+                        (tmp / e.name).symlink_to(e)
+            except OSError as exc:
+                # On Windows a symbolic link needs Developer Mode or
+                # administrator rights; without them the link is refused
+                # and no library directory can be assembled.
+                raise LibraryUnavailable(
+                    f"the library directory could not be assembled: "
+                    f"linking CCP4's entries into {tmp} failed "
+                    f"({type(exc).__name__}: {exc}). On Windows, creating "
+                    f"symbolic links needs Developer Mode or administrator "
+                    f"rights") from exc
             for code in AMINO_ACIDS:
                 d = tmp / code[0].lower() / f"{code}.cif"
                 d.unlink()

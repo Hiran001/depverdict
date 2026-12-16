@@ -25,7 +25,11 @@ dictionary atoms bonded to the linked atom that the model does not carry,
 or, where there are none, the one hydrogen the dictionary gives the
 linked atom. An atom given more than one hydrogen is not described here,
 because which and how many leave is a statement about the chemistry the
-dictionary does not make; the caller supplies the link with `libin`.
+dictionary does not make; the caller supplies the link with `libin`. Nor
+is a carbon whose dictionary bonds already sum to four with nothing to
+leave, such as a carbonyl carbon: a bond to it needs a change of bond
+order that neither dictionary states, and the refusal names it before
+AceDRG is run.
 
 Each generated description is cached by the digest of what it was made
 from, because AceDRG in link mode takes the better part of two minutes
@@ -183,6 +187,46 @@ def _prepared_residue(st, a: dict):
     return None
 
 
+#: Bond orders by the dictionary's bond type, for counting a carbon's
+#: valence. Aromatic and delocalized bonds count one and a half. A bond of
+#: any other type leaves the count undecided.
+_BOND_ORDER = {gemmi.BondType.Single: 1.0, gemmi.BondType.Double: 2.0,
+               gemmi.BondType.Triple: 3.0, gemmi.BondType.Aromatic: 1.5,
+               gemmi.BondType.Deloc: 1.5}
+
+
+def _carbon_already_full(cc, code: str, atom: str, el: dict) -> str | None:
+    """Why a bond to `atom` needs a change of bond order, or None.
+
+    A carbon whose dictionary bonds already sum to four, with no hydrogen
+    and no absent atom to leave, cannot take a further bond unless a
+    multiple bond becomes a single one, and neither dictionary states that
+    change. A link description that only adds the bond is chemically
+    impossible, which is why AceDRG's link mode refuses it."""
+    if el[atom].name != "C":
+        return None
+    orders = []
+    for b in cc.rt.bonds:
+        if atom not in (b.id1.atom, b.id2.atom):
+            continue
+        o = _BOND_ORDER.get(b.type)
+        if o is None:
+            return None
+        other = b.id2.atom if b.id1.atom == atom else b.id1.atom
+        orders.append((other, o))
+    total = sum(o for _n, o in orders)
+    if total < 4:
+        return None
+    multiple = [n for n, o in orders if o > 1]
+    return (f"the dictionary of {code} gives the carbon {atom} bonds whose "
+            f"orders already sum to {total:g}"
+            + (f", with a multiple bond to {', '.join(multiple)}"
+               if multiple else "")
+            + f", and no hydrogen or absent atom to leave, so a bond to it "
+              f"needs a change of bond order at {atom} that neither "
+              f"dictionary states")
+
+
 def _leaving(ml, code: str, atom: str, residue) -> tuple:
     """(atoms to delete, why) on one side, or (None, why) where the
     dictionary does not say."""
@@ -236,6 +280,9 @@ def _leaving(ml, code: str, atom: str, residue) -> tuple:
         return hs, (f"{hs[0]}, the one hydrogen the dictionary of {code} "
                     f"gives {atom}, leaves")
     if not hs:
+        full = _carbon_already_full(cc, code, atom, el)
+        if full:
+            return None, full
         return [], (f"the dictionary of {code} gives {atom} no hydrogen "
                     f"and no atom absent from the model, so nothing leaves "
                     f"on that side")

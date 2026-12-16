@@ -164,6 +164,12 @@ def _input_set_moved(art: dict, mod, root=None) -> list:
                    "and its digest disagree"]
 
 
+class NotComparedHere(Exception):
+    """A control that could not compare anything in this checkout. Neither
+    a pass nor a failure: the control exits 2 when this is the only
+    outcome short of a pass."""
+
+
 def check_the_record_input_set_is_current(rec: dict) -> str:
     """Every file the scan reads is compared, not only the suites.
 
@@ -184,7 +190,19 @@ def check_the_record_input_set_is_current(rec: dict) -> str:
     assert art.get("digest") == stored, (
         f"the record quotes {stored} and {name} carries "
         f"{art.get('digest')}, so the two are from different runs")
-    moved = _input_set_moved(art, _generator())
+    mod = _generator()
+    # A source archive carries no git metadata, so which files under the
+    # input directories git tracks cannot be told from the ignored ones,
+    # and a map taken by git cannot be compared with this tree at all.
+    # That is a fact about the checkout: the comparison did not run.
+    if (art.get("members") == mod.MEMBERS_GIT
+            and mod.input_set(None)[1] == mod.MEMBERS_WALK):
+        raise NotComparedHere(
+            f"the record's map holds {mod.MEMBERS_GIT}, and this tree is "
+            f"not a git work tree, so the files the scan reads cannot be "
+            f"told from ignored ones here and the input set was not "
+            f"compared. Not a pass.")
+    moved = _input_set_moved(art, mod)
     assert not moved, (
         f"{len(moved)} member(s) of the scan's input set differ from the "
         f"set the record was measured over, so whether each check is "
@@ -356,6 +374,7 @@ def main() -> int:
 
     failures = 0
     failed_labels = []
+    not_compared = []
     for label, fn in controls:
         try:
             print(f"  PASS  {label}: {fn()}")
@@ -363,6 +382,9 @@ def main() -> int:
             failures += 1
             failed_labels.append(f"{label}: {e}")
             print(f"  FAIL  {label}: {e}")
+        except NotComparedHere as e:
+            not_compared.append(f"{label}: {e}")
+            print(f"  NOT RUN  {label}: {e}")
 
     print(f"\n{len(controls) - failures} of {len(controls)} controls pass")
     # The failures are named again at the end, so that a runner which
@@ -375,7 +397,12 @@ def main() -> int:
           "the current suite set and the current input set, which is the "
           "condition for quoting them. Files git ignores are outside the "
           "input set, and the record's map names them.")
-    return 1 if failures else 0
+    if failures:
+        return 1
+    if not_compared:
+        print("NOT A PASS: " + "; ".join(not_compared))
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

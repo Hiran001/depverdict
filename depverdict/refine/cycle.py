@@ -278,11 +278,13 @@ R_FREE_AGAINST_INPUT_KEY = "r_free_against_run_input"
 #: `judge`, `driver.iterate`, `driver.run` and `endtoend.chain`, the
 #: `--r-free-max-rise` option, and the server's `improve` and `end_to_end`
 #: tools), from 0 up to `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`
-#: (`resolve_r_free_max_rise`). The default sits below the run-to-run
-#: variation of REFMAC's R-free on identical input, so a cycle that
-#: rises by about the bar may be kept in one run and rolled back in the
-#: next; a bar raised toward the archive tolerance lets more cycles be
-#: kept, at the cost the archive's own recalculation above describes.
+#: (`resolve_r_free_max_rise`). Up to that tolerance the program's own
+#: comparison of two archive reports treats an R-free change as noise, so
+#: a bar raised toward it keeps no rise, as measured here, that the
+#: comparison would count as a change; it can keep more cycles, at the
+#: cost the archive's own recalculation above describes. The bar is
+#: measured against the run's input, so once a whole-model refinement is
+#: kept and lowers R-free it rarely decides a later cycle.
 R_FREE_AGAINST_INPUT_MAX_RISE = 0.0005
 
 #: The claim an operation declares when it corrects the model toward the

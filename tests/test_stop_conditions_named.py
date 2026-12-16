@@ -107,7 +107,7 @@ def test_no_document_states_a_different_count() -> None:
     # unmutated copy and voids the measurement, so an absent document
     # is counted as unexamined and reported rather than failed.
     for d in sorted((ROOT / "paper").glob("*.md")) + \
-            [ROOT / "README.md", ROOT / "CAPABILITIES.md"]:
+            [ROOT / "README.md", ROOT / "GUIDE.md", ROOT / "CAPABILITIES.md"]:
         if not d.is_file():
             continue
         looked += 1

@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Lamabadu Warnakulasuriya Patabendige Hiran Malinda
 """Triage ordered waters against the validation report, and against density.
 
-Ordered water is the easiest thing in a model to get wrong. Adding waters almost
-always lowers R-free, because each one adds parameters, so R-free does not show
-whether a water is real. The evidence that does is the density it sits in and
-whether it collides with anything.
+Ordered water is the easiest thing in a model to get wrong. Adding waters adds
+parameters, which lowers R-work, and R-free can then move in either direction,
+so R-free does not show whether a water is real. The evidence that does is the
+density it sits in and whether it collides with anything.
 
 The wwPDB validation report already carries both, per residue: clash count and
 magnitude, and real-space fit as RSRZ, RSCC and EDIAm. This module reads what

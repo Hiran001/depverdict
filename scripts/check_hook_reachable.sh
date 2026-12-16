@@ -26,7 +26,11 @@ check () {   # $1 = repository root
   git rev-parse --git-dir >/dev/null 2>&1 || { echo "  COULD NOT RUN: not a git repository"; return 2; }
   hp=$(git config --get core.hooksPath || true)
   if [ -z "$hp" ]; then
-    hp="$(git rev-parse --git-dir)/hooks"
+    # `--git-path hooks` is where git looks: the common directory's hooks,
+    # which in a linked worktree is not under that worktree's own git
+    # directory. It can be relative to the root this function is in.
+    hp="$(git rev-parse --git-path hooks)"
+    case "$hp" in /*) ;; *) hp="$root/$hp" ;; esac
     echo "  core.hooksPath is unset, so git uses $hp"
   else
     case "$hp" in /*) ;; *) hp="$root/$hp" ;; esac
@@ -90,6 +94,24 @@ selftest () {
   not_exec () { own "$1"; chmod -x "$1/.git/hooks/pre-commit"; }
   no_gate ()  { printf '#!/bin/sh\nexit 0\n' > "$1/.git/hooks/pre-commit"; chmod +x "$1/.git/hooks/pre-commit"; }
   absent ()   { rm -f "$1/.git/hooks/pre-commit"; }
+  # A linked worktree of a repository whose own hook runs the gate. git
+  # runs the common directory's hook there, so it is reachable; the
+  # worktree's own git directory holds no hooks.
+  worktree () {
+    own "$1"
+    ( cd "$1" && git -c user.name=t -c user.email=t@t commit -q \
+        --allow-empty --no-verify -m init \
+      && git worktree add -q "$1.wt" 2>/dev/null )
+  }
+  arm_wt () {   # the check is run from the linked worktree
+    n=$((n+1))
+    local r="$T/r$n"; mkdir -p "$r"
+    ( cd "$r" && git init -q . && mkdir -p scripts && printf '#!/bin/sh\nexit 0\n' > scripts/verify.sh && chmod +x scripts/verify.sh )
+    worktree "$r"
+    local got; ( check "$r.wt" >/dev/null 2>&1 ); got=$?
+    if [ "$got" = "$2" ]; then ok=$((ok+1)); printf '  ok    %-56s exit %s\n' "$1" "$2"
+    else printf '  WRONG %-56s expected %s got %s\n' "$1" "$2" "$got"; fi
+  }
 
   arm "the project's own hook, reachable directly"        own        0
   arm "a wrapper that hands off to it"                   chained    0
@@ -98,6 +120,7 @@ selftest () {
   arm "a reachable hook that is not executable"          not_exec   1
   arm "a reachable hook that does not run the gate"      no_gate    1
   arm "no pre-commit hook at all"                        absent     1
+  arm_wt "a linked worktree of a repository with its hook"            0
   echo
   echo "  selftest $ok of $n arms behaved as declared"
   [ "$ok" -eq "$n" ]

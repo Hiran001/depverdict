@@ -228,12 +228,26 @@ def test_missing_named_atom_is_reported_by_name():
 
 
 def test_undeclared_covalent_link_is_caught_once():
-    """Exactly one contact is planted, so exactly one must be reported."""
+    """Exactly one contact is planted, so exactly one must be reported.
+
+    The check also states, as a finding that measured nothing, which
+    components its reactive-group scan could not read. Where RDKit is
+    installed the scan reads every component here and that statement is
+    absent; where it is not, the statement names what was not scanned.
+    """
     need_ccd()
-    hits = _fired("covalent", "ligand.undeclared_link")
+    fired = _fired("covalent", "ligand.undeclared_link")
+    hits = [h for h in fired if h.get("measured") is not False]
+    coverage = [h for h in fired if h.get("measured") is False]
     assert len(hits) == 1, f"expected one undeclared link, got {len(hits)}: " \
                            f"{[h['summary'] for h in hits]}"
     assert "EOH" in hits[0]["summary"] and "_struct_conn" in hits[0]["summary"]
+    import importlib.util
+    if importlib.util.find_spec("rdkit") is not None:
+        assert coverage == [], [h["summary"] for h in coverage]
+    else:
+        assert len(coverage) == 1 and "were not scanned" in \
+            coverage[0]["summary"], [h["summary"] for h in coverage]
 
 
 def test_inverted_chirality_is_caught_at_every_centre():
@@ -1507,7 +1521,7 @@ def test_density_blocker_uses_the_registry_and_says_where_it_lives():
     # The arms below also require the document to say that maps are
     # accepted.
     FALSE_REASONS = ("takes no maps", "take no maps", "accepts no maps")
-    for doc in ("README.md", "AGENT_BRIEF.md"):
+    for doc in ("GUIDE.md", "AGENT_BRIEF.md"):
         txt = (ROOT / doc).read_text()
         assert "check_deposition" in txt, doc
         assert "cannot produce it" in txt, (

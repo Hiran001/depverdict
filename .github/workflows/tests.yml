@@ -83,6 +83,60 @@ jobs:
           python -I tests/test_documented_figures.py
 
 
+  # The same portable suite on Windows. A runner has neither CCP4 nor a
+  # local Chemical Component Dictionary nor RDKit, so every suite needing
+  # one reports that it could not run, which pytest counts as a skip and
+  # prints with its reason; a suite that needs a POSIX facility (process
+  # groups, symbolic links, a POSIX shell) declares the same on this
+  # platform. A green run here says the portable layer runs on Windows. It
+  # does not say refinement was exercised there.
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install "pytest>=9.1,<10"
+      - name: Generate the synthetic fixture
+        run: python tests/make_synthetic.py
+      - name: Generate the ligand fixtures
+        shell: bash
+        run: |
+          set +e
+          python tests/make_ligand_fixture.py
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "ligand fixtures built"
+          elif [ "$rc" -eq 2 ]; then
+            echo "::notice::no local Chemical Component Dictionary, so the"\
+                 " ligand fixtures were NOT built and the suites reading"\
+                 " them will report as skipped rather than passing"
+          else
+            echo "::error::the ligand fixture generator failed with $rc"
+            exit "$rc"
+          fi
+      - name: pytest
+        run: python -m pytest -q -rs
+      - name: Controls that need no external data
+        shell: bash
+        run: |
+          set -e
+          python -I scripts/sync_guidance.py --check
+          python -I tests/test_exit_status.py
+          python -I tests/test_map_frame.py
+          python -I tests/test_write_destination.py
+          python -I tests/test_documented_figures.py
+
   wheel:
     runs-on: ubuntu-latest
     steps:

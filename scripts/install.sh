@@ -26,11 +26,12 @@ echo "==> installing depverdict and its dependencies"
 # pytest is a development dependency. It is installed because this script
 # runs the test gate, which uses it and reports its absence otherwise.
 ./.venv/bin/pip -q install pytest || echo "   (pytest not installed: the gate will say so and skip it)"
-# Optional. Needed only to resolve a SMILES to a CCD code, which needs an
-# InChIKey computed from it. Everything else in the ligand layer runs without
-# it, and depverdict says so rather than failing. Not fatal if it will not
-# install: a wheel is not available for every platform and Python version.
-./.venv/bin/pip -q install rdkit || echo "   (rdkit not installed: SMILES to CCD-code resolution will be unavailable, everything else works)"
+# Optional. Needed to resolve a SMILES to a CCD code, which needs an InChIKey
+# computed from it, and for ligand stereochemistry (stereoisomer, hand, the
+# rebuild of an inverted center). Without it those are reported as not
+# assessed and the rest runs. Not fatal if it will not install: a wheel is
+# not available for every platform and Python version.
+./.venv/bin/pip -q install rdkit || echo "   (rdkit not installed: SMILES to CCD-code resolution and ligand stereochemistry will be unavailable, everything else works)"
 ./.venv/bin/pip -q install -e .
 
 echo "==> running every self-contained check on synthetic data"

@@ -33,6 +33,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REC = ROOT / "bench" / "false_positives.json"
 DOC = ROOT / "README.md"
+#: The guide the README points to; the cohort paragraph moved there with
+#: the scope section, so both are read.
+GUIDE = ROOT / "GUIDE.md"
 
 
 def main() -> int:
@@ -58,7 +61,8 @@ def main() -> int:
         "files examined": rec.get("files_examined"),
     }
 
-    text = DOC.read_text()
+    text = DOC.read_text() + (("\n\n" + GUIDE.read_text())
+                              if GUIDE.is_file() else "")
     m = re.search(r"The released-entry cohort is narrower.*?"
                   r"(?=\n\n)", text, re.S)
     if m is None:

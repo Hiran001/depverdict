@@ -57,7 +57,10 @@ therefore takes the operations the loop applied and kept, reads the
 catalogue's `disturbs` field for each, and drops `DCC_R` from the
 primary set where any of them names the global fit, which leaves
 `DCC_Rfree` as the sole primary endpoint. R-free stays because REFMAC
-withholds the free set from the target function. Where the applied
+withholds the free set from the target function. It is not a blind test:
+the archive recalculates R-free on the same free reflections the loop
+uses to keep or refuse a change, so `DCC_Rfree` is an external
+cross-check of that selection. Where the applied
 operations are not stated, `DCC_R` is dropped as well: an unstated
 provenance is not evidence that nothing optimised it. `DCC_R` is
 still reported, with its direction, labelled as a fitted quantity.
@@ -342,7 +345,9 @@ PRIMARY_METRICS = tuple(
 #: reciprocal-space refinement minimises, so a kept refinement cycle
 #: makes `DCC_R` an optimised quantity whether or not the selection
 #: read it. `DCC_Rfree` is not optimised: REFMAC withholds the free
-#: set from the target function.
+#: set from the target function. The loop does use R-free on those same
+#: free reflections to keep or refuse a change, so the archive's
+#: recalculation is an external cross-check and not a blind test.
 FITTED_BY_REFINEMENT = ("DCC_R",)
 
 #: The prefix a catalogue operation uses in its own `disturbs` field
@@ -1344,6 +1349,13 @@ def _optimises_the_global_fit(operation_ids) -> dict:
                        f"are counted with them" if unresolved else ""))}
 
 
+#: What the archive's recalculated R-free is, stated wherever an endpoint
+#: is explained.
+_NOT_BLIND = ("The archive recalculates R-free on the same free reflections "
+              "the loop uses to keep or refuse a change, so DCC_Rfree is an "
+              "external cross-check and not a blind test.")
+
+
 def primary_endpoints(applied_operations=None) -> dict:
     """Which held-out metrics may carry a claim of improvement on this run.
 
@@ -1379,7 +1391,8 @@ def primary_endpoints(applied_operations=None) -> dict:
                     "the archive's recalculation of R-work, which a "
                     "reciprocal-space refinement minimises, so it is not "
                     "treated as held out here. DCC_Rfree is: REFMAC "
-                    "withholds the free set from the target function.")}
+                    "withholds the free set from the target function. "
+                    + _NOT_BLIND)}
     seen = _optimises_the_global_fit(applied_operations)
     fitted = bool(seen["named"] or seen["unresolved"])
     kept = tuple(m for m in held_out
@@ -1393,7 +1406,8 @@ def primary_endpoints(applied_operations=None) -> dict:
                 ("an applied operation refines against the data, so DCC_R "
                  "is a fitted quantity on this run and cannot carry the "
                  "comparison. DCC_Rfree can: REFMAC withholds the free "
-                 "set from the target function. " + seen["why"])
+                 "set from the target function. " + _NOT_BLIND + " "
+                 + seen["why"])
                 if fitted else
                 ("no applied operation declares the global fit, so both "
                  "held-out metrics are outside what this run optimised. "

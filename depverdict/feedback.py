@@ -80,7 +80,7 @@ def write(result: dict, out_path: str = "", full: bool = False) -> str:
         f"{kind} report written to:",
         f"  {p}",
         "=" * 74, "",
-        "NOTHING HAS BEEN SENT. This tool has no network code.",
+        "NOTHING HAS BEEN SENT. Writing this report opens no connection.",
         "",
         "Open the file and read it. If it is useful to the maintainers, attach",
         "it to an issue yourself:",

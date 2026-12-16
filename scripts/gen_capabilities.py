@@ -90,8 +90,10 @@ def _r_free_bar_figures():
     from depverdict.refine import cycle as _cycle
     return (f" The shipped default is "
             f"`{_cycle.R_FREE_AGAINST_INPUT_MAX_RISE:.4f}`, and a value from "
-            f"`0` to `{_cycle.r_free_max_rise_ceiling():.4f}`, the archive "
-            f"comparison's own R-free tolerance, is accepted.")
+            f"`0` to `{_cycle.r_free_max_rise_ceiling():.4f}`, the "
+            f"tolerance within which the program's own comparison of two "
+            f"archive reports treats an R-free change as noise, is "
+            f"accepted.")
 
 
 #: A sentence appended to a command-line option's row, built from the code

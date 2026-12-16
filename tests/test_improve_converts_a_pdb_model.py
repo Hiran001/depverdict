@@ -39,6 +39,24 @@ def _pdb(tmp_path) -> pathlib.Path:
     return p
 
 
+def _matching_report(tmp_path) -> pathlib.Path:
+    """A validation report naming every residue of the model as the model
+    names it, so the loop's check of the report against its starting
+    model (`driver.report_identity`) agrees and the arm reaches the step
+    it is about."""
+    st = gemmi.read_structure(str(SYNTH))
+    body = "".join(
+        f'<ModelledSubgroup chain="{ch.name}" resnum="{r.seqid.num}" '
+        f'resname="{r.name}" rsrz="0.10" rscc="0.95" rama="Favored" '
+        f'rota="Favored"/>' for ch in st[0] for r in ch)
+    p = tmp_path / "inputs" / "matching_validation.xml"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text('<?xml version="1.0"?><wwPDB-validation-information>'
+                 '<Entry pdbid="TEST" PDB-resolution="2.00"/>' + body
+                 + '</wwPDB-validation-information>')
+    return p
+
+
 def _brief(model):
     m = pathlib.Path(model)
     return {"model": {"path": str(m), "chains": ["A"], "n_atoms": 0,
@@ -174,7 +192,9 @@ def test_the_end_to_end_chain_records_the_refusal(tmp_path, monkeypatch):
     """Where the chain's own conversion fails and the loop then refuses the
     PDB-format model, the round returns a record (not started, nothing
     judged, the reason named) instead of raising. No consent is given, so
-    nothing is requested; the baseline report is the synthetic one."""
+    nothing is requested; the baseline report names the model's own
+    residues, so the loop's check of the report against the model agrees
+    and the conversion is the step that refuses."""
     from depverdict import endtoend
     src = _pdb(tmp_path)
 
@@ -186,8 +206,7 @@ def test_the_end_to_end_chain_records_the_refusal(tmp_path, monkeypatch):
     got = endtoend.chain(
         str(src), str(tmp_path / "run"),
         structure_factors=str(ROOT / "tests" / "synthetic" / "synthetic.mtz"),
-        report_before=str(ROOT / "tests" / "synthetic"
-                          / "sample_validation.xml"))
+        report_before=str(_matching_report(tmp_path)))
     assert got.get("execution") == "not started", got.get("execution")
     assert got.get("exit") == 3, got.get("exit")
     assert got.get("local_loop", {}).get("ran") is False, got.get(
@@ -217,8 +236,7 @@ def test_any_conversion_failure_is_a_refusal(tmp_path, monkeypatch):
     got = endtoend.chain(
         str(src), str(tmp_path / "chain"),
         structure_factors=str(ROOT / "tests" / "synthetic" / "synthetic.mtz"),
-        report_before=str(ROOT / "tests" / "synthetic"
-                          / "sample_validation.xml"))
+        report_before=str(_matching_report(tmp_path)))
     assert got.get("execution") == "not started", got.get("execution")
     assert "TimeoutExpired" in str(got.get("why")), got.get("why")
 

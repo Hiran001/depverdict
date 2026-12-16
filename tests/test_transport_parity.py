@@ -323,12 +323,12 @@ def main() -> int:
     check("every command-line-only capability gives a reason",
           not bad_reason, bad_reason)
 
-    # The README's tool list is a third inventory, and the one a reader
+    # The guide's tool list is a third inventory, and the one a reader
     # sees. Its stated count and its listed names are compared with the
     # server's tools.
-    readme = (ROOT / "README.md")
+    readme = (ROOT / "GUIDE.md")
     if not readme.exists():
-        print("  README.md is absent, so its inventory was NOT compared. "
+        print("  GUIDE.md is absent, so its inventory was NOT compared. "
               "That is missing coverage, not agreement.")
     else:
         rt = readme.read_text()

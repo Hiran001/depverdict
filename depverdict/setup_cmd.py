@@ -184,6 +184,10 @@ CAPABILITIES = {
     "re-refine after a change": {
         "ccp4": True,
         "programs": ["refmac5"],
+        # Every refinement reads the aligned monomer library
+        # (`refine.restraint_library`), so the capability is available
+        # only where that library is built and passes its own checks.
+        "aligned_library": True,
         "why": "every recommendation ends in a refinement; without it you "
                "cannot test whether a change helped",
     },
@@ -216,6 +220,7 @@ CAPABILITIES = {
     "refine a ligand covalently linked to the protein": {
         "ccp4": True,
         "programs": ["refmacat", "acedrg"],
+        "aligned_library": True,
         "why": "the link is described so that the hydrogen the bond "
                "replaces is not generated; without both, a model "
                "declaring such a link is not refined",
@@ -354,9 +359,12 @@ def _reference_chemistry() -> dict:
         "obsolete codes are UNVERIFIED, which is not the same as correct.",
         "The monomer library is what REFMAC reads. Its coverage answers a "
         "different question: will refinement keep your ligand.",
-        "RDKit is optional and only needed to go from a SMILES to a CCD code. "
-        "Without it a SMILES can still be refuted on formula and heavy-atom "
-        "count, which is weaker and is labelled as such.",
+        "RDKit is optional. It is needed to go from a SMILES to a CCD code, "
+        "and without it a SMILES can still be refuted on formula and "
+        "heavy-atom count, which is weaker and is labeled as such. It is "
+        "also needed for ligand stereochemistry (which stereoisomer a "
+        "component is, its hand, the rebuild of an inverted center), which "
+        "without it is reported as not assessed.",
     ]
     return out
 
@@ -394,6 +402,23 @@ def _phenix_environment() -> dict:
     return env
 
 
+def _aligned_library() -> dict:
+    """Whether the monomer library every refinement reads can be built and
+    verified here (`refine.restraint_library.aligned_library`): CCP4's
+    monomer library and its geostd copy located, the 20 amino acid files
+    rebuilt, and the built directory passing its own checks. Builds the
+    library in the package's cache directory where it is not there yet,
+    as the first refinement would. Never raises."""
+    try:
+        from .refine import restraint_library as _rl
+        lib = _rl.aligned_library()
+    except Exception as exc:                                  # noqa: BLE001
+        return {"usable": False,
+                "why": f"{type(exc).__name__}: {exc}"[:400]}
+    return {"usable": True, "directory": lib.get("directory"),
+            "built_from": lib.get("built_from")}
+
+
 def doctor_data() -> dict:
     """Environment status as data, so an agent does not have to parse prose."""
     import shutil
@@ -428,11 +453,20 @@ def doctor_data() -> dict:
     # through a batch file.
     env0 = _ccp4_env()
     ccp4_enterable = env0.get("can_run_ccp4_programs")
+    # Asked only where a capability needing it is otherwise available, so
+    # a machine without CCP4 does not try to build it.
+    _lib = None
     caps = {}
     for name, spec in CAPABILITIES.items():
         missing = [p for p in spec["programs"] if not have(p)]
         blocked = bool(spec.get("ccp4")) and ccp4_enterable is False
-        caps[name] = {"available": (not missing) and not blocked,
+        lib_bad = None
+        if spec.get("aligned_library") and not missing and not blocked:
+            if _lib is None:
+                _lib = _aligned_library()
+            lib_bad = None if _lib["usable"] else _lib["why"]
+        caps[name] = {"available": ((not missing) and not blocked
+                                    and lib_bad is None),
                       "missing": missing,
                       # Named separately from `missing`, because "installed
                       # and unreachable" is a different state from "absent"
@@ -440,6 +474,11 @@ def doctor_data() -> dict:
                       "unreachable": blocked,
                       "unreachable_reason": (env0.get("cannot_run_reason")
                                              if blocked else None),
+                      # The programs are present and the suite can be
+                      # entered, and the monomer library refinement reads
+                      # cannot be built or verified here: a third state,
+                      # with its own remedy.
+                      "aligned_library_unusable": lib_bad,
                       "why": spec["why"]}
 
     required_ok = (v >= (3, 11)) and deps["gemmi"] and deps["numpy"]
@@ -485,6 +524,10 @@ def doctor_data() -> dict:
         # A capability list built from path existence alone reports those as
         # available.
         "ccp4_environment": _ccp4_env(),
+        "aligned_monomer_library": (_lib if _lib is not None else {
+            "usable": None,
+            "why": ("not asked: no capability that reads it has its "
+                    "programs present and the suite enterable")}),
         "capabilities": caps,
         "phenix": bool(phenix_env.get("usable")),
         "phenix_environment": phenix_env,
@@ -743,6 +786,10 @@ def doctor(as_json: bool = False) -> int:
             # The program is present. Saying "missing" here would send a
             # reader to install something they already have.
             note = "   (installed, and the suite cannot be entered here)"
+        elif c.get("aligned_library_unusable"):
+            note = ("   (installed, and the monomer library refinement "
+                    "reads cannot be built or verified here: "
+                    + str(c["aligned_library_unusable"])[:200] + ")")
         else:
             note = ""
         print(f"    {mark}  {name}{note}")
@@ -804,8 +851,10 @@ def register(write: bool = False) -> int:
         print("  " + json.dumps({"mcpServers": {"depverdict": entry}}, indent=2))
 
     print("\n" + "=" * 60)
-    print("No API key is needed here. depverdict has no network code and never\n"
-          "sees your credentials; your MCP client handles that itself.")
+    print("No API key is needed here. depverdict never sees your credentials;\n"
+          "your MCP client handles that itself. The only transfers it makes are\n"
+          "--fetch-report and --end-to-end (fetch_validation_report and\n"
+          "end_to_end on the server), refused without consent.")
     return 0
 
 

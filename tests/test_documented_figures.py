@@ -12,7 +12,7 @@ Each claim is assembled from the artefact and then searched for in the
 documents, so no expected value is written in this file.
 
 Two statements about instruments are held the same way. The loop's cycle
-budget is stated in README.md and CAPABILITIES.md with the two figures
+budget is stated in GUIDE.md and CAPABILITIES.md with the two figures
 `depverdict/refine/cycle.py` defines, and each document is required to
 carry the sentence built from them. Two descriptions of the coverage
 scan that its code contradicts are refused in both documents: the scan
@@ -33,7 +33,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 RSCC = ROOT / "bench" / "ligand_rscc.json"
 DOCS = {"AGENT_BRIEF.md": ROOT / "AGENT_BRIEF.md",
-        "README.md": ROOT / "README.md"}
+        "README.md": ROOT / "README.md",
+        "GUIDE.md": ROOT / "GUIDE.md"}
 results = []
 
 
@@ -51,7 +52,7 @@ REFUSED = (
      "the scan records exit 2 and 3 from a script suite, and 2 to 5 from a "
      "pytest suite, as could-not-run and not as a detection"),
 )
-INSTRUMENT_DOCS = ("README.md", "CAPABILITIES.md")
+INSTRUMENT_DOCS = ("GUIDE.md", "CAPABILITIES.md")
 
 
 def instrument_statements() -> list:

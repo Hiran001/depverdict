@@ -546,9 +546,9 @@ def truncate(src: str, d_min: float, out: str) -> dict:
     dst = pathlib.Path(out)
     dst.parent.mkdir(parents=True, exist_ok=True)
     # An MTZ or the archive's structure-factor mmCIF, read through the
-    # conversion `refine.refmac` uses. The cut file is written as MTZ.
-    from ..run import read_reflections
-    mtz, _fmt, _errors = read_reflections(src)
+    # conversion `refine.refmac` uses, with the deposited test set carried
+    # in the convention REFMAC reads. The cut file is written as MTZ.
+    mtz, _fmt, _errors, _test_set = refmac.reflections_for_refinement(src)
     if mtz is None:
         raise ValueError(
             f"{src} is neither an MTZ nor a readable structure-factor "
@@ -563,6 +563,7 @@ def truncate(src: str, d_min: float, out: str) -> dict:
             f"refine against nothing")
     mtz.write_to_file(str(dst))
     return {"path": str(dst), "d_min_requested": d_min,
+            "test_set": _test_set,
             "reflections_before": before,
             "reflections_after": mtz.nreflections,
             "d_high": round(mtz.resolution_high(), 3)}

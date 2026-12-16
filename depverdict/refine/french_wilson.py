@@ -24,7 +24,20 @@ What is checked on the output, not on the program's exit status:
   * the free-set flag of every reflection is the input's own, compared per
     index, and the flag designates a test set (at least two values);
   * the written file carries exactly H, K, L, the free flag, F and SIGF, so
-    no later reader can take an intensity column for the observation.
+    no later reader can take an intensity column for the observation;
+  * the written file, read back by the refinement's own reader of a test
+    flag, yields `FreeR_flag` with every reflection's flag equal to the
+    input's at the same index, and the same count per flag value.
+
+The free-set flag is found by the refinement's own rule,
+`refine.refmac.free_flag_column`: the refinement's labels in its order,
+exact and case-sensitive, then the one integer column in the observation's
+dataset whose values look like a flag. A file the refinement would read a
+free set from is a file this conversion carries one from, whatever the
+column is called. Where two or more integer columns could each be the flag
+and none carries a recognized label, the conversion refuses, as the
+refinement does for the same file, rather than write a file with no free
+set.
 
 The record names the program, its version, the command, the prior the
 program reports using, its twinning and translational-NCS statements (read,
@@ -47,6 +60,7 @@ import gemmi
 
 from .. import ccp4
 from ..safety import ReadOnlyGuard, safe_destination
+from .refmac import free_flag_column
 
 #: Where a run writes the conversion, inside its own directory.
 DIRNAME = "reflections_converted"
@@ -100,13 +114,33 @@ def _read(path):
     return mtz, fmt
 
 
+def _read_for_conversion(path):
+    """`(mtz, format, test_set)`: `_read`, with the deposited test set of a
+    structure-factor mmCIF carried in the convention the refinement reads
+    (`refine.refmac.reflections_for_refinement`), since the converted file
+    carries the input's flag to every refinement of the run."""
+    from .refmac import TestSetNotIdentified, reflections_for_refinement
+    try:
+        mtz, fmt, errors, test_set = reflections_for_refinement(path)
+    except TestSetNotIdentified as exc:
+        raise ConversionFailed(str(exc)) from exc
+    if mtz is None:
+        raise ConversionFailed(
+            f"{path} is neither an MTZ nor a readable structure-factor "
+            f"mmCIF: " + " | ".join(errors))
+    return mtz, fmt, test_set
+
+
 def columns(mtz) -> dict:
     """The observation and flag columns of `mtz`, by kind.
 
     `amplitudes` lists observed amplitude columns (type F, not a map
     coefficient, or a G pair); `mean_intensity` is (I, SIGI) or None;
     `anomalous_intensity` is (I(+), SIGI(+), I(-), SIGI(-)) or None; `free`
-    is the flag label or None.
+    is the flag label or None, found by `refmac.free_flag_column` within the
+    dataset of the intensity column; `free_how` says how, and
+    `free_ambiguous` lists the candidates where more than one column could
+    be the flag and none was taken.
     """
     types = {c.label: c.type for c in mtz.columns}
     amps = [lab for lab, t in types.items()
@@ -126,14 +160,12 @@ def columns(mtz) -> dict:
                     and types.get(sm) == _ANOM_I[1]:
                 anom = (lab, sp, m, sm)
                 break
-    free = None
-    for lab in ("FreeR_flag", "FREE", "FREER", "R-free-flags", "RFREE",
-                "FreeRflag", "TEST"):
-        if types.get(lab) == "I":
-            free = lab
-            break
+    obs = mean[0] if mean else (anom[0] if anom else None)
+    ds = mtz.column_with_label(obs).dataset_id if obs else None
+    fr = free_flag_column(mtz, ds)
     return {"amplitudes": amps, "mean_intensity": mean,
-            "anomalous_intensity": anom, "free": free}
+            "anomalous_intensity": anom, "free": fr["label"],
+            "free_how": fr["how"], "free_ambiguous": fr["ambiguous"]}
 
 
 def needs_conversion(reflections, observation: str | None = None):
@@ -196,7 +228,7 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
         raise ConversionFailed(
             f"CCP4 {PROGRAM} was not found (CCP4 root: {ccp4.root()}), so "
             f"the intensities were not converted and nothing was written")
-    mtz, fmt = _read(src)
+    mtz, fmt, test_set = _read_for_conversion(src)
     cols = columns(mtz)
     mean, anom, free = (cols["mean_intensity"], cols["anomalous_intensity"],
                         cols["free"])
@@ -205,6 +237,15 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
             f"{src} carries no intensity column (a type-J mean intensity "
             f"with its sigma, or a type-K Friedel pair with theirs), so "
             f"there is nothing to convert")
+    if cols["free_ambiguous"]:
+        raise ConversionFailed(
+            f"{src} carries {len(cols['free_ambiguous'])} integer columns "
+            f"that could each be its free-set flag "
+            f"({', '.join(cols['free_ambiguous'])}) and none carries a label "
+            f"the refinement recognizes, so which one is the free set is "
+            f"not decided here and the refinement refuses the same file "
+            f"for the same reason. Nothing was converted. Rename the "
+            f"free-set column to FreeR_flag")
     keep = ["H", "K", "L"] + ([free] if free else []) + \
         (list(mean) if mean else list(anom))
     hkl_in = np.asarray(mtz.make_miller_array(), dtype=int)
@@ -224,8 +265,12 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
     sub.spacegroup = mtz.spacegroup
     sub.set_cell_for_all(mtz.cell)
     sub.add_dataset("converted")
+    # The flag goes to the program under the label this module writes,
+    # whatever the input called it, so the program is never given a label
+    # of the input's choosing to retain.
     for lab in keep[3:]:
-        sub.add_column(lab, mtz.column_with_label(lab).type)
+        sub.add_column(FREE_LABEL if lab == free else lab,
+                       mtz.column_with_label(lab).type)
     sub.set_data(np.column_stack([arr[:, labels.index(lab)] for lab in keep]))
     sub.write_to_file(str(hklin))
 
@@ -239,7 +284,7 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
     else:
         argv += ["-colano", f"/*/*/[{','.join(anom)}]"]
     if free:
-        argv += ["-freein", f"/*/*/[{free}]"]
+        argv += ["-freein", f"/*/*/[{FREE_LABEL}]"]
     proc, how = ccp4.run(argv, timeout=timeout, cwd=str(out))
     log = safe_destination(out, "french_wilson_ctruncate.log", guard)
     log.write_text((proc.stdout or "") + "\n--- stderr ---\n"
@@ -297,11 +342,12 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
             f"from it is used")
     free_rec = None
     if free:
-        fo_lab = free if free in rl else None
+        fo_lab = FREE_LABEL if FREE_LABEL in rl else None
         if fo_lab is None:
             raise ConversionFailed(
-                f"{PROGRAM} was told to retain {free} and its output carries "
-                f"no such column; nothing from it is used")
+                f"{PROGRAM} was told to retain {FREE_LABEL} (the input's "
+                f"{free}) and its output carries no such column; nothing "
+                f"from it is used")
         fo = ra[:, rl.index(fo_lab)]
         fi = flags_in[idx]
         same = (np.isnan(fo) & np.isnan(fi)) | (fo == fi) | absent_out
@@ -318,7 +364,9 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
                 f"set; nothing is used")
         counts = {int(v): int(((fi == v) & has_f).sum()) for v in vals}
         free_rec = {"label": free, "identical_per_index": True,
-                    "values_and_counts": counts}
+                    "values_and_counts": counts,
+                    "found_by": cols["free_how"],
+                    "written_as": FREE_LABEL}
 
     dest = safe_destination(out, "reflections_french_wilson.mtz", guard)
     fin = gemmi.Mtz(with_base=True)
@@ -342,6 +390,8 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
             f"the written file carries {written} and {back.nreflections} "
             f"reflection(s), where {want} and {int(has_f.sum())} were "
             f"written; it is not used")
+    if free:
+        _check_written_free_set(back, hkl_in, flags_in, free_rec)
 
     text = log.read_text(errors="replace")
     return {
@@ -369,6 +419,9 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
             "label": None,
             "note": ("the input carries no free-set flag, so none was "
                      "carried; a refinement then has no free set")},
+        # The deposited test set of a structure-factor mmCIF input, as
+        # identified and carried before the conversion; None for an MTZ.
+        "test_set": test_set,
         "log": str(log),
         "what_this_does_not_establish": (
             "that the deposited amplitudes, where any exist, would be "
@@ -376,6 +429,47 @@ def convert(reflections, out_dir, *, guard: ReadOnlyGuard | None = None,
             "twinning and translational-NCS statements are the program's "
             "and are recorded, not acted on"),
     }
+
+
+def _check_written_free_set(back, hkl_in, flags_in, free_rec) -> None:
+    """The written file's free set, as the refinement will read it, is the
+    input's: the refinement's reader takes `FREE_LABEL`, every written
+    reflection carries the input's flag at the same index, and each flag
+    value is carried the number of times the record states. Raises
+    `ConversionFailed` otherwise; sets `free_rec["written_file_checked"]`.
+    """
+    import numpy as np
+
+    fb = free_flag_column(back)
+    if fb["label"] != FREE_LABEL:
+        raise ConversionFailed(
+            f"the refinement's reader takes {fb['label']!r} as the free set "
+            f"of the written file, where {FREE_LABEL} was written; it is "
+            f"not used")
+    key_in = {tuple(h): i for i, h in enumerate(hkl_in)}
+    hb = np.asarray(back.make_miller_array(), dtype=int)
+    vb = np.asarray(back.column_with_label(FREE_LABEL).array)
+    idx = np.array([key_in.get(tuple(h), -1) for h in hb])
+    if (idx < 0).any():
+        raise ConversionFailed(
+            f"the written file carries {int((idx < 0).sum())} reflection(s) "
+            f"the input does not; it is not used")
+    vi = np.asarray(flags_in)[idx]
+    same = (np.isnan(vb) & np.isnan(vi)) | (vb == vi)
+    if not same.all():
+        raise ConversionFailed(
+            f"the free flag of {int((~same).sum())} reflection(s) in the "
+            f"written file differs from the input's at the same index; it "
+            f"is not used")
+    counts = {int(v): int((vb == v).sum()) for v in set(vb[~np.isnan(vb)])}
+    if counts != free_rec["values_and_counts"]:
+        raise ConversionFailed(
+            f"the written file carries the flag values {counts} where "
+            f"{free_rec['values_and_counts']} were converted; it is not "
+            f"used")
+    free_rec["written_file_checked"] = (
+        "read back by refine.refmac.free_flag_column: label, flag per "
+        "index and count per value equal the input's")
 
 
 def for_the_run(reflections, out_dir, *, observation: str | None = None,

@@ -1135,14 +1135,16 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
                as_json: bool = False,
                i_am_sending_this_to_wwpdb: bool = False,
                r_free_max_rise: float | None = None) -> str:
-    """The whole chain, with two archive metrics held out as the judge.
+    """The whole chain, judged by two archive metrics no target selection reads.
 
     `refinement_script` is the depositor's REFMAC script; the loop's
     refinement and measurements then run under its protocol.
 
     `r_free_max_rise` is the local loop's bar on R-free against the run's
-    input, as `improve` takes it: omitted (null) for the default, otherwise
-    a value from 0 up to the archive comparison's own R-free tolerance.
+    input, applied where both R-free values are measured, as `improve`
+    takes it: omitted (null) for the default, otherwise
+    a value from 0 up to the tolerance within which the program's own
+    comparison of two archive reports treats an R-free change as noise.
     A value outside that range is refused before anything runs or is
     sent. The bar applied is in the record's `local_loop`, and the reply
     states it where it differs from the default.
@@ -1194,7 +1196,10 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
     `DCC_Rfree` are held out of the selection and carry the
     comparison. `depverdict.endtoend.SELECTED_FROM_FIRST_REPORT` is the
     per-metric record of which is which, and `PRIMARY_METRICS` beside
-    it is exactly the held-out pair.
+    it is exactly the held-out pair. Held out of the selection is not
+    held out of the loop: the archive recalculates R-free on the same
+    free reflections the loop uses to keep or refuse a change, so
+    `DCC_Rfree` is an external cross-check and not a blind test.
 
     **The verdict is issued on the held-out endpoints only.** A gain
     confined to the four target-selected metrics returns
@@ -2604,19 +2609,21 @@ def improve(model: str, structure_factors: str, out_dir: str,
     protocol (weights, B restraint, solvent, scaling).
 
     `r_free_max_rise` is the most a kept cycle may raise the R-free of the
-    run's input (or of `compare_to`), as the package's own REFMAC measures
-    both. Omitted (null), the default applies,
-    `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`. A value from 0 up to the
-    archive comparison's own R-free tolerance,
+    run's input (or of `compare_to`), where the package's own REFMAC
+    measures both; where either is not measured the comparison is not
+    made, which is not a pass. Omitted (null), the default applies,
+    `refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`. A value from 0 up to
     `endtoend.ARCHIVE_TOLERANCE['DCC_Rfree']`, written to at most
     `refine.cycle.R_FREE_DECIMALS` decimals, is accepted, and anything else
-    is refused before anything runs. `0` means no rise at all. The default
-    sits below the run-to-run variation of the R-free this loop measures,
-    so on repeat runs of identical code and input a cycle that rises by
-    about the bar can be kept in one run and rolled back in the next. For
-    a poorly refined model the bar may be relaxed up to the archive
-    tolerance. More cycles are then kept, and a rise allowed here can be
-    reported by the archive's own recalculation as a larger one. The run
+    is refused before anything runs. `0` means no rise at all. For a poorly
+    refined model the bar may be relaxed up to that tolerance, within which
+    the program's own comparison of two archive reports treats an R-free
+    change as noise. A relaxed bar can keep more cycles, and a rise allowed
+    here can be reported by the archive's own recalculation as a larger
+    one. The bar is measured against the run's input, so once a whole-model
+    refinement is kept it rarely decides a later cycle. Near the bar a
+    decision may not repeat: repeat runs of one input have kept a cycle at
+    the bar in one run and rolled the same cycle back in another. The run
     record carries the bar under `r_free_max_rise`, every row of the
     decision log carries it, and the reply states it where it differs from
     the default.

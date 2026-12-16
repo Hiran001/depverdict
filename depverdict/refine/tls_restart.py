@@ -65,6 +65,13 @@ TOLERANCE_B = 0.05
 BLIM_MIN = 2.0
 #: The fraction of group atoms that must satisfy the identity.
 REQUIRED_FRACTION = 0.999
+#: Angstrom^2. The largest difference, on any atom, between the deposited
+#: anisotropic record and the one the restart rebuilds from the stated
+#: tensors and the residual B it writes. `prepare` asserts it on the files
+#: it writes, and `decompose` calls a model restartable only where every
+#: atom meets it, by the same arithmetic (`rebuild_difference`), so a model
+#: called restartable is one the restart reproduces.
+REBUILD_TOLERANCE = 2e-4
 
 TLS_TAGS = ("_pdbx_refine_tls.", "_pdbx_refine_tls_group.")
 STATEMENT_TAG = "_ccp4_refine_tls.details"
@@ -190,6 +197,25 @@ def _u(atom):
                      [a.u13, a.u23, a.u33]])
 
 
+def written_residual_b(u_record, u_tls_here) -> float:
+    """The residual B the restart writes for one atom: the isotropic
+    equivalent of the record minus the TLS contribution, as written to
+    three decimals and read back in single precision, which is how the
+    written file returns it."""
+    import numpy as np
+    d = u_record - u_tls_here
+    return float(np.float32(f"{EIGHT_PI2 * float(np.trace(d)) / 3.0:.3f}"))
+
+
+def rebuild_difference(u_record, u_tls_here, b_written: float) -> float:
+    """The largest element of the difference between an atom's deposited
+    anisotropic record and the one rebuilt from the TLS contribution at its
+    position and the residual B written for it."""
+    import numpy as np
+    rebuilt = u_tls_here + np.eye(3) * b_written / EIGHT_PI2
+    return float(np.abs(rebuilt - u_record).max())
+
+
 def _statement(model: str) -> str | None:
     block = _coordinate_block(gemmi.cif.read(str(model)))
     raw = block.find_value(STATEMENT_TAG)
@@ -227,6 +253,7 @@ def decompose(model: str, tolerance: float = TOLERANCE_U) -> dict:
         st = gemmi.read_structure(str(model))
         st.setup_entities()
         off, spread, bres, col = [], [], [], []
+        rebuild_worst, rebuild_at, n_rebuild_over = 0.0, None, 0
         n_in = n_noaniso = n_outside_aniso = 0
         for ch in st[0]:
             for res in ch:
@@ -241,7 +268,14 @@ def decompose(model: str, tolerance: float = TOLERANCE_U) -> dict:
                         n_noaniso += 1
                         continue
                     u = _u(a)
-                    d = u - u_tls(g, [a.pos.x, a.pos.y, a.pos.z])
+                    ut = u_tls(g, [a.pos.x, a.pos.y, a.pos.z])
+                    d = u - ut
+                    rd = rebuild_difference(u, ut, written_residual_b(u, ut))
+                    n_rebuild_over += rd > REBUILD_TOLERANCE
+                    if rd > rebuild_worst:
+                        rebuild_worst = rd
+                        rebuild_at = (f"{ch.name}/{res.name}"
+                                      f"{res.seqid.num}/{a.name}")
                     dg = np.diag(d)
                     off.append(float(np.abs([d[0, 1], d[0, 2],
                                              d[1, 2]]).max()))
@@ -293,13 +327,27 @@ def decompose(model: str, tolerance: float = TOLERANCE_U) -> dict:
             diagonal_spread_max=float(spr_a.max()),
             b_column_minus_isotropic_equivalent_abs_max=float(col_a.max()),
             residual_b={"min": float(b.min()), "median": float(np.median(b)),
-                        "max": float(b.max())})
+                        "max": float(b.max())},
+            rebuild_difference_max=rebuild_worst,
+            rebuild_difference_worst_atom=rebuild_at,
+            atoms_over_rebuild_tolerance=int(n_rebuild_over),
+            rebuild_tolerance=REBUILD_TOLERANCE)
         if iso.mean() >= REQUIRED_FRACTION and col_a.max() < TOLERANCE_B:
             out["holds"] = TOTAL
             out["basis"] = "arithmetic on the anisotropic records"
             out["statement_contradicted"] = bool(
                 said and "residual only" in said)
-            if b.min() > BLIM_MIN:
+            if n_rebuild_over:
+                out["why"] = (
+                    f"the file holds TLS plus an isotropic residual, and "
+                    f"the restart would rebuild the deposited record of "
+                    f"{n_rebuild_over} of {len(off)} atom(s) only to more "
+                    f"than {REBUILD_TOLERANCE:.0e} Angstrom^2 (largest "
+                    f"{rebuild_worst:.2e}, at {rebuild_at}), which is the "
+                    f"bar the restart's own check applies, so it is not "
+                    f"offered and the model is measured as its atom "
+                    f"records stand")
+            elif b.min() > BLIM_MIN:
                 out["restartable"] = True
                 out["why"] = (
                     f"subtracting the stated tensors from the anisotropic "
@@ -440,12 +488,11 @@ def prepare(model: str, out_dir: str, *, model_name: str =
                 raise RuntimeError("a B outside every group changed")
             continue
         if d["holds"] == TOTAL:
-            rebuilt = (u_tls(g, [a.pos.x, a.pos.y, a.pos.z])
-                       + np.eye(3) * b.b_iso / EIGHT_PI2)
-            worst = max(worst, float(np.abs(rebuilt - _u(a)).max()))
+            worst = max(worst, rebuild_difference(
+                _u(a), u_tls(g, [a.pos.x, a.pos.y, a.pos.z]), b.b_iso))
         elif abs(a.b_iso - b.b_iso) > 1e-6:
             raise RuntimeError("a residual B stated by the file changed")
-    if worst > 2e-4:
+    if worst > REBUILD_TOLERANCE:
         raise RuntimeError(
             f"the restart model does not rebuild the deposited record: "
             f"largest difference {worst:.2e} Angstrom^2")

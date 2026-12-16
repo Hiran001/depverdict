@@ -29,7 +29,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "AGENT_BRIEF.md"]
+DOCS = [ROOT / "README.md", ROOT / "GUIDE.md", ROOT / "AGENT_BRIEF.md"]
 
 
 def phrases(rec: dict) -> list:

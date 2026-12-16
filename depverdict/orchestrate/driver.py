@@ -383,8 +383,136 @@ def _switched_off(kwargs: dict) -> list:
             if k in kwargs and kwargs[k] == off]
 
 
+def restraint_dictionary_generation(unmeasured, generated) -> None:
+    """Add to each unmeasured R-free entry what became of generating a
+    restraint dictionary for each component it names.
+
+    `generated` is the run record's `restraint_dictionaries_generated`,
+    keyed by the code the model carries; `refmac.run` names components by
+    that code too, so a component REFMAC read under a substitute is found.
+    A code with no entry is reported as not attempted, with the record's
+    own reason where it gives one."""
+    gen = generated or {}
+    for u in unmeasured or []:
+        u["restraint_dictionary_generation"] = {
+            str(c): (str(gen["could_not_run"][c])
+                     if c in (gen.get("could_not_run") or {}) else
+                     "generated" if c in (gen.get("generated") or {})
+                     else str(gen.get("not_attempted")
+                              or "not attempted for this component"))
+            for c in (u.get("no_restraint_dictionary_for") or [])}
+
+
+def measurement_form(state) -> str:
+    """How a state's recalculated R-free was measured: the file form the
+    refinement program read, and the displacement protocol. Two R-free
+    values measured in different forms are not compared."""
+    rec = _dig(state or {}, "global_fit.recalculated") or {}
+    form = ("PDB-format copy" if (rec.get("read_from") or {}).get(
+        "refmac_said_on_the_mmcif") else "model as given")
+    if rec.get("displacement_protocol") == "tls_restart":
+        form += ", through the TLS restart"
+    return form
+
+
 class DriverError(RuntimeError):
     """The run could not proceed, so nothing is concluded from it."""
+
+
+class ReportDoesNotDescribeModel(DriverError):
+    """The validation report names a different residue than the run's
+    starting model carries at one or more positions, so it was produced
+    from a different model and no row of it is read. Raised before the
+    run's directory exists."""
+
+
+def report_identity(model: str, report: str) -> dict:
+    """Whether `report` describes `model`, by the package's one residue-name
+    policy (`diagnose.binding.compare_resnames`), checked before any row of
+    the report is read by the loop.
+
+    Every residue row the report carries is compared, not only the flagged
+    ones, because the loop reads every row: the per-residue real-space
+    figures and the disordered regions as well as the flags. A position
+    modeled with more than one residue name agrees with any of them.
+
+    A row naming a residue the model does not carry is counted and does
+    not refuse. A model whose waters and additives were removed after the
+    report was made carries fewer residues than the report names, and a
+    row at a position the model does not carry attaches to nothing the
+    loop can edit. A row naming a DIFFERENT residue than the model carries
+    at that position raises `ReportDoesNotDescribeModel`: the loop takes
+    targets, regions and figures from every row and has no single filter
+    through which all of them pass, so the run is refused rather than its
+    rows, as `diagnose.run` and `diagnose.compare_models` refuse a report
+    with any such row. A report NONE of whose rows is at a position the
+    model carries raises it too, by the same policy's `all_absent` rule,
+    which the triage applies: such a report describes something this file
+    does not contain, for example a model whose chains were renamed.
+
+    Returns the comparison: `status` (`agrees`, or `UNCHECKED` where no row
+    named a residue the model carries), the counts, examples of rows at
+    positions the model does not carry, and `could_not_read` where the
+    model or the report could not be read here, in which case nothing was
+    compared and the loop's own reading of the report stands.
+    """
+    from ..diagnose import binding
+    from ..diagnose.valreport import ValidationReport
+    rec = {"rule": ("every residue row of the report is compared with the "
+                    "residue the model carries at that chain, number and "
+                    "insertion code. A different residue name refuses the "
+                    "run; a position the model does not carry does not, "
+                    "unless no row of the report is at a position the "
+                    "model carries"),
+           "model": str(model), "report": str(report)}
+    try:
+        st = gemmi.read_structure(str(model))
+        rows = ValidationReport(str(report)).residues()
+    except Exception as exc:                                  # noqa: BLE001
+        rec.update(status=binding.UNCHECKED, could_not_read=(
+            f"{type(exc).__name__}: {exc}")[:400])
+        return rec
+    # `ValidationReport.residues()` returns the residue number as a float;
+    # `binding.key` compares numbers as text, so it is cast first.
+    positions = [{"chain": r.get("chain"),
+                  "resnum": (int(r["resnum"]) if r.get("resnum") is not None
+                             else None),
+                  "icode": r.get("icode") or "",
+                  "resname": r.get("resname")} for r in rows]
+    cmp = binding.compare_resnames(binding.model_residue_name_sets(st),
+                                   positions)
+    rec.update({
+        "rows_compared": cmp["flagged_positions"],
+        "agrees": cmp["agrees"],
+        "disagrees": cmp["disagrees"],
+        "absent_from_model": cmp["absent_from_model"],
+        "rows_with_no_residue_name": cmp["positions_with_no_residue_name"],
+        "examples_absent": cmp["examples_absent"],
+        "status": binding.AGREES if cmp["agrees"] else binding.UNCHECKED,
+        "what_agreement_establishes": binding.WHAT_AGREEMENT_ESTABLISHES})
+    if cmp["disagrees"]:
+        raise ReportDoesNotDescribeModel(
+            f"the validation report {report} does not describe the model "
+            f"this run starts from ({model}): {cmp['disagrees']} of "
+            f"{cmp['flagged_positions']} residue row(s) name a different "
+            f"residue than the model carries at that position ("
+            + "; ".join(cmp["examples"][:3])
+            + f"), and {cmp['agrees']} agree. No row of the report was "
+              f"read, nothing was run and no directory was created. Supply "
+              f"the report generated from these coordinates.")
+    if cmp["status"] == binding.DISAGREES:
+        # The policy's `all_absent` rule: every row is at a position the
+        # model does not carry.
+        raise ReportDoesNotDescribeModel(
+            f"the validation report {report} does not describe the model "
+            f"this run starts from ({model}): none of its "
+            f"{cmp['flagged_positions']} residue row(s) is at a chain, "
+            f"residue number and insertion code the model carries (for "
+            f"example " + "; ".join(cmp["examples_absent"][:3])
+            + "). No row of the report was read, nothing was run and no "
+              "directory was created. Supply the report generated from "
+              "these coordinates.")
+    return rec
 
 
 class AnnotationNotCarried(DriverError):
@@ -814,6 +942,7 @@ def r_free_not_measured(owed: list, stopped: str | None = None) -> list:
                 node.get("no_restraint_dictionary_for") or []),
             "library_description_does_not_match": list(
                 node.get("library_description_does_not_match") or []),
+            "covalent_link_to": list(node.get("covalent_link_to") or []),
             "refmac_said": list(node.get("refmac_said") or []),
             "what_this_means": [_R_FREE_UNMEASURED_MEANS[role]],
         }
@@ -3105,20 +3234,19 @@ def iterate(model: str, decision: dict, out_dir: str, *,
             _against["interval_source"] = interval_exception_source(exc)
             _against["why_no_interval"] = (
                 _against["interval_source"]["not_judged_because"])
-    # THE SAME FILE FORM ON BOTH SIDES. A model whose mmCIF anisotropic
-    # rows the refinement program refuses is measured through a
-    # PDB-format copy (`state.recalculated_fit`, `read_from`). An input
-    # and a result measured through different forms are not compared.
+    # THE SAME FILE FORM AND THE SAME DISPLACEMENT PROTOCOL ON BOTH SIDES.
+    # A model whose mmCIF anisotropic rows the refinement program refuses
+    # is measured through a PDB-format copy (`state.recalculated_fit`,
+    # `read_from`), and a TLS model is measured through a restart or as
+    # its atom records stand (`displacement_protocol`). An input and a
+    # result measured either way differently are not compared.
     if _against is not None:
-        _forms = [("PDB-format copy" if (_dig(b or {},
-                   "global_fit.recalculated.read_from") or {}).get(
-                       "refmac_said_on_the_mmcif") else "model as given")
-                  for b in (state_input, state_after)]
+        _forms = [measurement_form(b) for b in (state_input, state_after)]
         if _forms[0] != _forms[1]:
             _against["not_comparable"] = (
-                f"the run's input was read by the refinement program as the "
-                f"{_forms[0]} and this cycle's result as the {_forms[1]}, so "
-                f"their R-free values are not compared")
+                f"the run's input was measured as the {_forms[0]} and this "
+                f"cycle's result as the {_forms[1]}, so their R-free values "
+                f"are not compared")
     row["r_free_against_input"] = _against
     # A CORRECTION TOWARD THE DECLARED COMPONENT is kept on the model's
     # agreement with that component, measured here on the file the cycle
@@ -3307,12 +3435,9 @@ def iterate(model: str, decision: dict, out_dir: str, *,
     elif verdict.get("declared_composition"):
         outcome, why = ROLLED_BACK, _composition_why(verdict, False)
     else:
-        failed_reasons = [r for r in verdict["reasons"]
-                          if any(r.startswith(_name_of(k) + " ")
-                                 for k in verdict["failed_criteria"])]
         outcome, why = ROLLED_BACK, (
             "a criterion the operation does not optimise got worse: "
-            + "; ".join(failed_reasons or verdict["failed_criteria"]))
+            + "; ".join(failed_reasons(verdict)))
     if (row.get("r_free_bar_fallback") and outcome in (ACCEPTED, ROLLED_BACK)
             and "FALLBACK" not in why):
         _fbr = row["r_free_bar_fallback"]
@@ -3377,6 +3502,41 @@ def _name_of(key: str) -> str:
         if m["key"] == key:
             return m["name"]
     return key
+
+
+def _reason_owner(reason: str):
+    """The criterion a judge's reason is about: the one whose printed name
+    the reason opens with, followed by a space or a colon. Where several
+    names open it ("R-free" and "R-free against the run's input"), the
+    longest is the owner. None where no name opens it."""
+    best = None
+    for m in _cycle.MEASURES:
+        n = m["name"]
+        if (reason.startswith(n + " ") or reason.startswith(n + ":")) \
+                and (best is None or len(n) > len(best[1])):
+            best = (m["key"], n)
+    return best[0] if best else None
+
+
+def failed_reasons(verdict: dict) -> list:
+    """The printed reason of a rolled-back cycle: one entry for EVERY
+    criterion that failed, so a cycle that failed several is not reported
+    as failing only one.
+
+    Each reason of the judge's whose owner (`_reason_owner`) is a failed
+    criterion is taken, in the judge's order. A failed criterion that owns
+    no reason is named by its key, after them. A reason owned by a
+    criterion that did not fail is not taken, so the sentence of a
+    criterion that passed, such as R-free against the run's input, is not
+    printed among the failing ones. Every reason a failed criterion owns
+    is taken, including the parts of it that passed: R-free's comparison
+    with the run's input on the pair's interval is part of the R-free
+    criterion and is printed with it."""
+    failed = list(verdict.get("failed_criteria") or [])
+    owners = [(r, _reason_owner(str(r))) for r in verdict.get("reasons") or []]
+    taken = [r for r, k in owners if k in failed]
+    owned = {k for _r, k in owners if k in failed}
+    return taken + [k for k in failed if k not in owned]
 
 
 #: Where the package's declared tolerance on an R-free movement is read
@@ -3936,6 +4096,12 @@ def run(model: str, choose, out_dir: str, *,
     _unconvertible = pdb_input_refusal(model, compare_to)
     if _unconvertible:
         raise DriverError(_unconvertible)
+    # The report is checked against the model the run starts from before
+    # any of its rows can guide a decision, and before the run's directory
+    # exists. A different residue name at any position refuses the run
+    # (`report_identity`); a position the model does not carry does not.
+    _report_identity = (report_identity(str(model), str(report))
+                        if report else None)
     out.mkdir(parents=True, exist_ok=True)
     budget = _cycle.MAX_CYCLES if max_cycles is None else int(max_cycles)
     # Intensities are converted to amplitudes once, before anything reads
@@ -4698,6 +4864,7 @@ def run(model: str, choose, out_dir: str, *,
         "refinement_protocol": _script_proto,
         "input_converted_to_mmcif": _input_converted,
         "reflections_converted": _reflections_converted,
+        "report_identity": _report_identity,
         "input_reduced_to_one_block": _input_reduced,
         "restraint_dictionaries_generated": _dictionaries_generated,
         "restraint_dictionary_used": str(libin) if libin else None,
@@ -4873,15 +5040,9 @@ def run(model: str, choose, out_dir: str, *,
     # carries them as well as the readable log and the returned summary.
     # Where REFMAC still names a component as having no dictionary, the
     # entry says what became of generating one for it.
-    _gen = summary.get("restraint_dictionaries_generated") or {}
-    for _u in (summary.get("r_free_not_measured") or []):
-        _u["restraint_dictionary_generation"] = {
-            str(_c): (str(_gen["could_not_run"][_c])
-                      if _c in (_gen.get("could_not_run") or {}) else
-                      "generated" if _c in (_gen.get("generated") or {})
-                      else str(_gen.get("not_attempted")
-                               or "not attempted for this component"))
-            for _c in (_u.get("no_restraint_dictionary_for") or [])}
+    restraint_dictionary_generation(
+        summary.get("r_free_not_measured"),
+        summary.get("restraint_dictionaries_generated"))
     from . import questions as _questions
     # The unmodelled lobes of the final map that satisfy a water picker's
     # bars, classified and not filled: the loop does not add waters

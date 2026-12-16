@@ -463,8 +463,10 @@ def r_free_question(unmeasured, rows=None) -> dict | None:
     (`driver.r_free_not_measured`). An entry is put to the depositor where
     its `put_to_the_depositor` is true (`state.R_FREE_CAUSES`): REFMAC
     named a component it has no restraint dictionary for, or one whose
-    atoms do not match its library's description of the code, or the
-    refinement reported no R-free for want of a free-set flag. The
+    atoms do not match its library's description of the code, the
+    refinement reported no R-free for want of a free-set flag, the model
+    declares a covalent link whose modifications no dictionary states, or
+    the reflection file does not state its test set. The
     question names each component as REFMAC's own log names it, with its
     remedy. An entry whose cause is not an input the depositor holds, a
     REFMAC that is absent or killed or a reflection file whose observation
@@ -486,6 +488,11 @@ def r_free_question(unmeasured, rows=None) -> dict | None:
         c for u in entries
         for c in (u.get("library_description_does_not_match") or [])))
     free_set = any(u.get("cause") == "no_r_free_in_the_log"
+                   for u in entries)
+    links = list(dict.fromkeys(
+        c for u in entries if u.get("cause") == "covalent_link_not_described"
+        for c in (u.get("covalent_link_to") or ["a ligand"])))
+    test_set = any(u.get("cause") == "test_set_not_identified"
                    for u in entries)
     said = list(dict.fromkeys(
         x for u in entries for x in (u.get("refmac_said") or [])))
@@ -547,7 +554,29 @@ def r_free_question(unmeasured, rows=None) -> dict | None:
         because.append("The free set is fixed when the data are first "
                        "refined, so only the depositor's own reflection "
                        "file carries it.")
-    if codes and not mismatched and not free_set:
+    if links:
+        what.append(f"the model declares a covalent link to "
+                    f"{', '.join(links)} whose modifications no dictionary "
+                    f"states")
+        remedies.append(
+            f"a restraint dictionary that defines the covalent link to "
+            f"{', '.join(links)} with its modifications (`_chem_link` and "
+            f"the atoms the bond removes), given with --libin DICTIONARY "
+            f"(restraint_dictionary on the server)")
+        because.append("Which atoms a covalent bond removes is the "
+                       "chemistry of the compound, which the depositor "
+                       "knows and nothing here can choose.")
+    if test_set:
+        what.append("the reflection file does not state which of its "
+                    "reflections are the test set")
+        remedies.append("a reflection file that states its test set: the "
+                        "structure-factor file the archive returns, whose "
+                        "`_refln.status` marks it 'f', or an MTZ whose flag "
+                        "the refinement reads in its own convention")
+        because.append("The test set is fixed when the data are first "
+                       "refined, so only the depositor's files state it.")
+    if codes and not mismatched and not free_set and not links \
+            and not test_set:
         question = (f"No restraint dictionary defines {', '.join(codes)}, "
                     f"so R-free could not be measured: will you supply "
                     f"one?")

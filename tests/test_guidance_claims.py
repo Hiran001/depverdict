@@ -49,7 +49,7 @@ import types
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-DOCS = ["README.md", "INSTRUCTIONS.md", "AGENT_BRIEF.md",
+DOCS = ["README.md", "GUIDE.md", "INSTRUCTIONS.md", "AGENT_BRIEF.md",
         "depverdict/guidance/INSTRUCTIONS.md",
         "depverdict/guidance/AGENT_BRIEF.md"]
 SOURCE = sorted(p.relative_to(ROOT) for p in (ROOT / "depverdict").rglob("*.py"))

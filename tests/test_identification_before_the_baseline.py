@@ -55,6 +55,12 @@ CLEAN_CHECK = {"findings": [], "counts": {}, "inputs_intact": True,
                "integrity": {"intact": True}}
 
 
+import sys as _sys
+import pathlib as _pathlib
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parent))
+from cannot_run import needs_rdkit  # noqa: E402
+
+
 def _ccd_or_skip(*codes):
     from depverdict.ligand import ccd
     try:
@@ -194,6 +200,7 @@ def _row(out, where="A/301"):
 
 # ------------------------------------------------- the search route
 
+@needs_rdkit
 def test_an_exact_other_stereoisomer_is_recoded_before_the_baseline(
         tmp_path, chain_seen):
     _ccd_or_skip("TLA", "TAR")
@@ -225,6 +232,7 @@ def test_an_exact_other_stereoisomer_is_recoded_before_the_baseline(
                    if s.startswith("fetch_before"))), steps
 
 
+@needs_rdkit
 def test_the_recoded_copy_stands_in_where_the_loop_names_no_model(
         tmp_path, chain_seen, monkeypatch):
     _ccd_or_skip("TLA", "TAR")
@@ -239,6 +247,7 @@ def test_the_recoded_copy_stands_in_where_the_loop_names_no_model(
     assert out["final_model"] == out["identification"]["written"], out
 
 
+@needs_rdkit
 def test_a_hand_matching_no_isomer_is_not_recoded(tmp_path, chain_seen):
     _ccd_or_skip("ASC")
     model = _model(tmp_path, "ASC", mirror=True)
@@ -261,6 +270,7 @@ def _malate_statuses(monkeypatch, **status):
         monkeypatch.setattr(c.get(code), "release_status", value)
 
 
+@needs_rdkit
 def test_two_current_codes_with_the_modelled_hand_decide_nothing(
         tmp_path, chain_seen, monkeypatch):
     _malate_statuses(monkeypatch, DMR="REL", MLT="REL")
@@ -272,6 +282,7 @@ def test_two_current_codes_with_the_modelled_hand_decide_nothing(
     assert "not decided by the coordinates" in row["why"], row
 
 
+@needs_rdkit
 def test_an_obsolete_code_beside_a_current_one_is_skipped(
         tmp_path, chain_seen, monkeypatch):
     c = _ccd_or_skip("LMR", "DMR", "MLT")
@@ -289,6 +300,7 @@ def test_an_obsolete_code_beside_a_current_one_is_skipped(
     assert got == want, (sorted(got), sorted(want))
 
 
+@needs_rdkit
 def test_an_obsolete_code_is_never_a_target(tmp_path, chain_seen,
                                             monkeypatch):
     c = _ccd_or_skip("TLA", "TAR")
@@ -349,6 +361,7 @@ def test_identification_raising_does_not_stop_the_run(tmp_path, chain_seen,
 
 # ----------------------------------------------------- a named code
 
+@needs_rdkit
 def test_a_named_code_the_model_matches_is_recoded_without_a_search(
         tmp_path, chain_seen, monkeypatch):
     _ccd_or_skip("TLA", "TAR")
@@ -369,6 +382,7 @@ def test_a_named_code_the_model_matches_is_recoded_without_a_search(
         "TAR"
 
 
+@needs_rdkit
 def test_each_named_check_refuses_on_its_own(tmp_path, chain_seen,
                                              monkeypatch):
     """The named route holds the model to two checks, the hand at every
@@ -397,6 +411,7 @@ def test_each_named_check_refuses_on_its_own(tmp_path, chain_seen,
     assert "differs from TAR, the code named for it" in row["why"], row
 
 
+@needs_rdkit
 def test_a_named_code_the_model_does_not_match_is_put_to_the_depositor(
         tmp_path, chain_seen):
     _ccd_or_skip("TLA", "TAR")
@@ -413,6 +428,7 @@ def test_a_named_code_the_model_does_not_match_is_put_to_the_depositor(
     assert any("put to the depositor" in s for s in out["steps"])
 
 
+@needs_rdkit
 def test_the_hand_question_compares_a_named_component_with_the_named_code(
         tmp_path):
     from depverdict.advise import present as P
@@ -444,6 +460,7 @@ def test_the_hand_question_compares_a_named_component_with_the_named_code(
         kw["ligand_identity"].id == "ligand_identity", ast.dump(calls[0])
 
 
+@needs_rdkit
 def test_a_supplied_baseline_records_a_warranted_recode_and_writes_none(
         tmp_path, chain_seen, monkeypatch):
     _ccd_or_skip("TLA", "TAR")

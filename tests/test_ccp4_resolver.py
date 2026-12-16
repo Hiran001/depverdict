@@ -137,6 +137,13 @@ def _run_seen(d: pathlib.Path, *, sourced: bool, **kw) -> tuple:
     import shutil as _sh
     if _sh.which("bash") is None:
         raise NotRunHere("bash is absent, so no setup script can be sourced")
+    if os.name == "nt":
+        # A Windows runner can carry a bash, so the check above does not
+        # exclude it; the route sources a POSIX setup script and the
+        # private directory's mode is a POSIX permission, neither of which
+        # this platform has.
+        raise NotRunHere("the subshell route and a 0700 scratch directory "
+                         "are POSIX facilities, absent on Windows")
     shared = d / "shared_scratch"
     shared.mkdir(parents=True, exist_ok=True)
     (d / "bin").mkdir(parents=True, exist_ok=True)

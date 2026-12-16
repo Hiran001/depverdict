@@ -18,6 +18,7 @@ What each input means is in [INPUTS.md](INPUTS.md).
 | checks on a PDB-format model | `pdb_extract` (CCP4) | the checks that read mmCIF categories report that they could not run |
 | ligand chemistry | a local wwPDB Chemical Component Dictionary | atom names, elements, charges and obsolete codes are reported as unverified |
 | SMILES to CCD code | RDKit (`ligand` extra) | a SMILES is tested on formula and heavy-atom count only, labelled as weaker |
+| ligand stereochemistry: which stereoisomer a component is, its hand at each declared center, the rebuild of an inverted center | RDKit (`ligand` extra) | reported as not assessed, with the reason; the deposition check `ligand.chirality` runs without it |
 | covalent geometry and restraint coverage | the CCP4 monomer library | no geometry verdict is given, which is not a finding that the geometry is correct |
 | side-chain torsion verdicts | the torsion distributions CCP4 ships (MolProbity data, or Coot's copy) | reported as unavailable |
 | refinement (`--refine`, `--paired-refinement`), the loop's refinement routes, the refinement arms of `--diagnose-hand` | REFMAC (CCP4) with the CCP4 environment | `--refine` and `--paired-refinement` stop and name the missing program; the loop does not propose a route whose declared precondition is REFMAC |
@@ -40,11 +41,15 @@ the machine's capabilities are visible.
 
 `pyproject.toml` declares `requires-python = ">=3.11"`, and `--doctor`
 reports anything older as `NO`. The continuous-integration workflow runs
-the portable test suite on Linux with Python 3.11, 3.12 and 3.13.
-DepVerdict 1.0.x supports Linux. On Windows, install it inside WSL2 (a
-Linux environment within Windows) together with CCP4, and follow this
-guide there; a native Windows build is planned for a later release.
-macOS is not tested.
+the portable test suite on Linux with Python 3.11, 3.12 and 3.13, and on
+Windows with Python 3.12, without CCP4, the Chemical Component Dictionary
+or RDKit. The full suite, refinement included, runs on Linux. Refinement
+on native Windows has not been demonstrated: CCP4's geostd copy is located
+in a Windows installation's layout or where CCP4's own Python reports it,
+and `--doctor` reports refinement as available only where CCP4 can be run
+and the aligned monomer library is built and verified. Under WSL2 (a Linux
+environment within Windows) with CCP4 installed there, follow this guide
+as on Linux. macOS is not tested.
 
 ## 2. DepVerdict and its Python dependencies
 
@@ -54,7 +59,7 @@ DepVerdict installs from a source checkout. The runtime dependencies are
 | extra | installs | enables |
 |---|---|---|
 | `mcp` | `mcp` | the MCP server (`depverdict/server.py`) and `--register` |
-| `ligand` | `rdkit` | resolving a SMILES to a CCD code through an InChIKey |
+| `ligand` | `rdkit` | resolving a SMILES to a CCD code through an InChIKey, and ligand stereochemistry (stereoisomer, hand, the rebuild of an inverted center) |
 
 ### The installer script
 

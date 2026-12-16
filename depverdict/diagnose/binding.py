@@ -60,6 +60,25 @@ def model_residue_names(st) -> dict:
             for ch in st[0] for r in ch}
 
 
+def model_residue_name_sets(st) -> dict:
+    """Every residue name at each key, for the first model of a structure.
+
+    A position modeled with microheterogeneity carries two residues of
+    different names under one key, and `model_residue_names` keeps one of
+    them. A report lists each of the two, so a caller comparing every
+    residue row a report carries passes these sets to `compare_resnames`,
+    which counts a name as agreeing when it is any of the names modeled
+    at that position.
+    """
+    out: dict = {}
+    for ch in st[0]:
+        for r in ch:
+            out.setdefault(key(ch.name, r.seqid.num,
+                               (r.seqid.icode or "").strip()),
+                           set()).add(r.name.strip().upper())
+    return {k: frozenset(v) for k, v in out.items()}
+
+
 def compare_resnames(model_names: dict, positions) -> dict:
     """Compare the report's residue names against the model's.
 
@@ -67,6 +86,10 @@ def compare_resnames(model_names: dict, positions) -> dict:
     `seqid`) and optionally `icode` and `resname`. A position with no residue
     name contributes to neither agreement nor disagreement and is counted, so
     the coverage of this key is visible rather than assumed.
+
+    `model_names` maps a key to one name (`model_residue_names`) or to the
+    set of names modeled there (`model_residue_name_sets`); with a set, the
+    report's name agrees when it is any of them.
 
     Returns the comparison, the per-position classification as two key sets,
     and `refusal`, which is the sentence a caller refusing the pairing should
@@ -88,11 +111,14 @@ def compare_resnames(model_names: dict, positions) -> dict:
             absent_keys.add(k)
         elif not want:
             unnamed += 1
-        elif got == want:
+        elif (want in got if isinstance(got, (set, frozenset))
+              else got == want):
             agree += 1
         else:
+            has = ("/".join(sorted(got))
+                   if isinstance(got, (set, frozenset)) else got)
             disagree.append(f"{k[0]}/{k[1]}{k[2]}: report says {want}, "
-                            f"model has {got}")
+                            f"model has {has}")
             contradicted_keys.add(k)
 
     # The policy. A disagreement refutes the pairing at that position. Every

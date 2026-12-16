@@ -405,6 +405,16 @@ R_FREE_CAUSES = {
     "no_r_free_in_the_log": (
         True, "the refinement ran and reported no R-free, which needs a "
               "free-set flag in the reflection file"),
+    "covalent_link_not_described": (
+        True, "the model declares a covalent link whose modifications "
+              "(which atoms the bond removes) no dictionary supplied or in "
+              "the library states, so it was not described and nothing ran"),
+    "test_set_not_identified": (
+        True, "the reflection file does not state which of its reflections "
+              "are the test set"),
+    "test_set_not_read": (
+        False, "REFMAC's log states another test flag than the one the "
+               "reflection file was written for"),
     "refinement_did_not_run": (
         False, "the zero-cycle refinement did not run, and nothing in its "
                "failure names an input the depositor holds"),
@@ -502,12 +512,30 @@ def recalculated_fit(model: str, reflections: str | None,
         # ligand has no recalculated R, no R-free and no map
         # coefficients, and those are what every cycle is judged on.
         _read_via = None
+        from ..refine import tls_restart as _tls_restart
         try:
             res = _refmac.run(str(model), str(reflections), str(work_dir),
                               keywords=_kw, ncyc=0,
                               observation=observation,
                               libin=(str(libin) if libin else None),
                               b_model_mismatch_is_accepted=not _restart_ok)
+        except (_refmac.TLSRestartNotReproduced,
+                _tls_restart.TLSRestartRefused) as exc:
+            # THE RESTART FAILED ITS OWN CHECK, so the model is measured
+            # as its atom records stand, as any model the restart is not
+            # offered for is, and the record says why. A failure of that
+            # run stands.
+            _restart_ok = False
+            _kw, _kw_note = _refmac.keywords_for_measurement(
+                str(model), keywords)
+            _kw_note = {**(_kw_note or {}),
+                        "tls_restart_not_reproduced": str(exc)[:400]}
+            res = _refmac.run(
+                str(model), str(reflections),
+                str(pathlib.Path(work_dir) / "as_the_records_stand"),
+                keywords=_kw, ncyc=0, observation=observation,
+                libin=(str(libin) if libin else None),
+                b_model_mismatch_is_accepted=True)
         except Exception:                                     # noqa: BLE001
             # REFMAC'S mmCIF READER CAN REFUSE A MODEL'S ANISOTROPIC ROWS
             # ("Problem in read aniso"). The same coordinates in PDB
@@ -544,12 +572,18 @@ def recalculated_fit(model: str, reflections: str | None,
         _remedies = []
         if _named:
             _codes = list(dict.fromkeys(n["code"] for n in _named))
+            _as = list(dict.fromkeys(
+                f"{n['code']} as {n['refmac_code']}" for n in _named
+                if n.get("refmac_code")))
             _remedies.append(
                 f"a restraint dictionary for {', '.join(_codes)}, which "
-                f"REFMAC names as having none: the one the model was "
-                f"refined with, or one generated from the compound's "
-                f"chemistry, given with --libin (restraint_dictionary on "
-                f"the server, libin from Python)")
+                f"REFMAC names as having none"
+                + (f" (REFMAC read {', '.join(_as)}, a substitute for a "
+                   f"code it cannot read)" if _as else "")
+                + f": the one the model was refined with, or one generated "
+                  f"from the compound's chemistry, given with --libin "
+                  f"(restraint_dictionary on the server, libin from "
+                  f"Python)")
             _dictionary.update(cause="no_restraint_dictionary",
                                no_restraint_dictionary_for=_codes)
         if _mismatched:
@@ -566,10 +600,43 @@ def recalculated_fit(model: str, reflections: str | None,
             _dictionary["library_description_does_not_match"] = _codes
             if not _named:
                 _dictionary["cause"] = "library_description_mismatch"
+        # A covalent link the package could not describe: the remedy is a
+        # link dictionary, named under the ligand's own code, and not a
+        # different reflection file.
+        if getattr(exc, "cause", None) == "covalent_link_not_described" \
+                and not _named:
+            _lig = list(dict.fromkeys(
+                (k.get("ligand") or {}).get("code")
+                for k in (getattr(exc, "links", None) or ())
+                if (k.get("ligand") or {}).get("code")))
+            _remedies.append(
+                f"a restraint dictionary that defines the covalent link"
+                + (f" to {', '.join(_lig)}" if _lig else "")
+                + " with its modifications (`_chem_link` and the atoms the "
+                  "bond removes), given with --libin (restraint_dictionary "
+                  "on the server, libin from Python)")
+            _dictionary.update(cause="covalent_link_not_described",
+                               covalent_link_to=_lig)
+        elif getattr(exc, "cause", None) == "refmacat_not_installed":
+            supply = ("refmacat (servalcat's REFMAC wrapper, distributed "
+                      "with CCP4), which the covalent-link route needs")
+        if isinstance(exc, _refmac.TestSetNotIdentified):
+            _remedies.append(
+                "a reflection file that states its test set: the "
+                "structure-factor file the archive returns, whose "
+                "`_refln.status` marks the test set 'f', or an MTZ whose "
+                "flag column the refinement reads in its own convention")
+            _dictionary["cause"] = "test_set_not_identified"
+        if isinstance(exc, _refmac.TestSetNotRead):
+            supply = ("a REFMAC that reads the flag the reflection file was "
+                      "written for; the log named in the reason states "
+                      "which it read")
+            _dictionary["cause"] = "test_set_not_read"
         if _remedies:
             supply = "; and ".join(_remedies)
             _dictionary["refmac_said"] = [n["refmac_said"]
-                                          for n in _named + _mismatched]
+                                          for n in _named + _mismatched
+                                          if n.get("refmac_said")]
 
         # The map has a fallback. R and R-free do not.
         #
@@ -637,6 +704,12 @@ def recalculated_fit(model: str, reflections: str | None,
            # reader can tell an unchanged calculation from one that was
            # never asked.
            "displacement_keyword": _kw_note,
+           # Which displacement model the figures were computed through:
+           # the stated TLS groups by a restart, or the atom records as
+           # they stand. Two measurements compared with each other are
+           # made through the same one (`driver`, the R-free bar).
+           "displacement_protocol": ("tls_restart" if _restart_ok
+                                     else "as_the_atom_records_stand"),
            # The dictionary the run was given, or None. Present either
            # way, so a figure computed with a supplied dictionary can
            # be told from one computed with the library alone.
