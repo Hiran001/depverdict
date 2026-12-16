@@ -677,35 +677,92 @@
  },
  "kills_that_did_not_reproduce": {},
  "suites_that_timed_out": {
+  "consistency.ligand_provenance": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
   "consistency.numbers_across_files": [
-   "tests/test_coordinates_only_controls.py (no result in 600s)",
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "data.cell_and_symmetry": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "data.completeness": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "data.free_set": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "data.resolution": [
-   "tests/test_coordinates_only_controls.py (no result in 600s)",
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
+  "data.resolution_supported": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "data.structure_factors_supplied": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "density.unsupported_atoms": [
+   "tests/test_hand_corrections.py (no result in 600s)",
+   "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+  ],
+  "entity.atom_connectivity": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "entity.chain_connectivity": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "entity.chains_grouped": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "entity.reference_sequence": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "entity.seqres_present": [
+   "tests/test_hand_corrections.py (no result in 600s)",
+   "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+  ],
   "entity.seqres_vs_modelled": [
-   "tests/test_coordinates_only_controls.py (no result in 600s)",
+   "tests/test_hand_corrections.py (no result in 600s)",
+   "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+  ],
+  "entity.tag_declared": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "format.archival_entry": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "format.duplicate_category": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "format.entry_id": [
-   "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+   "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "format.occupancy": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "format.parses": [
+   "tests/test_coordinates_only_controls.py (no result in 600s)",
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "format.tls_needs_anisou": [
-   "tests/test_coordinates_only_controls.py (no result in 600s)",
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "geometry.close_contacts": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "ligand.atom_names": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "ligand.bond_order_consistency": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "ligand.chirality": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "ligand.component_known": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "ligand.declared_as_entity": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "ligand.declared_link": [
@@ -717,17 +774,31 @@
   "ligand.occupancy": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
+  "ligand.placeholder_code": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
   "ligand.restraint_coverage": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
   "ligand.undeclared_link": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
+  "metadata.ion_provenance": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
   "metadata.method_scope": [
    "tests/test_hand_corrections.py (no result in 600s)"
   ],
+  "metadata.required_fields": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "numbers.atom_counts": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
+  "numbers.header_freshness": [
+   "tests/test_hand_corrections.py (no result in 600s)"
+  ],
   "numbers.r_factors": [
-   "tests/test_coordinates_only_controls.py (no result in 600s)",
    "tests/test_hand_corrections.py (no result in 600s)"
   ]
  },
@@ -756,7 +827,7 @@
   "tests/test_archival_entry.py": "a7e9690f321d9a5a",
   "tests/test_archive_comparison_boundaries.py": "b2f4337965ac58af",
   "tests/test_archive_geometry.py": "e27349ca395e4f36",
-  "tests/test_archive_reflections_in_the_loop.py": "8206a098a46f45e8",
+  "tests/test_archive_reflections_in_the_loop.py": "9dd636d89d61106b",
   "tests/test_atom_connectivity.py": "22aceb8be452298f",
   "tests/test_attribute.py": "ff74481b0f2c5411",
   "tests/test_b4_late_work_is_left_behind.py": "d1b98585371b4b34",
@@ -819,7 +890,7 @@
   "tests/test_density_conflict.py": "d26f5cdfdb2962eb",
   "tests/test_density_fit.py": "e80b16c2c6600cc5",
   "tests/test_density_gate_on_edits.py": "88b609cad20fbd71",
-  "tests/test_deposited_test_set_reaches_refinement.py": "6611a2ab88952f84",
+  "tests/test_deposited_test_set_reaches_refinement.py": "1a922ed1a90ed878",
   "tests/test_depositor_protocol_and_rfree_bar.py": "d00e83fe07795608",
   "tests/test_diagnose_scope.py": "fc59170378f6c2b8",
   "tests/test_dictionary_reaches_the_state.py": "88f24a5bac4df731",
@@ -957,7 +1028,7 @@
   "tests/test_policy_reads_a_real_state.py": "c2be41418d5d0833",
   "tests/test_polymer_components_get_dictionaries.py": "570d078509d579e1",
   "tests/test_prediction.py": "c926c80339fb34b0",
-  "tests/test_primary_endpoint.py": "5c7b6dd94bbca284",
+  "tests/test_primary_endpoint.py": "6f35282a3a1c61ec",
   "tests/test_protocol_includes.py": "92b8013f046a6ebb",
   "tests/test_provenance_clause_level.py": "c8fb1e2ff633b065",
   "tests/test_provenance_negation.py": "87da716ee4cade79",
@@ -1072,7 +1143,7 @@
  "input_set_files": 626,
  "input_set_members": "the files git tracks, or would track, under the input directories (git ls-files --cached --others --exclude-standard)",
  "input_fingerprint_artefact": "bench/mutation_coverage_inputs.json",
- "input_fingerprint_sha256_16": "58c1378df55164ea",
+ "input_fingerprint_sha256_16": "8caf9fcdeb1e40eb",
  "inputs_moved_during_scan": {
   "added": [],
   "removed": [],
@@ -1153,7 +1224,9 @@
     "tests/test_provenance_negation_does_not_mask.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1163,7 +1236,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/consistency_ligand_provenance/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/consistency_ligand_provenance/depverdict/__init__.py"
   },
   {
    "check": "consistency.numbers_across_files",
@@ -1177,7 +1250,6 @@
    ],
    "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
-    "tests/test_coordinates_only_controls.py (no result in 600s)",
     "tests/test_hand_corrections.py (no result in 600s)"
    ],
    "suites_that_could_not_run": [
@@ -1189,7 +1261,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/consistency_numbers_across_files/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/consistency_numbers_across_files/depverdict/__init__.py"
   },
   {
    "check": "data.cell_and_symmetry",
@@ -1199,7 +1271,9 @@
     "tests/test_cell_symmetry.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1209,7 +1283,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_cell_and_symmetry/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/data_cell_and_symmetry/depverdict/__init__.py"
   },
   {
    "check": "data.completeness",
@@ -1219,7 +1293,9 @@
     "tests/test_completeness.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1229,7 +1305,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_completeness/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/data_completeness/depverdict/__init__.py"
   },
   {
    "check": "data.free_set",
@@ -1241,7 +1317,9 @@
     "tests/test_reflection_operations.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1251,7 +1329,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_free_set/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/data_free_set/depverdict/__init__.py"
   },
   {
    "check": "data.resolution",
@@ -1263,7 +1341,6 @@
    ],
    "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
-    "tests/test_coordinates_only_controls.py (no result in 600s)",
     "tests/test_hand_corrections.py (no result in 600s)"
    ],
    "suites_that_could_not_run": [
@@ -1275,7 +1352,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_resolution/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/data_resolution/depverdict/__init__.py"
   },
   {
    "check": "data.resolution_supported",
@@ -1286,168 +1363,7 @@
     "tests/test_resolution_supported.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_resolution_supported/depverdict/__init__.py"
-  },
-  {
-   "check": "data.structure_factors_supplied",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_exit_status.py",
-    "tests/test_ligand_by_name.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/data_structure_factors_supplied/depverdict/__init__.py"
-  },
-  {
-   "check": "density.unsupported_atoms",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_four_survivors.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/density_unsupported_atoms/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.atom_connectivity",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_atom_connectivity.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_atom_connectivity/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.chain_connectivity",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_carry_annotation.py",
-    "tests/test_chain_connectivity.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_chain_connectivity/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.chains_grouped",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_suite.py",
-    "tests/test_carry_annotation.py",
-    "tests/test_chains_grouped.py",
-    "tests/test_entity_merge_scope.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_chains_grouped/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.reference_sequence",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_reference_sequence.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_reference_sequence/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.seqres_present",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_carry_annotation.py",
-    "tests/test_coverage.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_seqres_present/depverdict/__init__.py"
-  },
-  {
-   "check": "entity.seqres_vs_modelled",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_suite.py",
-    "tests/test_carry_annotation.py",
-    "tests/test_seqres.py"
-   ],
-   "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
-    "tests/test_coordinates_only_controls.py (no result in 600s)",
     "tests/test_hand_corrections.py (no result in 600s)"
    ],
    "suites_that_could_not_run": [
@@ -1459,75 +1375,39 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_seqres_vs_modelled/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/data_resolution_supported/depverdict/__init__.py"
   },
   {
-   "check": "entity.tag_declared",
+   "check": "data.structure_factors_supplied",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_exit_status.py",
+    "tests/test_ligand_by_name.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/data_structure_factors_supplied/depverdict/__init__.py"
+  },
+  {
+   "check": "density.unsupported_atoms",
    "status": "KILLED",
    "killed_by": [
     "tests/test_four_survivors.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/entity_tag_declared/depverdict/__init__.py"
-  },
-  {
-   "check": "format.archival_entry",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_archival_entry.py",
-    "tests/test_carry_annotation.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_archival_entry/depverdict/__init__.py"
-  },
-  {
-   "check": "format.duplicate_category",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_suite.py",
-    "tests/test_duplicate_category.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_duplicate_category/depverdict/__init__.py"
-  },
-  {
-   "check": "format.entry_id",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_suite.py"
-   ],
-   "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)",
     "tests/test_hold_and_coordinates_only.py (no result in 600s)"
    ],
    "suites_that_could_not_run": [
@@ -1539,7 +1419,228 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_entry_id/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/density_unsupported_atoms/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.atom_connectivity",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_atom_connectivity.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_atom_connectivity/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.chain_connectivity",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_carry_annotation.py",
+    "tests/test_chain_connectivity.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_chain_connectivity/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.chains_grouped",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_suite.py",
+    "tests/test_carry_annotation.py",
+    "tests/test_chains_grouped.py",
+    "tests/test_entity_merge_scope.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_chains_grouped/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.reference_sequence",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_reference_sequence.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_reference_sequence/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.seqres_present",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_carry_annotation.py",
+    "tests/test_coverage.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)",
+    "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_seqres_present/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.seqres_vs_modelled",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_suite.py",
+    "tests/test_carry_annotation.py",
+    "tests/test_seqres.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)",
+    "tests/test_hold_and_coordinates_only.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_seqres_vs_modelled/depverdict/__init__.py"
+  },
+  {
+   "check": "entity.tag_declared",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_four_survivors.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/entity_tag_declared/depverdict/__init__.py"
+  },
+  {
+   "check": "format.archival_entry",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_archival_entry.py",
+    "tests/test_carry_annotation.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/format_archival_entry/depverdict/__init__.py"
+  },
+  {
+   "check": "format.duplicate_category",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_suite.py",
+    "tests/test_duplicate_category.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/format_duplicate_category/depverdict/__init__.py"
+  },
+  {
+   "check": "format.entry_id",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_suite.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/format_entry_id/depverdict/__init__.py"
   },
   {
    "check": "format.occupancy",
@@ -1562,35 +1663,13 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_occupancy/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/format_occupancy/depverdict/__init__.py"
   },
   {
    "check": "format.parses",
    "status": "KILLED",
    "killed_by": [
     "tests/test_carry_annotation.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [
-    "tests/test_hand_corrections.py (no result in 600s)"
-   ],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_parses/depverdict/__init__.py"
-  },
-  {
-   "check": "format.tls_needs_anisou",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_tls_anisou.py",
-    "tests/test_tls_repair.py"
    ],
    "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
@@ -1606,7 +1685,29 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/format_tls_needs_anisou/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/format_parses/depverdict/__init__.py"
+  },
+  {
+   "check": "format.tls_needs_anisou",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_tls_anisou.py",
+    "tests/test_tls_repair.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/format_tls_needs_anisou/depverdict/__init__.py"
   },
   {
    "check": "geometry.close_contacts",
@@ -1616,7 +1717,9 @@
     "tests/test_close_contacts.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1626,7 +1729,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/geometry_close_contacts/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/geometry_close_contacts/depverdict/__init__.py"
   },
   {
    "check": "ligand.atom_names",
@@ -1636,7 +1739,9 @@
     "tests/test_ligands.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1646,7 +1751,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_atom_names/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_atom_names/depverdict/__init__.py"
   },
   {
    "check": "ligand.bond_order_consistency",
@@ -1669,7 +1774,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_bond_order_consistency/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_bond_order_consistency/depverdict/__init__.py"
   },
   {
    "check": "ligand.chirality",
@@ -1693,7 +1798,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_chirality/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_chirality/depverdict/__init__.py"
   },
   {
    "check": "ligand.component_known",
@@ -1702,7 +1807,9 @@
     "tests/test_ligands.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1712,7 +1819,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_component_known/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_component_known/depverdict/__init__.py"
   },
   {
    "check": "ligand.declared_as_entity",
@@ -1723,7 +1830,9 @@
     "tests/test_nonpoly_entity_scope.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1733,7 +1842,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_declared_as_entity/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_declared_as_entity/depverdict/__init__.py"
   },
   {
    "check": "ligand.declared_link",
@@ -1756,7 +1865,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_declared_link/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_declared_link/depverdict/__init__.py"
   },
   {
    "check": "ligand.inventory",
@@ -1777,7 +1886,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_inventory/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_inventory/depverdict/__init__.py"
   },
   {
    "check": "ligand.occupancy",
@@ -1798,7 +1907,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_occupancy/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_occupancy/depverdict/__init__.py"
   },
   {
    "check": "ligand.placeholder_code",
@@ -1807,7 +1916,9 @@
     "tests/test_ligands.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1817,7 +1928,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_placeholder_code/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_placeholder_code/depverdict/__init__.py"
   },
   {
    "check": "ligand.restraint_coverage",
@@ -1839,7 +1950,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_restraint_coverage/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_restraint_coverage/depverdict/__init__.py"
   },
   {
    "check": "ligand.undeclared_link",
@@ -1863,7 +1974,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/ligand_undeclared_link/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/ligand_undeclared_link/depverdict/__init__.py"
   },
   {
    "check": "metadata.ion_provenance",
@@ -1873,7 +1984,9 @@
     "tests/test_ion_provenance.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
    "suites_that_could_not_run": [
     "tests/test_commit_gate_is_connected.py (exit 2)",
     "tests/test_coot_rsr.py (exit 2)",
@@ -1883,7 +1996,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/metadata_ion_provenance/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/metadata_ion_provenance/depverdict/__init__.py"
   },
   {
    "check": "metadata.method_scope",
@@ -1904,7 +2017,7 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/metadata_method_scope/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/metadata_method_scope/depverdict/__init__.py"
   },
   {
    "check": "metadata.required_fields",
@@ -1918,68 +2031,7 @@
     "tests/test_tls_repair.py"
    ],
    "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/metadata_required_fields/depverdict/__init__.py"
-  },
-  {
-   "check": "numbers.atom_counts",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_carry_annotation.py",
-    "tests/test_numbers.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/numbers_atom_counts/depverdict/__init__.py"
-  },
-  {
-   "check": "numbers.header_freshness",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_four_survivors.py"
-   ],
-   "kills_that_did_not_reproduce": [],
-   "suites_that_timed_out": [],
-   "suites_that_could_not_run": [
-    "tests/test_commit_gate_is_connected.py (exit 2)",
-    "tests/test_coot_rsr.py (exit 2)",
-    "tests/test_density_fit.py (exit 2)",
-    "tests/test_molprobity_gate.py (exit 2)",
-    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
-    "tests/test_real_space.py (exit 2)",
-    "tests/test_rotamer_round_record.py (exit 2)"
-   ],
-   "import_root": "/tmp/tmpbyyi5hu9/numbers_header_freshness/depverdict/__init__.py"
-  },
-  {
-   "check": "numbers.r_factors",
-   "status": "KILLED",
-   "killed_by": [
-    "tests/test_suite.py",
-    "tests/test_carry_annotation.py",
-    "tests/test_r_factors.py"
-   ],
-   "kills_that_did_not_reproduce": [],
    "suites_that_timed_out": [
-    "tests/test_coordinates_only_controls.py (no result in 600s)",
     "tests/test_hand_corrections.py (no result in 600s)"
    ],
    "suites_that_could_not_run": [
@@ -1991,7 +2043,73 @@
     "tests/test_real_space.py (exit 2)",
     "tests/test_rotamer_round_record.py (exit 2)"
    ],
-   "import_root": "/tmp/tmpbyyi5hu9/numbers_r_factors/depverdict/__init__.py"
+   "import_root": "/tmp/tmpoia8odsy/metadata_required_fields/depverdict/__init__.py"
+  },
+  {
+   "check": "numbers.atom_counts",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_carry_annotation.py",
+    "tests/test_numbers.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/numbers_atom_counts/depverdict/__init__.py"
+  },
+  {
+   "check": "numbers.header_freshness",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_four_survivors.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/numbers_header_freshness/depverdict/__init__.py"
+  },
+  {
+   "check": "numbers.r_factors",
+   "status": "KILLED",
+   "killed_by": [
+    "tests/test_suite.py",
+    "tests/test_carry_annotation.py",
+    "tests/test_r_factors.py"
+   ],
+   "kills_that_did_not_reproduce": [],
+   "suites_that_timed_out": [
+    "tests/test_hand_corrections.py (no result in 600s)"
+   ],
+   "suites_that_could_not_run": [
+    "tests/test_commit_gate_is_connected.py (exit 2)",
+    "tests/test_coot_rsr.py (exit 2)",
+    "tests/test_density_fit.py (exit 2)",
+    "tests/test_molprobity_gate.py (exit 2)",
+    "tests/test_no_internal_references_in_shipped_source.py (exit 2)",
+    "tests/test_real_space.py (exit 2)",
+    "tests/test_rotamer_round_record.py (exit 2)"
+   ],
+   "import_root": "/tmp/tmpoia8odsy/numbers_r_factors/depverdict/__init__.py"
   }
  ]
 }

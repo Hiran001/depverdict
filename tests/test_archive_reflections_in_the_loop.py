@@ -245,3 +245,33 @@ def test_a_fallback_bar_is_labelled_in_the_row_and_the_readable_log(
     assert any("FALLBACK" in r for r in rows[0]["verdict"]["reasons"])
     md = (tmp_path / "run" / "DECISION_LOG.md").read_text()
     assert "R-free bar: FALLBACK" in md
+
+
+def test_the_run_record_names_the_test_set_of_the_run_input(
+        tmp_path, monkeypatch):
+    """The run record carries the test set the run input's R-free was
+    measured on, read from the input's state, and where there is none it
+    says which case applies. Three runs: a state carrying a test-set
+    record, a measured state on an MTZ carrying none, and an input whose
+    R-free was not measured."""
+    H = _H()
+    planted = {"identified": True, "rewritten": True,
+               "source": "planted by this arm"}
+    carried = H.brief(H.SYNTH)
+    carried["global_fit"]["recalculated"]["test_set"] = planted
+    cases = (("carried", carried, planted, None),
+             ("mtz", H.brief(H.SYNTH), None, "read an MTZ"),
+             ("unmeasured", H.brief(H.SYNTH, r_free=None), None,
+              "no measured R-free"))
+    for name, first, want, because in cases:
+        H.patch(monkeypatch, resolved=H.stub_resolved(), states=[first])
+        out = tmp_path / name
+        got = driver.run(str(H.SYNTH), lambda s, rows: None, str(out),
+                         reflections=str(SYNTH_MTZ), secondary=False)
+        rec = json.loads((out / "run_record.json").read_text())
+        for summary in (got, rec):
+            assert summary["test_set_of_the_run_input"] == want, (
+                name, summary["test_set_of_the_run_input"])
+            why = summary["test_set_of_the_run_input_absent_because"]
+            assert (why is None) if because is None else (because in why), (
+                name, why)

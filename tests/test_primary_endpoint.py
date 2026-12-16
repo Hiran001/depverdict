@@ -183,6 +183,82 @@ def test_not_stated_is_not_the_same_as_nothing_kept() -> None:
           "both endpoints, which are different answers")
 
 
+#: The sentence every explanation of the endpoint carries, as written. It
+#: is spelled out here rather than read from `endtoend._NOT_BLIND`, so an
+#: arm cannot pass because the constant was emptied.
+SHARED_FREE_SET = ("recalculates R-free on the same free reflections the "
+                   "loop uses to keep or refuse a change")
+
+
+def test_every_endpoint_reason_says_the_free_set_is_shared() -> None:
+    """`DCC_Rfree` is held out of the selection and not of the loop.
+
+    The loop keeps or refuses a cycle on R-free over the deposited free
+    reflections, and the archive recalculates R-free on the same ones,
+    whatever the run kept. So the reason states it on every branch: the
+    applied operations not stated, none kept, a kept refinement, and
+    kept operations that leave the global fit alone, where both
+    endpoints stand.
+    """
+    from depverdict.orchestrate import catalogue as C
+    refining = [op.id for op in C.OPERATIONS
+                if any(q.startswith(E.GLOBAL_FIT_QUANTITY)
+                       for q in op.disturbs)]
+    quiet = [op.id for op in C.OPERATIONS
+             if op.disturbs
+             and not any(q.startswith(E.GLOBAL_FIT_QUANTITY)
+                         for q in op.disturbs)]
+    assert refining and quiet, (
+        "the catalogue lacks an operation for one of the branches, so "
+        "this arm cannot reach every branch. It is void, not passing.")
+    cases = {"not stated": None, "none kept": [],
+             "a refinement kept": [refining[0]],
+             "only operations that leave the global fit": [quiet[0]]}
+    for name, ops in cases.items():
+        why = E.primary_endpoints(ops)["why"]
+        assert SHARED_FREE_SET in why and "not a blind test" in why, (
+            f"{name}: the endpoint reason does not say the free set is "
+            f"shared with the loop: {why}")
+    print(f"  ok   the endpoint reason says the free set is shared on all "
+          f"{len(cases)} branches")
+
+
+def test_the_curated_end_to_end_limits_say_the_free_set_is_shared() -> None:
+    """The curated prose for `--end-to-end` names `DCC_Rfree` as the
+    held-out endpoint, so it carries the same sentence as the README and
+    the help.
+
+    ON NOTHING: `docs/` is absent from the coverage scan's sandbox, so
+    there the arm prints NOT CHECKED and asserts nothing.
+    """
+    import json
+    import pathlib
+    prose = (pathlib.Path(__file__).resolve().parent.parent / "docs"
+             / "capability_prose.json")
+    if not prose.is_file():
+        print(f"  NOT CHECKED: {prose.name} is absent here, so the curated "
+              f"prose was not read")
+        return
+    entries = json.loads(prose.read_text())
+    held = {k: v for k, v in entries.items()
+            if isinstance(v, dict)
+            and any(isinstance(t, str) and "held-out endpoint" in t
+                    for t in v.values())}
+    assert "--end-to-end (+ --i-am-sending-this-to-wwpdb)" in held, (
+        "the curated --end-to-end entry no longer names a held-out "
+        "endpoint, so this arm has nothing to check. It is void, not "
+        "passing.")
+    for key, fields in held.items():
+        for f, t in fields.items():
+            if isinstance(t, str) and "held-out endpoint" in t:
+                flat = " ".join(t.split())
+                assert SHARED_FREE_SET in flat, (
+                    f"{prose.name}, {key}, {f}: names a held-out endpoint "
+                    f"without saying the free set is shared with the loop")
+    print(f"  ok   curated entries naming a held-out endpoint: "
+          f"{len(held)}, and each says the free set is shared")
+
+
 def test_a_kept_refinement_drops_r_work_from_the_endpoints() -> None:
     """Read from the catalogue's own `disturbs`, not from a list here."""
     from depverdict.orchestrate import catalogue as C
@@ -674,6 +750,8 @@ if __name__ == "__main__":
     test_a_targeted_regression_is_still_worse()
     test_every_verdict_declares_an_exit_status()
     test_not_stated_is_not_the_same_as_nothing_kept()
+    test_every_endpoint_reason_says_the_free_set_is_shared()
+    test_the_curated_end_to_end_limits_say_the_free_set_is_shared()
     test_a_kept_refinement_drops_r_work_from_the_endpoints()
     test_an_r_work_gain_after_a_refinement_is_not_an_improvement()
     test_the_bar_cannot_hide_one_whole_member()

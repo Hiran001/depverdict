@@ -1411,7 +1411,7 @@ def primary_endpoints(applied_operations=None) -> dict:
                 if fitted else
                 ("no applied operation declares the global fit, so both "
                  "held-out metrics are outside what this run optimised. "
-                 + seen["why"]))}
+                 + _NOT_BLIND + " " + seen["why"]))}
 
 
 def _applied_operations(loop: dict) -> dict:
@@ -2380,7 +2380,8 @@ def chain(model: str,
     # a PDB model and an MTZ are converted for the first request. The
     # reflections are needed: a report obtained without them carries
     # no data-related metrics, so `DCC_R` and `DCC_Rfree`, the two
-    # measures held out to carry the comparison, would be empty.
+    # measures held out of the target selection to carry the
+    # comparison, would be empty.
     _send_notes = []
     try:
         _prep = fetch_report.prepare_inputs(

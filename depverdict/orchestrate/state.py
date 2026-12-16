@@ -688,7 +688,10 @@ def recalculated_fit(model: str, reflections: str | None,
                 "r_free": not_measured(why, supply, **_dictionary),
                 "r_free_minus_r_work": not_measured(why, supply,
                                                     **_dictionary),
-                "map_coefficients": _mc}
+                "map_coefficients": _mc,
+                # No refinement completed, so no figure rests on a
+                # test set. The reason is in `r_free`.
+                "test_set": None}
 
     by = (f"zero-cycle REFMAC against {pathlib.Path(reflections).name}, "
           f"run by depverdict.refine.refmac")
@@ -710,6 +713,14 @@ def recalculated_fit(model: str, reflections: str | None,
            # made through the same one (`driver`, the R-free bar).
            "displacement_protocol": ("tls_restart" if _restart_ok
                                      else "as_the_atom_records_stand"),
+           # The test set the figures were computed on: the deposited
+           # one of a structure-factor mmCIF as
+           # `refine.refmac.test_set_for_refinement` identified it,
+           # whether it was rewritten into REFMAC's convention, and
+           # what REFMAC's log states. None where the reflection file
+           # is an MTZ, whose flag column REFMAC reads as it stands.
+           # Present either way.
+           "test_set": res.get("test_set"),
            # The dictionary the run was given, or None. Present either
            # way, so a figure computed with a supplied dictionary can
            # be told from one computed with the library alone.
@@ -3169,7 +3180,8 @@ def state_brief(model: str, *, reflections: str | None = None,
                "r_free": not_measured(why, "call again with "
                                            "recalculate=True"),
                "r_free_minus_r_work": not_measured(why, None),
-               "map_coefficients": not_measured(why, None)}
+               "map_coefficients": not_measured(why, None),
+               "test_set": None}
     record["global_fit"] = {"header": hdr, "recalculated": rec,
                             "recalculated_minus_header":
                             _compare_fit(hdr, rec)}

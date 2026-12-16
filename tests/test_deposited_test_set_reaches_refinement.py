@@ -232,6 +232,31 @@ def test_refmac_itself_holds_out_the_deposited_test_set(tmp_path):
         "test_set"]
 
 
+def test_the_state_record_names_the_test_set_it_was_measured_on(tmp_path):
+    """The state measurement of R-free, which the bar reads for the run's
+    input and for every cycle, records the test set it was computed on:
+    for a test value of 5, identified from the file and rewritten into
+    REFMAC's convention, with REFMAC's log stating flag 0. For an MTZ the
+    key is present and None. The record is written with `json.dumps`,
+    so it must serialize as it stands."""
+    _refmac_or_skip()
+    import json
+    from depverdict.orchestrate import state
+    _src, a, _lab = _source()
+    fl = scheme(len(a))
+    p = sf_cif(tmp_path / "in" / "five-sf.cif", flags=fl, status=marked(fl))
+    rec = state.recalculated_fit(str(SYNTH), str(p), str(tmp_path / "st"))
+    assert rec["r_free"]["status"] == state.MEASURED, rec["r_free"]
+    ts = rec["test_set"]
+    assert ts and ts["identified"] and ts["rewritten"], ts
+    assert ts["refmac_log_states"]["value"] == 0, ts
+    json.dumps(rec)
+    mtz = state.recalculated_fit(str(SYNTH), str(F_MTZ),
+                                 str(tmp_path / "st_mtz"))
+    assert mtz["r_free"]["status"] == state.MEASURED, mtz["r_free"]
+    assert "test_set" in mtz and mtz["test_set"] is None, sorted(mtz)
+
+
 def test_a_log_stating_another_flag_refuses_the_result(tmp_path,
                                                         monkeypatch):
     """The postcondition can fail: where REFMAC's log is read as stating a

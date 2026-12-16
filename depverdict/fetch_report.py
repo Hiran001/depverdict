@@ -156,9 +156,10 @@ def prepare_inputs(model, structure_factors=None, out_dir=None) -> dict:
     The service takes mmCIF only, for both. Without the data it still
     issues a report, and that report carries no data-related metrics,
     so `DCC_R` and `DCC_Rfree` come back empty. Those are the two
-    measures this package holds out to carry a comparison, the other
-    four being steered by the first report, so a comparison fetched
-    without the data has no metric that can show benefit.
+    measures this package holds out of the target selection to carry
+    a comparison, the other four being steered by the first report,
+    so a comparison fetched without the data has no metric that can
+    show benefit.
 
     Returns the paths to send and a note per conversion. The caller is
     expected to report the notes: a report obtained on a converted

@@ -198,10 +198,10 @@ def reflections_to_mmcif(mtz, out_dir=None) -> dict:
     The validation service takes mmCIF for both the model and the data.
     Without the data it still issues a report, but that report carries
     no data-related metrics, and `DCC_R` and `DCC_Rfree` are the two
-    measures this package holds out to carry the comparison. A report
-    fetched without data would leave that pair empty and the comparison
-    resting on the four measures whose targets the first report
-    selected.
+    measures this package holds out of the target selection to carry
+    the comparison. A report fetched without data would leave that
+    pair empty and the comparison resting on the four measures whose
+    targets the first report selected.
 
     The conversion changes the representation only, and asserts it: the
     reflection count in equals the count out. Nothing is selected,

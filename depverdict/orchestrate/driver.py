@@ -883,6 +883,38 @@ _R_FREE_UNMEASURED_MEANS = {
 }
 
 
+def input_test_set(state, reflections) -> tuple:
+    """`(test_set, absent_because)` for the run's input, from its state.
+
+    `test_set` is the record `state.recalculated_fit` carries: the
+    deposited test set of a structure-factor mmCIF as the refinement
+    identified it, whether it was rewritten into REFMAC's convention,
+    and what REFMAC's log states. Where it is None, `absent_because`
+    says why: no reflection file, an input whose R-free was not
+    measured, a refinement that read an MTZ, or a measurement that
+    carries no such record.
+    """
+    if not reflections:
+        return None, ("no reflection file was given, so no test set "
+                      "was read")
+    rec = _dig(state or {}, "global_fit.recalculated")
+    rec = rec if isinstance(rec, dict) else {}
+    got = rec.get("test_set")
+    if isinstance(got, dict):
+        return got, None
+    rf = rec.get("r_free")
+    if not (isinstance(rf, dict) and rf.get("status") == _state.MEASURED):
+        return None, ("the run's input has no measured R-free, so no "
+                      "figure rests on a test set. r_free_not_measured "
+                      "gives the reason")
+    if str(reflections).lower().endswith(".mtz"):
+        return None, ("the refinement read an MTZ, whose flag column it "
+                      "reads in its own convention, so no test set was "
+                      "identified or rewritten")
+    return None, ("the measurement of the run's input carries no "
+                  "test-set record")
+
+
 def r_free_not_measured(owed: list, stopped: str | None = None) -> list:
     """Each model an R-free was owed for and not measured, with the reason.
 
@@ -4853,6 +4885,7 @@ def run(model: str, choose, out_dir: str, *,
         f"{stop!r} is not a registered stop condition. Every reason this "
         f"loop can stop for is declared in cycle.CRITERIA['stop_when']")
 
+    _test_set_in = input_test_set(_state_run_input, reflections)
     summary = {
         "what_this_is": (
             "an agent-driven refinement run: each cycle is one operation "
@@ -5011,6 +5044,11 @@ def run(model: str, choose, out_dir: str, *,
             "no decision log was written. DECISION_LOG.md is rendered "
             "either way and states that."),
         "readable_log": str(out / "DECISION_LOG.md"),
+        # The test set the run input's R-free was measured on, as the
+        # refinement identified and carried it, or None with the
+        # reason (`input_test_set`).
+        "test_set_of_the_run_input": _test_set_in[0],
+        "test_set_of_the_run_input_absent_because": _test_set_in[1],
         # The R-free owed for the model every cycle is compared with and
         # for the run's own input, where it was not measured, with the
         # reason and any component REFMAC names as having no restraint
