@@ -113,6 +113,13 @@ archive reports treats an R-free change as noise. A relaxed bar can keep
 more cycles. The bar is measured against the run's input, so once a
 whole-model refinement is kept it rarely decides a later cycle.
 
+**Two test sets in one file.** A structure-factor mmCIF whose status column
+(`_refln.status`) and free-flag column name different test sets stops the
+run before anything is written or sent. The message gives the size of each
+set. Choose one with `--free-set status` or `--free-set flag`. The run
+record and the decision log carry the choice. A file whose two columns
+agree is read as before.
+
 **Sending to the wwPDB service.** `--end-to-end` runs the deposition check,
 fetches a report for the input, runs the loop, and fetches a second report
 for the result. It sends the model and the structure factors to the wwPDB
@@ -155,7 +162,7 @@ leave alone.
 | platform | as tested |
 |---|---|
 | Linux | the full suite, refinement included, runs on Linux, and every result reported for this release was produced there. The CI workflow runs the portable suite on Ubuntu with Python 3.11, 3.12 and 3.13 |
-| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit. Refinement on Windows has not been demonstrated. CCP4's restraint libraries are located in a Windows installation's layout, and `--doctor` reports refinement only where they can be used. WSL2 with CCP4 installed there runs as Linux |
+| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit. A green run says the portable layer runs on Windows, not that refinement was exercised. Refinement on Windows has not been demonstrated. CCP4's restraint libraries are located in a Windows installation's layout, and `--doctor` reports refinement only where they can be used. WSL2 with CCP4 installed there runs as Linux |
 | macOS | not tested |
 
 ## Data handling
@@ -173,6 +180,16 @@ DepVerdict is licensed under the
 (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES`). Academic and other
 noncommercial use is free. Commercial use needs a separate license, described
 in `COMMERCIAL.md`. CCP4 and Phenix carry their own licenses.
+
+Contact: Lamabadu Warnakulasuriya Patabendige Hiran Malinda,
+hiranmalinda001@gmail.com, also for a commercial license.
+
+## Use of AI tools
+
+The author designed the architecture, methods and acceptance criteria of
+DepVerdict. The code was written with Claude (Anthropic) as a programming
+assistant, under his direction. It is validated through the regression test
+suites and the benchmarks. The author is responsible for the software.
 
 ## Reference
 

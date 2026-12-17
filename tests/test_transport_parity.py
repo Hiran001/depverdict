@@ -233,6 +233,11 @@ def main() -> int:
         # The loop's bar on R-free against the run's input, taken by
         # `improve` and `end_to_end` under the same name.
         "--r-free-max-rise": ("r_free_max_rise",),
+        # The loop's choice of test set where a structure-factor mmCIF's
+        # status column and free-flag column name different test sets,
+        # taken by `improve` and `end_to_end` under the same name; each
+        # of the two is checked by name in tests/test_free_set_choice.py.
+        "--free-set": ("free_set",),
         "--maps-policy": ("maps_policy",),
         "--i-am-sending-this-to-wwpdb": ("i_am_sending_this_to_wwpdb",),
         # Every input exempted as shared is listed in this dict, so

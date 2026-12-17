@@ -38,7 +38,18 @@ else
 fi
 
 [ -x "$root/scripts/verify.sh" ] || exit 0
-( cd "$root" && ./scripts/verify.sh )
+# The gate runs without the variables git exports to a hook that name the
+# repository being committed: GIT_DIR and GIT_INDEX_FILE, absolute paths in
+# a linked worktree, and GIT_WORK_TREE and GIT_PREFIX. The gate's selftests
+# run git in throwaway repositories, and with these set every such git
+# acts on this repository instead. From the work tree's root git finds the
+# same repository and its index without them. The coordinate guard above
+# keeps them, because it must read the index being committed, which for
+# `git commit -a` or a commit of named paths is a temporary one that only
+# GIT_INDEX_FILE names; the gate's own reading of the index is therefore
+# of the repository's index, not of that temporary one.
+( cd "$root" && unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX \
+    && ./scripts/verify.sh )
 status=$?
 if [ "$status" -ne 0 ]; then
     echo "" >&2

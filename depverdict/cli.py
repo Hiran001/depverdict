@@ -160,6 +160,7 @@ class _VersionAction(argparse.Action):
 
 def main(argv: list[str] | None = None) -> int:
     from .refine import cycle as _cycle_bar
+    from .refine import refmac as _refmac_choices
     ap = argparse.ArgumentParser(
         # Abbreviated flags are disabled. argparse otherwise accepts
         # any unique prefix, and the consent flag is long so that it
@@ -476,6 +477,23 @@ def main(argv: list[str] | None = None) -> int:
                          f"recorded in the run record and on every row of "
                          f"the decision log, and the summary states it "
                          f"where it differs from the default.")
+    ap.add_argument("--free-set", dest="free_set",
+                    choices=_refmac_choices.FREE_SET_CHOICES, default=None,
+                    help="which test set the decision loop of --improve "
+                         "and --end-to-end holds out where the reflection "
+                         "file names two. A structure-factor mmCIF whose "
+                         "status column (_refln.status) and free-flag "
+                         "column name different test sets needs it: "
+                         "status for the reflections the status column "
+                         "marks 'f', flag for the test set the free-flag "
+                         "column names on its own. Such a file without "
+                         "this option stops the run before anything is "
+                         "written or sent, and the message names both "
+                         "sets with their sizes. A file whose "
+                         "two columns agree is read exactly as without it. "
+                         "The choice is recorded in the run record and on "
+                         "every row of the decision log, and the summary "
+                         "states it where it was applied.")
     ap.add_argument("--what-do-i-need", dest="what_needed",
                     action="store_true",
                     help="list what a depositor still has to supply, "
@@ -1079,6 +1097,17 @@ def main(argv: list[str] | None = None) -> int:
               "--end-to-end, and by no other action. Nothing was done. "
               "Pass it to one of those.", file=sys.stderr)
         return 2
+    # `--free-set` is the decision loop's choice of test set, read by
+    # --improve and --end-to-end. Elsewhere it would be accepted and have
+    # no effect, so it is refused, as `--r-free-max-rise` is.
+    if (getattr(a, "free_set", None) is not None
+            and not getattr(a, "improve", False)
+            and not getattr(a, "end_to_end", False)):
+        print("depverdict: --free-set is the decision loop's choice of test "
+              "set, read by --improve and --end-to-end, and by no other "
+              "action. Nothing was done. Pass it to one of those.",
+              file=sys.stderr)
+        return 2
     _chosen = sorted(k for k, v in _ACTIONS.items() if v)
     if len(_chosen) > 1:
         print(f"depverdict: {', '.join(_chosen)} are separate actions and "
@@ -1214,6 +1243,9 @@ def main(argv: list[str] | None = None) -> int:
                 ligand_name=_names or None,
                 # None when not given, which is the default bar.
                 r_free_max_rise=getattr(a, "r_free_max_rise", None),
+                # None when not given: a file whose two descriptions of
+                # its test set differ then stops the chain.
+                free_set=getattr(a, "free_set", None),
                 # Omitted when not given, so the module's own default
                 # stays the single place the default is declared.
                 **({} if not getattr(a, "maps_policy", None)
@@ -1250,6 +1282,11 @@ def main(argv: list[str] | None = None) -> int:
                 (got.get("local_loop") or {}).get("r_free_max_rise"))
             if _bar_said:
                 print(f"  {_bar_said}")
+            from .orchestrate import driver as _drv_fs
+            _free_said = _drv_fs.free_set_statement(
+                (got.get("local_loop") or {}).get("free_set"))
+            if _free_said:
+                print(f"  {_free_said}")
             if (got.get("local_loop") or {}).get("ran"):
                 from .orchestrate import questions as _questions
                 print()
@@ -1393,7 +1430,11 @@ def main(argv: list[str] | None = None) -> int:
                            libin=(getattr(a, "libin", "") or None),
                            # None when not given, which is the default bar.
                            r_free_max_rise=getattr(a, "r_free_max_rise",
-                                                   None))
+                                                   None),
+                           # None when not given: a file whose two
+                           # descriptions of its test set differ then
+                           # stops the run before anything is written.
+                           free_set=getattr(a, "free_set", None))
         except FileNotFoundError as e:
             print(f"depverdict: no such file: {e}", file=sys.stderr)
             return 2
@@ -1428,6 +1469,9 @@ def main(argv: list[str] | None = None) -> int:
                 res.get("r_free_max_rise"))
             if _bar_said:
                 print(f"  {_bar_said}")
+            _free_said = _drv.free_set_statement(res.get("free_set"))
+            if _free_said:
+                print(f"  {_free_said}")
             print(f"  execution       : {_status['execution']}")
             if _status.get("execution_why"):
                 print(f"    {_status['execution_why']}")

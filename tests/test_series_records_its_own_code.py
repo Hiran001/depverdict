@@ -15,8 +15,23 @@ import importlib.util
 import json
 import pathlib
 import subprocess
+import sys
+
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from git_isolation import REPOSITORY_VARIABLES  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _outside_the_calling_repository(monkeypatch):
+    """Every arm builds and reads its own repositories, so the variables
+    a pre-commit hook receives that name the repository being committed
+    are removed for each arm (`git_isolation`)."""
+    for k in REPOSITORY_VARIABLES:
+        monkeypatch.delenv(k, raising=False)
 RUNNER = ROOT / "bench" / "run_case_series.py"
 
 

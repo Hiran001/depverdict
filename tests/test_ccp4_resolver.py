@@ -129,21 +129,30 @@ _SEEN = [sys.executable, "-c",
          "if p and os.path.isdir(p) else 'absent')"]
 
 
+def _on_windows() -> bool:
+    import os
+    return os.name == "nt"
+
+
 def _run_seen(d: pathlib.Path, *, sourced: bool, **kw) -> tuple:
     """`ccp4.run(_SEEN)` with the setup script planted under `d` (the
     subshell route) or with the suite already entered (the direct route).
     Returns (the CCP4_SCR the program saw, its mode, how, shared)."""
     import os
     import shutil as _sh
+    # `not_run` skips under pytest and raises NotRunHere in script mode,
+    # so neither runner counts an arm that could not run as a failure.
+    from cannot_run import not_run
     if _sh.which("bash") is None:
-        raise NotRunHere("bash is absent, so no setup script can be sourced")
-    if os.name == "nt":
+        not_run("bash is absent, so no setup script can be sourced",
+                NotRunHere)
+    if _on_windows():
         # A Windows runner can carry a bash, so the check above does not
         # exclude it; the route sources a POSIX setup script and the
         # private directory's mode is a POSIX permission, neither of which
         # this platform has.
-        raise NotRunHere("the subshell route and a 0700 scratch directory "
-                         "are POSIX facilities, absent on Windows")
+        not_run("the subshell route and a 0700 scratch directory are "
+                "POSIX facilities, absent on Windows", NotRunHere)
     shared = d / "shared_scratch"
     shared.mkdir(parents=True, exist_ok=True)
     (d / "bin").mkdir(parents=True, exist_ok=True)
@@ -241,6 +250,38 @@ def test_the_named_scratch_directory_is_used_and_kept() -> None:
             else:
                 os.environ["DEPVERDICT_CCP4_SCR"] = keep
     print("  ok   the named scratch directory is used, kept and reported")
+
+
+#: The arms that need a POSIX shell and POSIX permissions.
+POSIX_ARMS = (
+    test_a_callers_ccp4_scr_reaches_the_program,
+    test_a_program_gets_a_private_scratch_inside_its_working_directory,
+    test_a_shell_that_entered_the_suite_gets_the_same_private_scratch,
+    test_the_named_scratch_directory_is_used_and_kept,
+)
+
+
+def _each_posix_arm_is_skipped() -> None:
+    import pytest
+    for arm in POSIX_ARMS:
+        with pytest.raises(pytest.skip.Exception):
+            arm()
+
+
+def test_under_pytest_a_posix_arm_on_windows_is_a_skip(monkeypatch) -> None:
+    """On Windows, where a runner can carry a bash, each POSIX arm is
+    reported to pytest as skipped, not failed. Windows is stood in for by
+    the suite's own platform test, so the arm runs on any platform; the
+    whole of `os.name` is not changed, because the standard library then
+    builds Windows paths on a POSIX machine."""
+    monkeypatch.setitem(globals(), "_on_windows", lambda: True)
+    _each_posix_arm_is_skipped()
+
+
+def test_under_pytest_a_posix_arm_without_bash_is_a_skip(monkeypatch) -> None:
+    import shutil
+    monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
+    _each_posix_arm_is_skipped()
 
 
 ARMS = (

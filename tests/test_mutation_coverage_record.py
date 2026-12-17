@@ -221,7 +221,19 @@ def check_the_input_set_gate_can_fail() -> str:
     one check module edited, the comparison names that file. Where git can
     run, the same tree is made a work tree with an ignored directory, and
     a file written there is required not to move the digest.
+
+    It runs without the variables that name a calling repository
+    (`git_isolation`), so that under a pre-commit hook its throwaway
+    work tree's git acts on that work tree and not on the repository
+    being committed.
     """
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from git_isolation import outside_the_calling_repository
+    with outside_the_calling_repository():
+        return _input_set_gate_can_fail()
+
+
+def _input_set_gate_can_fail() -> str:
     import shutil
     import subprocess
     mod = _generator()

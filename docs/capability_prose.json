@@ -1049,7 +1049,7 @@
   "does": "Writes a copy of a merged intensity MTZ with the free-R flag column of another file added, matched on Miller index. The flag is copied and never generated: a reflection the source does not cover is left missing.",
   "fires_when": "Cell tolerance: CELL_TOLERANCE_FRACTION = 0.01 on each length and CELL_TOLERANCE_DEGREES = 1.0 on each angle (reflections.py:102-103).",
   "group": "data layer / reflection writers",
-  "limits": "Not evidence that the carried set is the set the refinement withheld. Which value designates the test set is not decided here: the histogram is reported and the column copied unchanged. For an mmCIF source the flag is the converter's rendering of _refln.status (0 for 'f', 1 for 'o').",
+  "limits": "Not evidence that the carried set is the set the refinement withheld. Which value designates the test set is not decided here: the histogram is reported and the column copied unchanged. For a structure-factor mmCIF source the test set is identified from _refln.status 'f' and the flag column and carried in the convention the refinement reads (refine.refmac.test_set_for_refinement); where the two columns name different test sets the source is refused, with the size of each set, because this operation takes no choice between them.",
   "outcomes": "Returns matched, matched_with_a_value, matched_but_missing_in_source, unmatched_left_missing, left_without_a_flag, the resolution range of unflagged reflections, the flag value histogram and the source format. Postconditions over the file on disk (existing data unchanged, every carried flag equal to its source, no flag where the source has none) delete the output and raise on failure."
  },
  "data.reflections.relabel": {

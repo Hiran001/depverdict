@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -71,6 +72,7 @@ def main() -> int:
     a = ap.parse_args()
 
     if a.selftest:
+        _leave_the_calling_repository()
         return selftest()
 
     root = pathlib.Path(a.root).resolve()
@@ -167,6 +169,24 @@ def _run(args) -> int:
     p = subprocess.run([sys.executable, __file__] + args,
                        capture_output=True, text=True)
     return p.returncode
+
+
+def _leave_the_calling_repository() -> None:
+    """Remove from this process's environment every variable that names a
+    git repository: GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE, GIT_PREFIX and
+    the rest of git's own list (`git rev-parse --local-env-vars`). A
+    pre-commit hook receives them from git, as absolute paths in a linked
+    worktree, and with them set every git the selftest runs in its
+    throwaway repository would act on the repository being committed."""
+    names = {"GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"}
+    git = shutil.which("git")
+    if git is not None:
+        r = subprocess.run([git, "rev-parse", "--local-env-vars"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            names |= set(r.stdout.split())
+    for k in names:
+        os.environ.pop(k, None)
 
 
 def _expect(what: str, got: int, want: int) -> bool:

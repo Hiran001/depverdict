@@ -473,7 +473,7 @@ Each branch asks one question of the state record and returns a recommendation, 
 
 ## How it is run
 
-Two surfaces, **90** command-line options and **47** tools over the Model Context Protocol. A capability on one and not the other is declared as such, with its reason, and a control compares the two.
+Two surfaces, **91** command-line options and **47** tools over the Model Context Protocol. A capability on one and not the other is declared as such, with its reason, and a control compares the two.
 
 ### Command line
 
@@ -514,6 +514,7 @@ Two surfaces, **90** command-line options and **47** tools over the Model Contex
 | `--fix-ligands` | apply ligand operations from a JSON file to a COPY of the model. |
 | `--fix-real-space` | apply what --real-space measures, into --out-dir. |
 | `--fix-rotamers` | apply what --rotamers proposes, into --out-dir. |
+| `--free-set` | which test set the decision loop of --improve and --end-to-end holds out where the reflection file names two. |
 | `--geometry` | covalent geometry against the restraint library: bond lengths, bond angles and planarity, with the operations that would correct each outlier. |
 | `--geometry-only` | apply geometry operations WITHOUT measuring them against the experimental data. |
 | `--i-am-sending-this-to-wwpdb` | permit the transfer that --fetch-report performs. |

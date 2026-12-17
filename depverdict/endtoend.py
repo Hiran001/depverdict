@@ -529,6 +529,9 @@ def loop_fields(summary: dict) -> dict:
             # The bar on R-free against the run's input the loop applied,
             # as the run record carries it.
             "r_free_max_rise": summary.get("r_free_max_rise"),
+            # The test set the loop read the reflection file with, as the
+            # run record carries it.
+            "free_set": summary.get("free_set"),
             "standard_geometry_not_gated": summary.get(
                 "standard_geometry_not_gated")}
 
@@ -1984,6 +1987,7 @@ def chain(model: str,
           ligand_identity: dict | None = None,
           ligand_name: dict | None = None,
           r_free_max_rise: float | None = None,
+          free_set: str | None = None,
           **kwargs) -> dict:
     """Check, improve locally to saturation, and let the archive judge.
 
@@ -2049,6 +2053,14 @@ def chain(model: str,
     allowed range is refused with `ChainRefused` before anything runs or
     is sent. The bar applied is recorded under
     `local_loop["r_free_max_rise"]`.
+
+    `free_set` is the local loop's choice of test set where
+    `structure_factors` is a structure-factor mmCIF whose status column
+    and free-flag column name different test sets (`driver.run`). Such a
+    file without a choice, or with 'flag' where the free-flag column
+    names no test set of its own, is refused with `ChainRefused` before
+    anything runs or is sent, as is a value other than None, 'status' or
+    'flag'. The choice is recorded under `local_loop["free_set"]`.
     """
     # Consent is the literal `True` and nothing else. `bool("no")`,
     # `bool("false")` and `bool("0")` are all True, so a truthiness
@@ -2073,6 +2085,12 @@ def chain(model: str,
     except ValueError as exc:
         raise ChainRefused(f"{exc}. Nothing has run and nothing has been "
                            f"sent.") from exc
+    from .refine import refmac as _refmac_fs
+    try:
+        _refmac_fs.resolve_free_set(free_set)
+    except ValueError as exc:
+        raise ChainRefused(f"{exc}. Nothing has run and nothing has been "
+                           f"sent.") from exc
 
     # A component is named one way. Two statements about one component
     # are refused before anything runs, rather than one chosen silently.
@@ -2092,6 +2110,17 @@ def chain(model: str,
             f"{', '.join(_twice)} is named both by code (ligand_identity) "
             f"and by name (ligand_name). Give one. Nothing has run and "
             f"nothing has been sent.")
+
+    # A reflection file whose status column and free-flag column name
+    # different test sets is refused here, before anything is sent,
+    # unless the caller chose one of them. The loop would refuse it only
+    # after the first transfer.
+    if structure_factors:
+        from .orchestrate import driver as _drv_fs
+        try:
+            _drv_fs.free_set_for_the_run(structure_factors, free_set)
+        except _drv_fs.DriverError as exc:
+            raise ChainRefused(f"{exc} Nothing has been sent.") from exc
 
     # Nothing is written before the consent check. A refused call
     # leaves no output directory behind, and on an unwritable path it
@@ -2579,7 +2608,8 @@ def chain(model: str,
                             refinement_script=refinement_script or None,
                             compare_to=_loop_compare_to,
                             ligand_identity=_named or None,
-                            r_free_max_rise=r_free_max_rise)
+                            r_free_max_rise=r_free_max_rise,
+                            free_set=free_set)
         except _drv.DriverError as _dexc:
             # The loop refused before its first cycle (a PDB-format model
             # the converter could not read, an output directory holding

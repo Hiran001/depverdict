@@ -112,6 +112,25 @@ def main() -> int:
 INVOKERS = (".githooks/pre-commit", "scripts/verify.sh")
 
 
+def _leave_the_calling_repository() -> None:
+    """Remove from this process's environment every variable that names a
+    git repository: GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE, GIT_PREFIX and
+    the rest of git's own list (`git rev-parse --local-env-vars`). A
+    pre-commit hook receives them from git, as absolute paths in a linked
+    worktree, and with them set every git the selftest runs in its
+    throwaway repository would act on the repository being committed. The
+    guard's own check keeps them: it reads the index being committed."""
+    names = {"GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"}
+    git = shutil.which("git")
+    if git is not None:
+        r = subprocess.run([git, "rev-parse", "--local-env-vars"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            names |= set(r.stdout.split())
+    for k in names:
+        os.environ.pop(k, None)
+
+
 def _run(cwd, *args):
     """This script, in a given working directory. Returns (rc, output)."""
     r = subprocess.run([sys.executable, "-I", str(pathlib.Path(__file__).resolve()),
@@ -315,5 +334,6 @@ def selftest() -> int:
 
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
+        _leave_the_calling_repository()
         sys.exit(selftest())
     sys.exit(main())

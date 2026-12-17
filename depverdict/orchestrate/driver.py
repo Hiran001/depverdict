@@ -89,6 +89,7 @@ import gemmi
 
 from .. import refusal as _refusal
 from ..refine import cycle as _cycle
+from ..refine import refmac as _refmac
 from . import catalogue as _catalogue
 from . import phases as _phases
 from . import state as _state
@@ -2230,6 +2231,79 @@ def _maps_from(brief: dict) -> tuple:
 
 # ---------------------------------------------------------- one cycle
 
+def free_set_for_the_run(reflections, free_set) -> dict:
+    """The run record's `free_set` entry; `DriverError` where the run
+    cannot start on its reflection file.
+
+    Where `reflections` is a structure-factor mmCIF whose status column
+    and free-flag column name different test sets
+    (`refmac.free_set_question`), the run needs `free_set`. Without it,
+    or with 'flag' where the free-flag column names no test set of its
+    own, `DriverError` carries the reason, with both sets and their sizes,
+    before anything is written. Elsewhere a choice has nothing to decide
+    and the entry says so. Raises `ValueError` for a value other than
+    None, 'status' or 'flag'.
+    """
+    choice = _refmac.resolve_free_set(free_set)
+    entry = {"chosen": choice, "applied": False, "question": None}
+    if not reflections:
+        entry["why"] = "the run has no reflection file"
+        return entry
+    q = _refmac.free_set_question(str(reflections))
+    if q is None:
+        entry["why"] = ("no choice is needed: the reflection file is not a "
+                        "structure-factor mmCIF whose status column and "
+                        "free-flag column name different test sets")
+        return entry
+    entry["question"] = {k: q.get(k) for k in (
+        "reflections_with_an_observation", "status_column_test_set",
+        "flag_label", "flag_column_test_set", "flag_column_test_value",
+        "flag_column_names_no_test_set_because")}
+    if choice is None:
+        raise DriverError(f"{q['message']} The run stopped before anything "
+                          f"was written.")
+    if choice == "flag" and q.get("flag_column_test_set") is None:
+        raise DriverError(
+            f"free_set='flag' was chosen for {reflections}, and its "
+            f"free-flag column does not name a test set on its own, "
+            f"because {q.get('flag_column_names_no_test_set_because')}. "
+            f"free_set='status' uses the {q['status_column_test_set']} "
+            f"reflections `_refln.status` marks 'f'. The run stopped "
+            f"before anything was written.")
+    entry["applied"] = True
+    entry["test_set"] = (q["status_column_test_set"] if choice == "status"
+                         else q["flag_column_test_set"])
+    entry["why"] = (
+        "the status column and the free-flag column name different test "
+        "sets, and the run reads the file with the "
+        + ("status column's" if choice == "status"
+           else "free-flag column's") + " test set, as chosen")
+    return entry
+
+
+def free_set_statement(entry) -> str | None:
+    """The sentence a run's summary carries where a free-set choice was
+    applied, read from the entry `free_set_for_the_run` returns; None
+    where none was applied or no entry was given."""
+    if not isinstance(entry, dict) or not entry.get("applied"):
+        return None
+    q = entry.get("question") or {}
+    n = q.get("reflections_with_an_observation")
+    if entry["chosen"] == "status":
+        used = (f"the status column's test set, {entry.get('test_set')} of "
+                f"{n} reflections with an observation")
+        other = (f"the free-flag column's {q.get('flag_column_test_set')}"
+                 if q.get("flag_column_test_set") is not None
+                 else "the free-flag column, which names none of its own")
+    else:
+        used = (f"the free-flag column's test set, {entry.get('test_set')} "
+                f"of {n} reflections with an observation")
+        other = f"the status column's {q.get('status_column_test_set')}"
+    return (f"the reflection file's status column and free-flag column "
+            f"name different test sets; this run used {used} "
+            f"(free_set='{entry['chosen']}'), not {other}")
+
+
 def state_of(model: str, *, reflections=None, maps=None, report=None,
              work_dir=None, molprobity_timeout: int = 1800,
              observation: str | None = None,
@@ -2556,6 +2630,11 @@ def iterate(model: str, decision: dict, out_dir: str, *,
         # The bar on R-free against the run's input this cycle is judged
         # by, on every row whether or not the judge was reached.
         "r_free_max_rise": _bar,
+        # The test set the run's reflection file is read with where its
+        # status column and free-flag column name different test sets:
+        # the caller's choice in force (`refmac.free_set_choice`), None
+        # where none was given.
+        "free_set": _refmac.free_set_in_force(),
         "model_in": {"path": model_in, "sha256": sha_in},
         "maps_in": str(maps) if maps else None,
         "decision": {
@@ -4066,7 +4145,8 @@ def run(model: str, choose, out_dir: str, *,
         refinement_script: str | None = None,
         compare_to: str | None = None,
         ligand_identity: dict | None = None,
-        r_free_max_rise: float | None = None) -> dict:
+        r_free_max_rise: float | None = None,
+        free_set: str | None = None) -> dict:
     """Iterate until a registered stop condition fires.
 
     `choose(state, history) -> decision | None` is the caller's, and it
@@ -4118,7 +4198,51 @@ def run(model: str, choose, out_dir: str, *,
     registered with the criteria, carried on every row of the decision
     log, recorded under `r_free_max_rise` in the run record, and stated in
     the readable log's summary where it differs from the default.
+
+    `free_set` is the test set to use where `reflections` is a
+    structure-factor mmCIF whose status column and free-flag column name
+    different test sets: 'status' for the reflections `_refln.status`
+    marks 'f', 'flag' for the test set the free-flag column names on its
+    own. Such a file without a choice stops the run before its directory
+    is created (`DriverError`, naming both sets and their sizes), and so
+    does 'flag' where the free-flag column names no test set of its own.
+    Every refinement and measurement of the run reads the file with the
+    choice (`refmac.free_set_choice`); it is recorded under `free_set` in
+    the run record, carried on every row of the decision log and stated
+    in the readable log's summary. A file whose two columns agree, an MTZ
+    and a run without reflections are read exactly as without it. A value
+    other than None, 'status' or 'flag' raises `ValueError` before the
+    run's directory is created.
     """
+    _refmac.resolve_free_set(free_set)
+    with _refmac.free_set_choice(free_set):
+        return _run(model, choose, out_dir,
+                    reflections=reflections, maps=maps, report=report,
+                    max_cycles=max_cycles, r_free_interval=r_free_interval,
+                    secondary=secondary, molprobity_timeout=molprobity_timeout,
+                    observation=observation, phase_gate=phase_gate,
+                    structural_ions=structural_ions, libin=libin,
+                    refinement_script=refinement_script, compare_to=compare_to,
+                    ligand_identity=ligand_identity,
+                    r_free_max_rise=r_free_max_rise, free_set=free_set)
+
+
+def _run(model: str, choose, out_dir: str, *,
+        reflections=None, maps=None, report=None,
+        max_cycles: int | None = None,
+        r_free_interval: float | None = None,
+        secondary: bool = True,
+        molprobity_timeout: int = 1800,
+        observation: str | None = None,
+        phase_gate: bool = True,
+        structural_ions: str | None = None,
+        libin: str | None = None,
+        refinement_script: str | None = None,
+        compare_to: str | None = None,
+        ligand_identity: dict | None = None,
+        r_free_max_rise: float | None = None,
+        free_set: str | None = None) -> dict:
+    """The body of `run`, under the free-set choice it was given."""
     _bar_record = _cycle.r_free_max_rise_record(r_free_max_rise)
     _bar = _bar_record["value"]
     out = pathlib.Path(out_dir)
@@ -4134,6 +4258,10 @@ def run(model: str, choose, out_dir: str, *,
     # (`report_identity`); a position the model does not carry does not.
     _report_identity = (report_identity(str(model), str(report))
                         if report else None)
+    # A structure-factor mmCIF whose status column and free-flag column
+    # name different test sets stops the run here, before its directory
+    # exists, unless the caller chose one of them.
+    _free_set_record = free_set_for_the_run(reflections, free_set)
     out.mkdir(parents=True, exist_ok=True)
     budget = _cycle.MAX_CYCLES if max_cycles is None else int(max_cycles)
     # Intensities are converted to amplitudes once, before anything reads
@@ -4256,7 +4384,8 @@ def run(model: str, choose, out_dir: str, *,
         max_cycles_for_this_run=budget,
         r_free_interval=r_free_interval,
         required_criteria=list(REQUIRE),
-        r_free_max_rise=r_free_max_rise)
+        r_free_max_rise=r_free_max_rise,
+        free_set=_free_set_record)
 
     #: This run, named, because the decision log is appended to and a
     #: directory may carry more than one. `register` permits a second
@@ -4916,6 +5045,10 @@ def run(model: str, choose, out_dir: str, *,
         # The bar on R-free against the run's input every cycle of this
         # run was judged by, with the default and whether it differs.
         "r_free_max_rise": _bar_record,
+        # The test set the reflection file was read with where its status
+        # column and free-flag column name different test sets: the
+        # choice, both sets with their sizes, and whether it applied.
+        "free_set": _free_set_record,
         # Decisions refused before anything ran. Present on every run,
         # with a count of zero where there were none, so a reader can
         # tell a run with no refusals from a record that does not carry
@@ -5150,6 +5283,8 @@ def _render(log_path, md_path, registration: dict,
               f"- registered meaning: {summary['stop_reason_means']}",
               *[f"- {s}" for s in [_cycle.r_free_max_rise_statement(
                   summary.get("r_free_max_rise"))] if s],
+              *[f"- {s}" for s in [free_set_statement(
+                  summary.get("free_set"))] if s],
               f"- what happened: {summary['stop_detail']}"
               + "".join(
                   f"\n- an operation raised and the run carried on: "

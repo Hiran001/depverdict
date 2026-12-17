@@ -620,7 +620,14 @@ def recalculated_fit(model: str, reflections: str | None,
         elif getattr(exc, "cause", None) == "refmacat_not_installed":
             supply = ("refmacat (servalcat's REFMAC wrapper, distributed "
                       "with CCP4), which the covalent-link route needs")
-        if isinstance(exc, _refmac.TestSetNotIdentified):
+        if isinstance(exc, getattr(_refmac, "FreeSetsDisagree", ())):
+            _remedies.append(
+                "a choice between the two test sets the reflection file "
+                "names, its status column's and its free-flag column's: "
+                "free_set 'status' or 'flag' (--free-set with --improve "
+                "or --end-to-end)")
+            _dictionary["cause"] = "free_sets_differ"
+        elif isinstance(exc, _refmac.TestSetNotIdentified):
             _remedies.append(
                 "a reflection file that states its test set: the "
                 "structure-factor file the archive returns, whose "

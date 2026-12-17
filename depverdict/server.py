@@ -1134,7 +1134,8 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
                ligand_name: str = "",
                as_json: bool = False,
                i_am_sending_this_to_wwpdb: bool = False,
-               r_free_max_rise: float | None = None) -> str:
+               r_free_max_rise: float | None = None,
+               free_set: str | None = None) -> str:
     """The whole chain, judged by two archive metrics no target selection reads.
 
     `refinement_script` is the depositor's REFMAC script; the loop's
@@ -1148,6 +1149,14 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
     A value outside that range is refused before anything runs or is
     sent. The bar applied is in the record's `local_loop`, and the reply
     states it where it differs from the default.
+
+    `free_set` is the test set the local loop uses where
+    `structure_factors` is a structure-factor mmCIF whose status column
+    and free-flag column name different test sets, as `improve` takes it:
+    'status' or 'flag'. Such a file without a choice is refused before
+    anything runs or is sent, with both sets and their sizes. The choice
+    is in the record's `local_loop`, and the reply states it where it
+    was applied.
 
     `as_json` returns the run's record as named fields, the record the
     command line's --json prints: `verdict` (the archive's), `execution`,
@@ -1267,6 +1276,7 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
             ligand_identity=named or None,
             ligand_name=names or None,
             r_free_max_rise=r_free_max_rise,
+            free_set=free_set,
             # Consent is the literal `True`, not any truthy value.
             # `bool("false")`, `bool("no")` and `bool("0")` are all
             # True, so wrapping this in bool() would pass consent to
@@ -1311,6 +1321,11 @@ def end_to_end(model: str, out_dir: str, structure_factors: str = "",
         (got.get("local_loop") or {}).get("r_free_max_rise"))
     if _bar_said:
         lines.append(f"  {_bar_said}")
+    from depverdict.orchestrate import driver as _drv_fs
+    _free_said = _drv_fs.free_set_statement(
+        (got.get("local_loop") or {}).get("free_set"))
+    if _free_said:
+        lines.append(f"  {_free_said}")
     if (got.get("local_loop") or {}).get("ran"):
         from depverdict.orchestrate import questions as _questions
         lines.append("")
@@ -2587,7 +2602,8 @@ def improve(model: str, structure_factors: str, out_dir: str,
             observation: str = "",
             refinement_script: str = "",
             compare_to: str = "",
-            r_free_max_rise: float | None = None) -> str:
+            r_free_max_rise: float | None = None,
+            free_set: str | None = None) -> str:
     """Run the decision loop. Writes into `out_dir`.
 
     A PDB-format `model` (or `compare_to`) is converted to mmCIF inside
@@ -2627,6 +2643,17 @@ def improve(model: str, structure_factors: str, out_dir: str,
     record carries the bar under `r_free_max_rise`, every row of the
     decision log carries it, and the reply states it where it differs from
     the default.
+
+    `free_set` is the test set to use where `structure_factors` is a
+    structure-factor mmCIF whose status column and free-flag column name
+    different test sets: 'status' for the reflections `_refln.status`
+    marks 'f', 'flag' for the test set the free-flag column names on its
+    own. Such a file without a choice stops the run before anything is
+    written, and the answer names both sets with their sizes; so does
+    'flag' where the free-flag column names no test set of its own. The
+    run record carries the choice under `free_set`, every row of the
+    decision log carries it, and the reply states it where it was applied.
+    A file whose two columns agree is read exactly as without it.
 
     `structural_ions` is a judgement the caller supplies. Name the
     modelled ions that are part of the structure, as a comma-separated
@@ -2705,6 +2732,11 @@ def improve(model: str, structure_factors: str, out_dir: str,
         _cycle.resolve_r_free_max_rise(r_free_max_rise)
     except ValueError as e:
         return f"REFUSED, nothing was run or written: {e}"
+    from depverdict.refine import refmac as _refmac_fs
+    try:
+        _refmac_fs.resolve_free_set(free_set)
+    except ValueError as e:
+        return f"REFUSED, nothing was run or written: {e}"
     # The package's own policy, through the chooser the command line and
     # the end-to-end chain use, so the three report one stop reason and
     # one statement of why nothing further was proposed.
@@ -2721,7 +2753,8 @@ def improve(model: str, structure_factors: str, out_dir: str,
                        refinement_script=refinement_script or None,
                        compare_to=compare_to or None,
                        observation=observation or None,
-                       r_free_max_rise=r_free_max_rise)
+                       r_free_max_rise=r_free_max_rise,
+                       free_set=free_set)
     except FileNotFoundError as e:
         return f"No such file: {e}"
     except _drv.DecisionRefused as e:
@@ -2741,6 +2774,9 @@ def improve(model: str, structure_factors: str, out_dir: str,
     _bar_said = _cycle.r_free_max_rise_statement(res.get("r_free_max_rise"))
     if _bar_said:
         out.append(f"  {_bar_said}")
+    _free_said = _drv.free_set_statement(res.get("free_set"))
+    if _free_said:
+        out.append(f"  {_free_said}")
     out.append(f"  execution       : {_status['execution']}   "
                f"exit: {_status['exit']}")
     if _status.get("execution_why"):

@@ -411,6 +411,24 @@ def _write(p: pathlib.Path, text: str):
     p.write_text(text)
 
 
+def _leave_the_calling_repository() -> None:
+    """Remove from this process's environment every variable that names a
+    git repository: GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE, GIT_PREFIX and
+    the rest of git's own list (`git rev-parse --local-env-vars`). A
+    pre-commit hook receives them from git, as absolute paths in a linked
+    worktree, and with them set every git the selftest runs in its
+    throwaway repository would act on the repository being committed."""
+    names = {"GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"}
+    git = shutil.which("git")
+    if git is not None:
+        r = subprocess.run([git, "rev-parse", "--local-env-vars"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            names |= set(r.stdout.split())
+    for k in names:
+        os.environ.pop(k, None)
+
+
 def selftest() -> int:
     """Plant what the gate must report, and require it to report.
 
@@ -565,5 +583,6 @@ def selftest() -> int:
 if __name__ == "__main__":
     ROOT = pathlib.Path(__file__).resolve().parents[1]
     if "--selftest" in sys.argv:
+        _leave_the_calling_repository()
         raise SystemExit(selftest())
     raise SystemExit(main(ROOT))

@@ -29,6 +29,8 @@ Design constraints:
   exception and not a line in a report, so that it cannot go unread.
 """
 from __future__ import annotations
+import contextlib
+import contextvars
 import os
 import pathlib
 import re
@@ -465,6 +467,71 @@ class TestSetNotRead(RefmacFailed):
     the deposited test set. The result is not used."""
 
 
+#: The two descriptions of a test set a structure-factor mmCIF can carry:
+#: `_refln.status`, which marks a test reflection 'f', and the free-flag
+#: column (`_refln.pdbx_r_free_flag`). Where they name different test sets
+#: the caller names one of them (`free_set_choice`).
+FREE_SET_CHOICES = ("status", "flag")
+
+#: The choice in force for every reader of a test set in this context
+#: (`free_set_choice`). None: no choice was given.
+_FREE_SET: contextvars.ContextVar = contextvars.ContextVar(
+    "depverdict_free_set", default=None)
+
+
+class FreeSetsDisagree(TestSetNotIdentified):
+    """A structure-factor mmCIF's status column and its free-flag column
+    name different test sets, and no choice between them was given
+    (`free_set_choice`). Nothing is refined or measured against the file.
+    `record` holds the size of each set over the reflections with an
+    observation."""
+
+    def __init__(self, message: str, record: dict):
+        super().__init__(message)
+        self.record = record
+
+
+def resolve_free_set(value) -> str | None:
+    """`value` as a free-set choice: None (no choice) or one of
+    `FREE_SET_CHOICES`. Anything else raises `ValueError`, an empty string
+    included, since an empty value may equally be an unset variable."""
+    if value is None:
+        return None
+    if value in FREE_SET_CHOICES:
+        return value
+    raise ValueError(
+        f"free_set={value!r} is not one of {list(FREE_SET_CHOICES)}: "
+        f"'status' uses the test set `_refln.status` marks 'f', 'flag' the "
+        f"test set the free-flag column names, and omitting it makes a "
+        f"file whose two columns name different test sets stop the run")
+
+
+@contextlib.contextmanager
+def free_set_choice(choice):
+    """Apply `choice` to every reader of a test set inside the block.
+
+    `test_set_for_refinement` reads it, and so does everything that reads
+    a structure-factor mmCIF for a refinement through it: `run`, the
+    French-Wilson conversion, the paired refinement, the hand diagnosis
+    and the free-set carry. It is used only where a file's status column
+    and free-flag column name different test sets: 'status' takes the
+    reflections `_refln.status` marks 'f', 'flag' the test set the
+    free-flag column names on its own. With None such a file raises
+    `FreeSetsDisagree`. A file whose two columns agree, or which carries
+    only one of them, is read exactly as without a choice.
+    """
+    token = _FREE_SET.set(resolve_free_set(choice))
+    try:
+        yield _FREE_SET.get()
+    finally:
+        _FREE_SET.reset(token)
+
+
+def free_set_in_force() -> str | None:
+    """The free-set choice in force here (`free_set_choice`), or None."""
+    return _FREE_SET.get()
+
+
 #: MTZ types that state an observation: an amplitude, a mean intensity and
 #: the two members of an anomalous pair of either.
 _OBSERVATION_TYPES = ("F", "J", "G", "K")
@@ -502,6 +569,74 @@ def _repeated(miller) -> int:
     return n
 
 
+#: Why a free-flag column names no test set on its own, by the key
+#: `_flag_column_test_set` returns.
+_FLAG_NAMES_NO_TEST_SET = {
+    "no_flag_column": "the file carries no free-flag column",
+    "fewer_than_two_values": "it takes fewer than two values",
+    "more_than_two_values": ("it takes more than two values, and which of "
+                             "them marks the test set is the convention of "
+                             "the program that wrote it"),
+    "equal_counts": "its two values are on equal numbers of reflections",
+}
+
+
+def _flag_column_test_set(flags) -> dict:
+    """The test set the flag column `flags` names on its own: the less
+    frequent value of a flag taking exactly two values, which is the test
+    set under every convention in use.
+
+    Returns `{"values", "counts", "value", "why"}`: the values the flag
+    takes, the reflections carrying each where there are two, the value
+    marking the test set, and where none is named, the key of
+    `_FLAG_NAMES_NO_TEST_SET` saying why (`value` is then None).
+    """
+    import numpy as np
+    if flags is None:
+        return {"values": [], "counts": {}, "value": None,
+                "why": "no_flag_column"}
+    vals = sorted({int(v) for v in flags[np.isfinite(flags)]})
+    if len(vals) > 2:
+        return {"values": vals, "counts": {}, "value": None,
+                "why": "more_than_two_values"}
+    if len(vals) < 2:
+        return {"values": vals, "counts": {}, "value": None,
+                "why": "fewer_than_two_values"}
+    counts = {v: int((flags == v).sum()) for v in vals}
+    if counts[vals[0]] == counts[vals[1]]:
+        return {"values": vals, "counts": counts, "value": None,
+                "why": "equal_counts"}
+    return {"values": vals, "counts": counts,
+            "value": min(vals, key=lambda v: counts[v]), "why": None}
+
+
+def _free_sets_message(path, label, d: dict) -> str:
+    """The message `FreeSetsDisagree` carries: both test sets, each with
+    its size over the reflections with an observation, and how to
+    choose."""
+    head = (f"{path}: the file's status column (`_refln.status`) and its "
+            f"free-flag column ({label}) name different test sets. Of the "
+            f"{d['reflections_with_an_observation']} reflections with a "
+            f"measured amplitude or intensity, the status column marks "
+            f"{d['status_column_test_set']} as the test set ('f')")
+    if d["flag_column_test_set"] is not None:
+        head += (f", and the free-flag column marks "
+                 f"{d['flag_column_test_set']} (flag value "
+                 f"{d['flag_column_test_value']}).")
+        how = ("Choose which test set to use: --free-set status or "
+               "--free-set flag with --improve or --end-to-end, or "
+               "free_set='status' or free_set='flag' for the improve and "
+               "end_to_end tools.")
+    else:
+        head += (f"; the free-flag column does not name a test set on its "
+                 f"own, because "
+                 f"{d['flag_column_names_no_test_set_because']}.")
+        how = ("The status column's test set can be used: --free-set "
+               "status with --improve or --end-to-end, or "
+               "free_set='status' for the improve and end_to_end tools.")
+    return f"{head} Nothing was refined against it. {how}"
+
+
 def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
     """The deposited test set of the structure-factor mmCIF at `path`, of
     which `mtz` is the conversion (`run.read_reflections`), carried in
@@ -515,9 +650,15 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
          observed reflection marked `o` carries it, the test set is every
          reflection carrying that value: a status holds one code per
          reflection, so a weak test reflection is marked `<` and only its
-         flag says it is in the test set. Where they disagree, or the file
-         carries no flag, the reflections marked `f`, and the record names
-         the disagreement;
+         flag says it is in the test set. Where the file carries no flag,
+         the reflections marked `f`. Where the two columns name different
+         test sets, the one the caller chose (`free_set_choice`): 'status'
+         takes the reflections marked `f`, 'flag' the test set the flag
+         column names on its own by rule 2; with no choice
+         `FreeSetsDisagree` is raised, carrying the size of each set, and
+         'flag' raises `TestSetNotIdentified` where the flag names none.
+         A reflection with no observation takes no part in this
+         comparison;
       2. otherwise, from the flag column (`free_flag_column`, the one
          reader of a test flag in the package) where it takes exactly two
          values: the less frequent of them, which is the test set under
@@ -542,8 +683,9 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
     would need rewriting.
 
     Returns the record: where the set came from, its size, whether the
-    file's flag and status agree, the flag value REFMAC reads, whether the
-    column was rewritten and that the result was verified per index.
+    file's flag and status agree, and where they do not, both sets and the
+    choice applied, the flag value REFMAC reads, whether the column was
+    rewritten and that the result was verified per index.
     """
     import gemmi
     import numpy as np
@@ -589,9 +731,13 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
            "reflections_with_an_observation": int(obs.sum()),
            "rewritten": False, "verified_per_index": False,
            "rule": ("the test set is the flag value `_refln.status` 'f' "
-                    "marks, or the reflections marked 'f' where flag and "
-                    "status disagree; without a status 'f', the less "
-                    "frequent value of a two-valued flag; REFMAC reads "
+                    "marks; where the status column and the flag column "
+                    "name different test sets, the one the caller chose "
+                    "with free_set ('status': the reflections marked 'f'; "
+                    "'flag': the flag column's own test set), and no "
+                    "refinement without a choice; without a status 'f', "
+                    "the less frequent value of a two-valued flag; REFMAC "
+                    "reads "
                     "flag 0 as the test set, or 1 where flag 0 is on more "
                     "than half of the reflections, and the file is "
                     "rewritten 0 on the test set and 1 elsewhere where "
@@ -616,14 +762,57 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                 rec["reflections_carrying_it_not_marked_f"] = int(
                     (test & ~marked).sum())
             else:
+                # The two columns name different test sets over the
+                # reflections with an observation. Which one is used is
+                # the caller's choice, and without one nothing is refined.
+                own = _flag_column_test_set(flags)
+                flag_test = (flags == own["value"]
+                             if own["value"] is not None else None)
+                choice = _FREE_SET.get()
                 rec["disagreement"] = {
                     "flag_values_on_status_f": on_test,
                     "observed_reflections_marked_o_carrying_them": on_o,
-                    "followed": "`_refln.status`, the archive's statement"}
+                    "reflections_with_an_observation": int(obs.sum()),
+                    "status_column_test_set": int((marked & obs).sum()),
+                    "flag_column_test_set": (
+                        int((flag_test & obs).sum())
+                        if flag_test is not None else None),
+                    "flag_column_test_value": own["value"],
+                    "flag_column_names_no_test_set_because": (
+                        _FLAG_NAMES_NO_TEST_SET[own["why"]]
+                        if own["why"] else None),
+                    "chosen": choice}
+                if choice is None:
+                    raise FreeSetsDisagree(
+                        _free_sets_message(path, fr["label"],
+                                           rec["disagreement"]),
+                        dict(rec["disagreement"], flag_label=fr["label"]))
+                if choice == "flag":
+                    if flag_test is None:
+                        raise TestSetNotIdentified(
+                            f"{path}: free_set='flag' was chosen, and the "
+                            f"free-flag column {fr['label']} does not name "
+                            f"a test set on its own, because "
+                            f"{_FLAG_NAMES_NO_TEST_SET[own['why']]}. "
+                            f"Nothing was refined against it. "
+                            f"free_set='status' uses the test set "
+                            f"`_refln.status` marks 'f'.")
+                    test = flag_test
+                    rec["source"] = (
+                        f"{fr['label']}, the less frequent of its two "
+                        f"values ({own['value']}), chosen over "
+                        f"`_refln.status` with free_set='flag'")
+                    rec["disagreement"]["followed"] = (
+                        f"the free-flag column {fr['label']}, as chosen")
+                else:
+                    rec["source"] = (f"`_refln.status` 'f', chosen over "
+                                     f"{fr['label']} with free_set='status'")
+                    rec["disagreement"]["followed"] = (
+                        "the status column `_refln.status`, as chosen")
     else:
-        vals = (sorted({int(v) for v in flags[np.isfinite(flags)]})
-                if flags is not None else [])
-        if len(vals) > 2:
+        own = _flag_column_test_set(flags)
+        vals = own["values"]
+        if own["why"] == "more_than_two_values":
             raise TestSetNotIdentified(
                 f"{path} marks no reflection `f` in `_refln.status` and its "
                 f"flag {fr['label']} takes {len(vals)} values ({vals[:6]}"
@@ -640,14 +829,14 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                 "the file marks no reflection `f` and carries no flag "
                 "taking two or more values, so it states no test set"))
             return rec
-        counts = {v: int((flags == v).sum()) for v in vals}
-        if counts[vals[0]] == counts[vals[1]]:
+        counts = own["counts"]
+        if own["why"] == "equal_counts":
             raise TestSetNotIdentified(
                 f"{path} marks no reflection `f` and its flag "
                 f"{fr['label']} takes two values on equal numbers of "
                 f"reflections ({counts}), so neither is identified as the "
                 f"test set. Nothing was refined against it.")
-        t = min(vals, key=lambda v: counts[v])
+        t = own["value"]
         test = flags == t
         rec["source"] = (f"{fr['label']}, the less frequent of its two "
                          f"values ({t})")
@@ -699,6 +888,29 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                written_as=(f"{rec['flag_label']}: 0 on the test set, 1 on "
                            f"every other reflection carrying a flag"))
     return rec
+
+
+def free_set_question(path) -> dict | None:
+    """Whether the reflection file at `path` is a structure-factor mmCIF
+    whose status column and free-flag column name different test sets.
+
+    Returns the record `FreeSetsDisagree` carries, with its message under
+    "message", or None where there is no such question: an MTZ, a file
+    whose two columns agree or which carries only one of them, and a file
+    that cannot be read or whose test set is not identified for another
+    reason, which is refused where the file is read for a refinement, as
+    it would be without this question. Read only: nothing is written.
+    """
+    token = _FREE_SET.set(None)
+    try:
+        reflections_for_refinement(path)
+    except FreeSetsDisagree as exc:
+        return {**exc.record, "message": str(exc)}
+    except Exception:                                         # noqa: BLE001
+        return None
+    finally:
+        _FREE_SET.reset(token)
+    return None
 
 
 def reflections_for_refinement(path) -> tuple:
@@ -1292,14 +1504,25 @@ class RefmacPathTooLong(RefmacFailed):
     scope = "ENVIRONMENT"
 
 
+#: The path class whose rule decides whether a command-line argument is an
+#: absolute path: `pathlib.PurePath`, which is this platform's.
+_PATH_FLAVOR = pathlib.PurePath
+
+
 def paths_too_long(argv: list, out_dir, model, *, refmacat: bool,
                    extra_dirs=()) -> list:
     """Every path REFMAC would open that is longer than `REFMAC_PATH_MAX`,
     as `(length, path)`: the absolute paths in `argv`, the same file names
     under each of `extra_dirs` (a second pass writes there), and, for
     refmacat, the coordinate file it prepares for refmac5, with the longest
-    process identifier."""
-    paths = [str(a) for a in argv[1:] if str(a).startswith(os.sep)]
+    process identifier.
+
+    A path is absolute by the platform's own rule (`_PATH_FLAVOR`,
+    `pathlib.PurePath`): rooted on POSIX, and on Windows carrying a drive
+    or a UNC share and a root, so `C:\\work\\refined.mmcif` is measured
+    there. The same rule holds on every supported Python version."""
+    paths = [str(a) for a in argv[1:]
+             if _PATH_FLAVOR(str(a)).is_absolute()]
     for d in extra_dirs:
         paths += [str(pathlib.Path(d) / pathlib.Path(p).name)
                   for p in paths if pathlib.Path(p).parent

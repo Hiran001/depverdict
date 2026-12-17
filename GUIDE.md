@@ -558,6 +558,27 @@ applied. Where it differs from the default, the command's summary, the
 tool's reply and `DECISION_LOG.md` state it. A run directory registered
 under one bar is refused when a run under another is started in it.
 
+**A reflection file that names two test sets stops the run.** A
+structure-factor mmCIF can state its test set twice: `_refln.status` marks a
+test reflection `f`, and the free-flag column (`_refln.pdbx_r_free_flag`)
+carries a value per reflection. Where the two name different test sets over
+the reflections with a measured amplitude or intensity, `--improve` and
+`--end-to-end` stop before anything is written or sent. The message gives
+the size of each set. `--free-set status` holds out the reflections the
+status column marks `f`. `--free-set flag` holds out the test set the
+free-flag column names on its own, the less frequent of its two values. The
+`improve` and `end_to_end` tools take the same choice as `free_set`. Where
+the free-flag column names no test set of its own, only `status` can be
+used, and the message says so. A file whose two columns agree is read
+exactly as without the option, and given to any other action the option is
+refused. The run record carries the choice under `free_set` with both
+sizes, every row of `decision_log.jsonl` carries it, and the summary, the
+tool's reply and `DECISION_LOG.md` state it. The other commands that read
+the test set of such a file take no choice and refuse it with the same
+message: `--refine`, `--paired-refinement`, `--diagnose-hand`,
+`--carry-free-set` given it as the flag source, and `--diagnose-tls` where
+it refines.
+
 #### A report paired with the wrong model
 
 `sample_validation.xml` describes a different model by design. It names

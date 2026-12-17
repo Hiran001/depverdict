@@ -66,7 +66,17 @@ check () {   # $1 = repository root
 }
 
 selftest () {
-  local T n=0 ok=0
+  local T n=0 ok=0 v
+  # Every arm runs git in a throwaway repository. A pre-commit hook gets
+  # from git the variables naming the repository being committed (GIT_DIR
+  # and GIT_INDEX_FILE, absolute in a linked worktree, GIT_WORK_TREE,
+  # GIT_PREFIX), and with them set each of those git commands would act on
+  # that repository. They are unset first, with the rest of git's own list
+  # of the variables local to a repository.
+  for v in GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX \
+           $(git rev-parse --local-env-vars 2>/dev/null); do
+    unset "$v"
+  done
   T=$(mktemp -d); trap 'rm -rf "$T"' RETURN
   arm () {   # $1 label, $2 setup function name, $3 expected exit
     n=$((n+1))

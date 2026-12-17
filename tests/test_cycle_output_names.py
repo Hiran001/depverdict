@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import pathlib
+import tempfile
 
 import pytest
 
@@ -28,12 +30,20 @@ from depverdict.refine import refmac
 HERE = pathlib.Path(__file__).resolve().parent
 
 
+#: The root of this platform's file system as a string (`/` on POSIX, a
+#: drive such as `C:\` on Windows), so that every path below is absolute
+#: on the platform the arm runs on and its length is counted as there.
+ROOT_ANCHOR = pathlib.Path(tempfile.gettempdir()).resolve().anchor
+SEP = os.sep
+
+
 def test_a_path_one_past_the_limit_is_named_and_one_at_it_is_not():
     for length, flagged in ((255, False), (256, True)):
         # refmacat's prepared coordinate file: out/gemmi_<stem>_<pid>.crd.
-        out = "/" + "o" * 20
-        stem_len = length - len(out) - len("/gemmi_") - 1 - 7 - len(".crd")
-        model = "/m/" + "s" * stem_len + ".cif"
+        out = ROOT_ANCHOR + "o" * 20
+        stem_len = (length - len(out) - len(SEP + "gemmi_") - 1 - 7
+                    - len(".crd"))
+        model = ROOT_ANCHOR + "m" + SEP + "s" * stem_len + ".cif"
         got = refmac.paths_too_long(["refmac5", "XYZIN", model], out, model,
                                     refmacat=True)
         crd = [p for _, p in got if p.endswith(".crd")]
@@ -41,13 +51,39 @@ def test_a_path_one_past_the_limit_is_named_and_one_at_it_is_not():
         if flagged:
             assert len(crd[0]) == 256
     # Every absolute path in the command line is measured, and a second
-    # pass's directory is measured with it.
-    long_dir = "/" + "d" * 240
+    # pass's directory is measured with it. The directory is 241
+    # characters on every platform, so the first pass's path is within the
+    # limit and the second pass's is not.
+    long_dir = ROOT_ANCHOR + "d" * (241 - len(ROOT_ANCHOR))
     got = refmac.paths_too_long(
-        ["refmac5", "XYZOUT", long_dir + "/refined.mmcif"], long_dir,
-        "/m/x.cif", refmacat=False, extra_dirs=[long_dir + "/auto_weight_pass"])
-    assert [n for n, _ in got] == [len(long_dir + "/auto_weight_pass"
-                                       "/refined.mmcif")]
+        ["refmac5", "XYZOUT", long_dir + SEP + "refined.mmcif"], long_dir,
+        ROOT_ANCHOR + "m" + SEP + "x.cif", refmacat=False,
+        extra_dirs=[long_dir + SEP + "auto_weight_pass"])
+    assert [n for n, _ in got] == [len(long_dir + SEP + "auto_weight_pass"
+                                       + SEP + "refined.mmcif")], got
+
+
+def test_a_windows_drive_path_is_measured(monkeypatch):
+    """A command line as Windows builds it: drive-letter paths. Measured
+    by the platform's path rule, here Windows' (`PureWindowsPath`) in
+    place of this machine's, so the arm runs on any platform. A test of
+    the leading character against `os.sep` measures none of them. The
+    rule is substituted in the module only (`raising=False`, so that on a
+    package without it the arm fails on the measurement, not on the
+    substitution); replacing `pathlib.PurePath` itself breaks pathlib
+    before Python 3.13."""
+    monkeypatch.setattr(refmac, "_PATH_FLAVOR", pathlib.PureWindowsPath,
+                        raising=False)
+    long_dir = "C:\\" + "d" * 260
+    got = refmac.paths_too_long(
+        ["refmac5.exe", "XYZOUT", long_dir + "\\refined.mmcif",
+         "HKLIN", "C:\\short\\data.mtz"], long_dir, "C:\\m\\x.cif",
+        refmacat=False)
+    assert [p for _, p in got] == [long_dir + "\\refined.mmcif"], got
+    # A rooted path with no drive is not absolute on Windows.
+    assert refmac.paths_too_long(
+        ["refmac5.exe", "XYZOUT", "\\" + "d" * 300], "C:\\o", "C:\\m.cif",
+        refmacat=False) == []
 
 
 def _harness():

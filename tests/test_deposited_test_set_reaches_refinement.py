@@ -22,8 +22,9 @@ on the refinement side goes through it. What each arm establishes:
     of 0, a test value of 1 with flag 0 on most reflections (REFMAC's own
     switch), weak test reflections marked `<` that only their flag places
     in the test set, and observed-status rows carrying no observation.
-  * **Flag and status that disagree follow the status**, and the record
-    names the disagreement.
+  * **Flag and status that name different test sets are refused without
+    a choice, and follow the status where it is chosen**
+    (`refmac.free_set_choice`), and the record names both sets.
   * **A test set the file does not state is a refusal**: a many-valued
     flag with no status 'f', two values on equal numbers of reflections,
     a test set on more than half of the reflections, a repeated index.
@@ -394,16 +395,25 @@ def test_observed_status_rows_with_no_observation_do_not_count(tmp_path):
 
 # ---------------------------------------------- flag and status that disagree
 
-def test_a_flag_that_disagrees_with_the_status_follows_the_status(tmp_path):
+def test_a_flag_that_disagrees_with_the_status_follows_a_chosen_status(
+        tmp_path):
+    """Which of two test sets is held out is the user's choice. Without
+    one the file is refused (`FreeSetsDisagree`); with 'status' the
+    reflections marked 'f' are the test set, as REFMAC reads the file it
+    is handed. tests/test_free_set_choice.py covers 'flag'."""
     _src, a, _lab = _source()
     fl = np.where(scheme(len(a)) == 0, 1, 0)        # flag 1 on 5 per cent
     st = np.where(scheme(len(a)) == 7, "f", "o")    # status marks others
     p = sf_cif(tmp_path / "in" / "dis-sf.cif", flags=fl, status=st)
-    mtz, rec = handed(p, tmp_path)
+    with pytest.raises(getattr(refmac, "FreeSetsDisagree", NOT_IDENTIFIED)):
+        handed(p, tmp_path, name="no_choice")
+    with refmac.free_set_choice("status"):
+        mtz, rec = handed(p, tmp_path)
     got, v = as_refmac_reads(mtz)
     assert v == 0 and got == deposited(fl, st)
     assert rec["flag_and_status_agree"] is False and rec["rewritten"], rec
-    assert rec["disagreement"]["followed"].startswith("`_refln.status`")
+    assert rec["disagreement"]["followed"].startswith("the status column")
+    assert rec["disagreement"]["chosen"] == "status"
 
 
 # ------------------------------------------------ a test set the file does not state
