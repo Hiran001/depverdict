@@ -1,5 +1,5 @@
 {
- "digest": "985469e5770c4ca1",
+ "digest": "50634261a2483f29",
  "dirs": [
   "depverdict",
   "tests",
@@ -216,7 +216,7 @@
   "depverdict/refine/paired.py": "9970ed183e9ea73d",
   "depverdict/refine/place_waters.py": "9ee3299f609d1b0e",
   "depverdict/refine/protocol.py": "a2c5a4d9f098c39d",
-  "depverdict/refine/refmac.py": "81148bcf27a5a273",
+  "depverdict/refine/refmac.py": "c53373c936d78e37",
   "depverdict/refine/restraint_library.py": "b62cc88452257cbc",
   "depverdict/refine/run.py": "72be66dc853b5ecc",
   "depverdict/refine/tls_restart.py": "641c0527a993709f",
@@ -411,7 +411,7 @@
   "tests/test_follow_up_refinement.py": "0db055eb23a696e5",
   "tests/test_four_survivors.py": "74a7445709bc65e8",
   "tests/test_free_flag_and_fallback_reach.py": "60ff73f379b9ed40",
-  "tests/test_free_reflections_without_a_flag.py": "3f4cd74f52963ceb",
+  "tests/test_free_reflections_without_a_flag.py": "dadc7cadbf8f0527",
   "tests/test_free_set_choice.py": "e71bb5713f144764",
   "tests/test_free_set_survives_intensity_conversion.py": "b13ea3365b38d8e5",
   "tests/test_friedel_pairs_and_map_coefficients.py": "017fc0c4f4cbcb53",

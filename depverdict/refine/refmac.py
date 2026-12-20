@@ -813,7 +813,10 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                             f"Nothing was refined against it. "
                             f"free_set='status' uses the test set "
                             f"`_refln.status` marks 'f'.")
-                    test = flag_test
+                    # A missing flag names no set, so an observed
+                    # reflection marked 'f' without one is held out under
+                    # this choice as under the other.
+                    test = flag_test | (marked & no_flag)
                     stated = test & obs
                     rec["source"] = (
                         f"{fr['label']}, the less frequent of its two "

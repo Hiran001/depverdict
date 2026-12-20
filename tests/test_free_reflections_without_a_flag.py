@@ -9,6 +9,9 @@ each arm establishes, reading the written MTZ back as REFMAC reads it:
 
   * **Every observed reflection marked 'f' is in the test set**, under each
     convention for the flag's value and each `--free-set` choice.
+  * **That holds in a file whose two columns also conflict**: with every
+    kind of row in one file, each choice holds out exactly its own set and
+    the reflections marked 'f' that have no flag.
   * **No observed reflection is handed to REFMAC without a flag**: one
     marked 'o' or '<' with none is in the working set, and the record
     counts the reflections that had none.
@@ -43,7 +46,8 @@ def _hkl(i):
     return (i - 1) // 10 + 1, (i - 1) % 10 + 1, 1
 
 
-def _write(path, convention="other", no_flag=(), status=None, unobserved=()):
+def _write(path, convention="other", no_flag=(), status=None, unobserved=(),
+           flagged_free=FREE):
     free, work = CONVENTIONS[convention]
     doc = gemmi.cif.Document()
     b = doc.add_new_block("test")
@@ -57,7 +61,7 @@ def _write(path, convention="other", no_flag=(), status=None, unobserved=()):
         "F_meas_au", "F_meas_sigma_au"])
     for i in range(1, N + 1):
         st = (status or {}).get(i, "f" if i in FREE else "o")
-        fl = "?" if i in no_flag else str(free if i in FREE else work)
+        fl = "?" if i in no_flag else str(free if i in flagged_free else work)
         f = ("?", "?") if i in unobserved else ("7", "1")
         loop.add_row([*map(str, _hkl(i)), st, fl, *f])
     doc.write_file(str(path))
@@ -96,6 +100,35 @@ def test_every_observed_reflection_marked_f_is_held_out(
     n = rec["observed_reflections_without_a_flag"]
     assert (n["n"], n["in_the_test_set_by_status_f"],
             n["in_the_working_set"]) == (len(missing), len(missing), 0)
+
+
+@pytest.mark.parametrize("convention", sorted(CONVENTIONS))
+def test_every_kind_of_row_in_one_file_under_each_choice(tmp_path, convention):
+    """Rows 1 to 9 and 10 hold one case each, beside 19 ordinary free
+    reflections (20, 30, ... 200) that both columns mark."""
+    status = {1: "f", 2: "o", 3: "o", 4: "<", 5: "<", 6: "f", 7: "o",
+              8: "f", 10: "f"}
+    src = _write(
+        tmp_path / "sf.cif", convention, status=status,
+        no_flag={3, 5, 7, 8, 10},
+        # 1: marked f, flag working. 2 and 4: marked o and <, flag free.
+        # 3 and 5: marked o and <, no flag. 6: as 1, not observed.
+        # 7 and 8: marked o and f, no flag, not observed. 10: marked f, no flag.
+        flagged_free=(FREE - {10}) | {2, 4}, unobserved={6, 7, 8})
+    observed = set(range(1, N + 1)) - {6, 7, 8}
+    ordinary = FREE - {10}
+    with pytest.raises(refmac.FreeSetsDisagree):
+        _convert(src, tmp_path / "none")
+    for choice, want in (("status", ordinary | {1, 10}),
+                         ("flag", ordinary | {2, 4, 10})):
+        by, value, rec = _convert(src, tmp_path / choice, choice)
+        assert _held_out(by, value) & observed == want, choice
+        assert not any(np.isnan(by[i]) for i in observed)
+        assert rec["verified_per_index"] is True
+        assert rec["test_reflections_with_an_observation"] == len(want)
+        n = rec["observed_reflections_without_a_flag"]
+        assert (n["n"], n["in_the_test_set_by_status_f"],
+                n["in_the_working_set"]) == (3, 1, 2)
 
 
 def test_the_rule_is_stated_in_the_record(tmp_path):
