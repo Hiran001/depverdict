@@ -107,14 +107,25 @@ def _cache_dir() -> pathlib.Path:
 
 #: Where CCP4's own Python keeps geostd, relative to the CCP4 root, in the
 #: order they are tried. Linux and macOS installations keep site-packages
-#: under `lib/python3.X/`; a Windows installation keeps it under `Lib/`,
-#: Python's layout on that platform. The first layout that yields a copy
+#: under `lib/python3.X/`. A Windows installation of CCP4 9 keeps its
+#: Python in a directory of its own, `Python39/`, with site-packages under
+#: `Python39/Lib/` (CCP4's own `ccp4i2.bat` and `ccp4-python` name both);
+#: `Lib/` directly under the root is Python's layout on that platform and
+#: is tried after it. The first layout that yields a copy
 #: holding `a/data_ALA.cif` is used, and within it the last in sorted
 #: order. Where none does, CCP4's Python is asked where its site-packages
 #: is (`_geostd_from_ccp4_python`).
 GEOSTD_LAYOUTS = ("lib/python3*/site-packages/chem_data/geostd",
+                  "Python3*/Lib/site-packages/chem_data/geostd",
                   "Lib/site-packages/chem_data/geostd",
                   "lib/site-packages/chem_data/geostd")
+
+
+def find_ccp4_python() -> str:
+    """CCP4's own Python: its full path where it is found in the
+    installation, and otherwise its bare name. On Windows the program is
+    `ccp4-python.bat`, which the bare name does not start."""
+    return str(ccp4.find_program("ccp4-python") or "ccp4-python")
 
 
 def _geostd_from_ccp4_python() -> list:
@@ -122,11 +133,12 @@ def _geostd_from_ccp4_python() -> list:
 
     Asked only where no layout in `GEOSTD_LAYOUTS` holds a copy, so an
     installation laid out differently is still found by the interpreter
-    that installed it.
+    that installed it (`find_ccp4_python`).
     """
+    exe = find_ccp4_python()
     try:
         proc, _how = ccp4.run(
-            ["ccp4-python", "-c",
+            [exe, "-c",
              "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
             timeout=120)
     except Exception:                                         # noqa: BLE001

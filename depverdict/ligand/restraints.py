@@ -121,6 +121,35 @@ def coverage(codes) -> dict:
     return out
 
 
+#: What AceDRG prints when RDKit finds no starting conformer for a
+#: component. It then exits non-zero and writes no dictionary. The failure
+#: is of the search for a shape and says nothing about the chemistry.
+NO_STARTING_CONFORMER = "RDKit failed in generating initial conformers"
+
+#: The two coordinate sets a CCD entry can carry.
+_CCD_COORDINATES = (
+    ("pdbx_model_Cartn_x_ideal", "pdbx_model_Cartn_y_ideal",
+     "pdbx_model_Cartn_z_ideal"),
+    ("model_Cartn_x", "model_Cartn_y", "model_Cartn_z"))
+
+
+def _ccd_carries_coordinates(path) -> bool:
+    """Whether a CCD component file gives a number for x, y and z of every
+    heavy atom, in either of the coordinate sets an entry can carry."""
+    import math
+    import gemmi
+    for b in gemmi.cif.read(str(path)):
+        for xyz in _CCD_COORDINATES:
+            rows = [r for r in b.find("_chem_comp_atom.",
+                                      ["type_symbol", *xyz])
+                    if gemmi.cif.as_string(r[0]).strip().upper()
+                    not in ("H", "D")]
+            if rows and all(math.isfinite(gemmi.cif.as_number(r[i]))
+                            for r in rows for i in (1, 2, 3)):
+                return True
+    return False
+
+
 def generate(out_dir: str, code: str = "", smiles: str = "",
              name: str = "", guard: ReadOnlyGuard | None = None,
              timeout: int = 1800) -> dict:
@@ -138,6 +167,14 @@ def generate(out_dir: str, code: str = "", smiles: str = "",
     returned in `blocks`. When the CCD was the source, the heavy-atom names
     are compared with the CCD's and a difference is reported in
     `atom_names_match_ccd` and `warning`.
+
+    Starting shape. AceDRG searches for its own starting conformer. Where a
+    run from a CCD `code` stops because none was found
+    (`NO_STARTING_CONFORMER`) and the CCD entry carries coordinates, AceDRG
+    is run once more from those coordinates (`-p`). `starting_conformer`
+    names which was used, and the first run's log is kept beside the second
+    (`first_attempt_log`). No other failure is retried, and a component
+    whose first run succeeds is generated exactly as before.
     """
     exe = find_acedrg()
     guard = guard or ReadOnlyGuard()
@@ -190,10 +227,37 @@ def generate(out_dir: str, code: str = "", smiles: str = "",
     (out / f"acedrg_{mon}.log").write_text(log)
 
     produced = out / f"{mon}.cif"
+    start, first_log, retry_note = "acedrg's own search", None, ""
+    if (code and not produced.is_file() and NO_STARTING_CONFORMER in log):
+        if _ccd_carries_coordinates(src):
+            first_log = out / f"acedrg_{mon}_first_attempt.log"
+            first_log.write_text(log)
+            # The classifier reads AceDRG's internal log from `<mon>_TMP`, so
+            # what the first run left there is moved out of its reach.
+            tmp = out / f"{mon}_TMP"
+            if tmp.is_dir():
+                import shutil
+                old = out / f"{mon}_first_attempt"
+                shutil.rmtree(old, ignore_errors=True)
+                tmp.rename(old)
+            start = "the CCD entry's coordinates"
+            proc, how = _ccp4.run(args + ["-p"], timeout=timeout,
+                                  cwd=str(out),
+                                  extra_env={"CCP4_SCR": str(out)})
+            log = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            (out / f"acedrg_{mon}.log").write_text(log)
+            retry_note = (
+                f" AceDRG found no starting conformer on its own ({first_log})"
+                f" and was run again from the CCD entry's coordinates; this "
+                f"is the second run.")
+        else:
+            retry_note = (
+                " AceDRG found no starting conformer, and the CCD entry does "
+                "not carry coordinates for every heavy atom to start from.")
     if proc.returncode != 0 or not produced.is_file():
         base = (
             f"acedrg exited {proc.returncode} and {produced} was not written "
-            f"(run {how}; CCP4 at {_ccp4.root()}). "
+            f"(run {how}; CCP4 at {_ccp4.root()}).{retry_note} "
             f"Log: {out / f'acedrg_{mon}.log'}. Last lines:\n"
             + "\n".join(log.strip().splitlines()[-12:]))
         # The failure is attributed. The message above covers both an
@@ -239,6 +303,8 @@ def generate(out_dir: str, code: str = "", smiles: str = "",
         "component": mon,
         "dictionary": str(produced),
         "log": str(out / f"acedrg_{mon}.log"),
+        "starting_conformer": start,
+        "first_attempt_log": str(first_log) if first_log else None,
         "blocks": blocks,
         "n_heavy_atoms_defined": len(got_atoms),
         "atom_names": sorted(got_atoms),
@@ -685,6 +751,8 @@ def generate_missing(model: str, out_dir: str, libin: str | None = None,
                 "dictionary": g["dictionary"],
                 "dictionary_sha256": _sha256(g["dictionary"]),
                 "log": g.get("log"),
+                "starting_conformer": g.get("starting_conformer"),
+                "first_attempt_log": g.get("first_attempt_log"),
                 "n_heavy_atoms_defined": g.get("n_heavy_atoms_defined"),
                 "atom_names_match_ccd": g.get("atom_names_match_ccd"),
                 "acedrg_defect": g.get("acedrg_defect"),

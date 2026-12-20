@@ -2653,7 +2653,9 @@ def improve(model: str, structure_factors: str, out_dir: str,
     'flag' where the free-flag column names no test set of its own. The
     run record carries the choice under `free_set`, every row of the
     decision log carries it, and the reply states it where it was applied.
-    A file whose two columns agree is read exactly as without it.
+    A file whose two columns agree is read exactly as without it. A missing
+    flag is not a disagreement: a measured reflection marked 'f' without a
+    flag is held out whatever the choice.
 
     `structural_ions` is a judgement the caller supplies. Name the
     modelled ions that are part of the structure, as a comma-separated

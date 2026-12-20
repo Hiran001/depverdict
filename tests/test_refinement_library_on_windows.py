@@ -75,6 +75,86 @@ def test_geostd_is_found_under_the_windows_site_packages(tmp_path,
         / "geostd", src
 
 
+def test_geostd_is_found_under_ccp4s_own_windows_python(tmp_path,
+                                                        monkeypatch):
+    """CCP4 9 on Windows keeps its Python, and so geostd, under
+    `Python39/`, beside `bin/`. Its Python is not asked: the copy is found
+    on disk, by the library refinement reads and by the provenance report."""
+    under = "Python39/Lib/site-packages/chem_data/geostd"
+    root = _ccp4_tree(tmp_path / "CCP4-9", under)
+    monkeypatch.setattr(RL.ccp4, "root", lambda: root)
+
+    def not_asked(argv, **k):
+        raise AssertionError(f"CCP4's Python was asked: {argv}")
+    monkeypatch.setattr(RL.ccp4, "run", not_asked)
+    assert RL.sources()["geostd"] == root / under
+    from depverdict.geometry import geostd as G
+    assert any(root / under in root.glob(s) for s in G._SUFFIXES)
+
+
+def test_ccp4s_python_is_asked_by_its_full_windows_name(tmp_path,
+                                                        monkeypatch):
+    root = _ccp4_tree(tmp_path / "CCP4-9", None)
+    (root / "bin" / "ccp4-python.bat").write_text("@echo off\n")
+    monkeypatch.setattr(RL.ccp4, "root", lambda: root)
+    asked = []
+
+    class P:
+        returncode, stdout, stderr = 1, "", ""
+
+    def run(argv, **k):
+        asked.append(argv[0])
+        return P(), "direct"
+    monkeypatch.setattr(RL.ccp4, "run", run)
+    with pytest.raises(RL.LibraryUnavailable):
+        RL.sources()
+    assert asked == [str(root / "bin" / "ccp4-python.bat")]
+
+
+def test_the_converter_is_started_by_the_path_it_was_found_at(
+        tmp_path, monkeypatch):
+    """`pdb_extract` inside a Windows installation is a `.bat` or `.exe`
+    that its bare name does not start."""
+    from depverdict import ccp4 as C
+    from depverdict import convert
+    found = tmp_path / "bin" / "pdb_extract.bat"
+    monkeypatch.setattr(C, "find_program", lambda name, under=None: found)
+    asked = []
+
+    def run(argv, **k):
+        asked.append(argv[0])
+        raise C.Ccp4NotEnterable("stand-in")
+    monkeypatch.setattr(C, "run", run)
+    model = tmp_path / "m.pdb"
+    model.write_text("CRYST1   50.000   50.000   50.000  90.00  90.00  90.00"
+                     " P 1           1\nATOM      1  CA  ALA A   1      "
+                     " 0.000   0.000   0.000  1.00 20.00           C  \nEND\n")
+    with pytest.raises(C.Ccp4NotEnterable):
+        convert.to_mmcif(str(model), out_dir=str(tmp_path / "o"))
+    assert asked == [str(found)]
+
+
+@pytest.mark.parametrize("sep", [";", ":"])
+def test_ccp4s_bin_is_added_to_path_with_the_platforms_separator(
+        tmp_path, monkeypatch, sep):
+    """Started directly, a program receives CCP4's `bin` as a directory of
+    its own in front of the user's PATH, whatever the separator is."""
+    from depverdict import ccp4 as C
+    seen = {}
+
+    def run(argv, env=None, **k):
+        seen.update(env)
+        return None
+    monkeypatch.setattr(C.os, "pathsep", sep)
+    monkeypatch.setattr(C, "already_sourced", lambda: True)
+    monkeypatch.setattr(C, "root", lambda: tmp_path)
+    monkeypatch.setattr(C.process_tree, "run", run)
+    C._run_in(["prog"], None, 5, None, {"PATH": f"one{sep}two"}, None)
+    assert seen["PATH"].split(sep) == [str(tmp_path / "bin"), "one", "two"]
+    C._run_in(["prog"], None, 5, None, {}, None)
+    assert seen["PATH"] == str(tmp_path / "bin")
+
+
 def test_geostd_is_found_where_ccp4s_python_says(tmp_path, monkeypatch):
     root = _ccp4_tree(tmp_path / "CCP4-9", None)
     elsewhere = tmp_path / "python" / "site-packages"

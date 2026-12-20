@@ -44,8 +44,8 @@ reports anything older as `NO`. The continuous-integration workflow runs
 the portable test suite on Linux with Python 3.11, 3.12 and 3.13, and on
 Windows with Python 3.12, without CCP4, the Chemical Component Dictionary
 or RDKit. The full suite, refinement included, runs on Linux. Refinement
-on native Windows has not been demonstrated: CCP4's geostd copy is located
-in a Windows installation's layout or where CCP4's own Python reports it,
+on native Windows has not been demonstrated: CCP4's geostd copy is looked for
+where CCP4 9 keeps it on Windows or where CCP4's own Python reports it,
 and `--doctor` reports refinement as available only where CCP4 can be run
 and the aligned monomer library is built and verified. Under WSL2 (a Linux
 environment within Windows) with CCP4 installed there, follow this guide

@@ -263,7 +263,11 @@ def _run_in(argv, input, timeout, cwd, env, extra_env) -> tuple:
     r = root()
     if r:
         env.setdefault("CCP4", str(r))
-        env["PATH"] = f"{r / 'bin'}:" + env.get("PATH", "")
+        # The platform's own separator: ":" on a POSIX system, ";" on
+        # Windows, where a ":" joins the added directory to the first one
+        # already on PATH and loses both.
+        env["PATH"] = os.pathsep.join(
+            [str(r / "bin")] + ([env["PATH"]] if env.get("PATH") else []))
     return (process_tree.run(argv, input=input,
                              timeout=process_tree.time_limit(timeout),
                              cwd=cwd, env=env),

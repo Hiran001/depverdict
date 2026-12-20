@@ -2231,7 +2231,31 @@ def _maps_from(brief: dict) -> tuple:
 
 # ---------------------------------------------------------- one cycle
 
-def free_set_for_the_run(reflections, free_set) -> dict:
+def _which_set_the_model_reports(q: dict, model) -> dict:
+    """The free-reflection count of the model's header set beside the two
+    sets of the question `q`: `{"free_reflections", "equals", "says"}`.
+
+    `equals` is 'status' or 'flag' where the count is exactly that set's
+    size and not the other's, and None otherwise. It is information for the
+    person who chooses. Nothing is chosen from it.
+    """
+    n = _refmac.free_reflections_the_model_reports(model) if model else None
+    sizes = {"status": q.get("status_column_test_set"),
+             "flag": q.get("flag_column_test_set")}
+    same = [k for k, v in sizes.items() if n is not None and v == n]
+    equals = same[0] if len(same) == 1 else None
+    says = None
+    if n is not None:
+        says = (f"The model's header reports {n} free reflections, "
+                + ({"status": "the size of the status column's set.",
+                    "flag": "the size of the free-flag column's set."}[equals]
+                   if equals else
+                   "the size of both sets." if same else
+                   "which is the size of neither set."))
+    return {"free_reflections": n, "equals": equals, "says": says}
+
+
+def free_set_for_the_run(reflections, free_set, model=None) -> dict:
     """The run record's `free_set` entry; `DriverError` where the run
     cannot start on its reflection file.
 
@@ -2243,6 +2267,10 @@ def free_set_for_the_run(reflections, free_set) -> dict:
     before anything is written. Elsewhere a choice has nothing to decide
     and the entry says so. Raises `ValueError` for a value other than
     None, 'status' or 'flag'.
+
+    Where `model` is given, the number of free reflections its header
+    reports is set beside the two sizes, in the reason and in the entry
+    (`_which_set_the_model_reports`). It informs the choice and makes none.
     """
     choice = _refmac.resolve_free_set(free_set)
     entry = {"chosen": choice, "applied": False, "question": None}
@@ -2259,9 +2287,13 @@ def free_set_for_the_run(reflections, free_set) -> dict:
         "reflections_with_an_observation", "status_column_test_set",
         "flag_label", "flag_column_test_set", "flag_column_test_value",
         "flag_column_names_no_test_set_because")}
+    reported = _which_set_the_model_reports(q, model)
+    entry["question"]["model_header"] = reported
     if choice is None:
-        raise DriverError(f"{q['message']} The run stopped before anything "
-                          f"was written.")
+        raise DriverError(
+            f"{q['message']} "
+            + (f"{reported['says']} " if reported["says"] else "")
+            + "The run stopped before anything was written.")
     if choice == "flag" and q.get("flag_column_test_set") is None:
         raise DriverError(
             f"free_set='flag' was chosen for {reflections}, and its "
@@ -4261,7 +4293,7 @@ def _run(model: str, choose, out_dir: str, *,
     # A structure-factor mmCIF whose status column and free-flag column
     # name different test sets stops the run here, before its directory
     # exists, unless the caller chose one of them.
-    _free_set_record = free_set_for_the_run(reflections, free_set)
+    _free_set_record = free_set_for_the_run(reflections, free_set, model)
     out.mkdir(parents=True, exist_ok=True)
     budget = _cycle.MAX_CYCLES if max_cycles is None else int(max_cycles)
     # Intensities are converted to amplitudes once, before anything reads

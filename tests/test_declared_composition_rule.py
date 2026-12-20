@@ -439,3 +439,14 @@ def test_a_ligand_s_hand_is_read_against_the_dictionary(tmp_path):
                                 site)
     assert bad["agrees"] is False, bad
     assert set(bad["sites"][0]["differ_at"]) == {"C4", "C12", "C13", "C14"}
+
+
+def test_the_stated_rule_says_the_bar_on_the_runs_input_decides():
+    """The recorded statement of this rule names the two comparisons of
+    R-free with the run's input apart: the paired one is advisory, the bar
+    decides. A claim that both are advisory contradicts the judge."""
+    text = " ".join(str(cycle.CRITERIA).split())
+    assert ("the paired comparison of R-free with the run's input are "
+            "reported as ADVISORY") in text
+    assert f"The bar on R-free above the run's input (`{cycle.R_FREE_AGAINST_INPUT_KEY}`" in text
+    assert "and R-free against the run's input are reported as ADVISORY" not in text

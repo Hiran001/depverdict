@@ -28,9 +28,11 @@ import pathlib
 #: Where a geostd lives inside a distribution, relative to its root.
 #: Both CCP4 and Phenix ship it under their own python's site-packages,
 #: so the version in the path varies and is globbed rather than listed.
-#: On Windows that site-packages is `Lib/site-packages`, Python's layout
-#: on that platform (`refine.restraint_library.GEOSTD_LAYOUTS`).
+#: On Windows CCP4 9 keeps it under `Python39/Lib/site-packages`, and
+#: `Lib/site-packages` is Python's own layout on that platform
+#: (`refine.restraint_library.GEOSTD_LAYOUTS`).
 _SUFFIXES = ("lib/python*/site-packages/chem_data/geostd",
+             "Python3*/Lib/site-packages/chem_data/geostd",
              "Lib/site-packages/chem_data/geostd",
              "lib/site-packages/chem_data/geostd",
              "modules/chem_data/geostd",

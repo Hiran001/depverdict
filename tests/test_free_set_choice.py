@@ -280,6 +280,67 @@ def test_the_loop_stops_before_anything_is_written(tmp_path):
     assert (_sha(SYNTH), _sha(p)) == digests
 
 
+@pytest.mark.parametrize("which", ["flag", "status", "neither", "absent"])
+def test_the_question_sets_the_model_headers_count_beside_both_sets(
+        tmp_path, which):
+    """The header's free-reflection count is stated with the set it equals.
+    It informs the choice: whatever it says, the run stops without one, and
+    with one the chosen set is used."""
+    import gemmi
+    _T_, p, flags, status, _a = _disagreeing(tmp_path)
+    sizes = {"flag": int((flags == 1).sum()),
+             "status": int((status == "f").sum())}
+    n = sizes.get(which, 7)
+    assert len({*sizes.values(), 7}) == 3
+    model = tmp_path / "model.cif"
+    doc = gemmi.cif.Document()
+    b = doc.add_new_block("m")
+    b.set_pair("_refine.entry_id", "m")
+    b.set_pair("_refine.pdbx_refine_id", "'X-RAY DIFFRACTION'")
+    if which != "absent":
+        b.set_pair("_refine.ls_number_reflns_R_free", str(n))
+    loop = b.init_loop("_atom_site.", [
+        "group_PDB", "id", "type_symbol", "label_atom_id", "label_alt_id",
+        "label_comp_id", "label_asym_id", "label_entity_id", "label_seq_id",
+        "Cartn_x", "Cartn_y", "Cartn_z", "occupancy", "B_iso_or_equiv",
+        "auth_seq_id", "auth_asym_id", "pdbx_PDB_model_num"])
+    loop.add_row(["ATOM", "1", "C", "CA", ".", "ALA", "A", "1", "1", "0",
+                  "0", "0", "1", "20", "1", "A", "1"])
+    doc.write_file(str(model))
+    with pytest.raises(driver.DriverError) as got:
+        driver.free_set_for_the_run(str(p), None, str(model))
+    msg = str(got.value)
+    said = {"flag": f"reports {n} free reflections, the size of the "
+                    f"free-flag column's set",
+            "status": f"reports {n} free reflections, the size of the "
+                      f"status column's set",
+            "neither": f"reports {n} free reflections, which is the size "
+                       f"of neither set"}
+    if which == "absent":
+        assert "header reports" not in msg, msg
+    else:
+        assert said[which] in msg, msg
+    assert not [w for w in BLAME if w in msg.lower()], msg
+    for choice in ("status", "flag"):
+        e = driver.free_set_for_the_run(str(p), choice, str(model))
+        assert e["applied"] is True and e["test_set"] == sizes[choice]
+        assert e["question"]["model_header"]["equals"] == (
+            which if which in sizes else None)
+
+
+def test_the_loop_and_the_chain_hand_the_model_to_the_question():
+    """Both callers pass the model, so the count is in the message a user
+    reads and not only in the function's answer."""
+    for mod in ("orchestrate/driver.py", "endtoend.py"):
+        tree = ast.parse((ROOT / "depverdict" / mod).read_text())
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                 and (getattr(n.func, "id", None) == "free_set_for_the_run"
+                      or getattr(n.func, "attr", None)
+                      == "free_set_for_the_run")]
+        assert len(calls) == 1, (mod, len(calls))
+        assert len(calls[0].args) == 3, (mod, ast.dump(calls[0])[:200])
+
+
 def test_the_run_record_and_every_row_carry_the_choice(tmp_path,
                                                        monkeypatch):
     if not SYNTH.is_file():

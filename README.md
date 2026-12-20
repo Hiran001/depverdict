@@ -162,7 +162,7 @@ leave alone.
 | platform | as tested |
 |---|---|
 | Linux | the full suite, refinement included, runs on Linux, and every result reported for this release was produced there. The CI workflow runs the portable suite on Ubuntu with Python 3.11, 3.12 and 3.13 |
-| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit. A green run says the portable layer runs on Windows, not that refinement was exercised. Refinement on Windows has not been demonstrated. CCP4's restraint libraries are located in a Windows installation's layout, and `--doctor` reports refinement only where they can be used. WSL2 with CCP4 installed there runs as Linux |
+| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit. A green run says the portable layer runs on Windows, not that refinement was exercised. Refinement on Windows has not been demonstrated. CCP4's restraint libraries are looked for where CCP4 9 keeps them on Windows, and `--doctor` reports refinement only where they can be used. WSL2 with CCP4 installed there runs as Linux |
 | macOS | not tested |
 
 ## Data handling

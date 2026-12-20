@@ -491,6 +491,9 @@ def main(argv: list[str] | None = None) -> int:
                          "written or sent, and the message names both "
                          "sets with their sizes. A file whose "
                          "two columns agree is read exactly as without it. "
+                         "A missing flag is not a disagreement: a measured "
+                         "reflection marked 'f' without a flag is held out "
+                         "whatever the choice. "
                          "The choice is recorded in the run record and on "
                          "every row of the decision log, and the summary "
                          "states it where it was applied.")

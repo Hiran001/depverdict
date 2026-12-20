@@ -343,8 +343,9 @@ rather than parsing the notes.
   the bar it applied under `r_free_against_input_bar`.
 - A run that stops because the reflection file's status column and its
   free-flag column name different test sets has written and sent nothing.
-  Which test set to hold out is the user's choice. Report both sets and
-  their sizes as the message states them, ask, and pass the answer as
+  Which test set to hold out is the user's choice. Report both sets, their
+  sizes and the count the model's header reports, as the message states
+  them, ask, and pass the answer as
   `free_set` (`status` or `flag`; `--free-set` on the command line). Do not
   choose for the user, and describe it as two columns naming different
   test sets, not as a fault in either. The run record carries the choice

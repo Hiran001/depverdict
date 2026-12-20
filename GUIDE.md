@@ -185,13 +185,14 @@ root and version, and with what uses it.
 | platform | as tested |
 |---|---|
 | Linux | the full suite, refinement included, runs on Linux, and every result reported for this release was produced there. The CI workflow (`.github/workflows/tests.yml`) runs the portable suite on Ubuntu with Python 3.11, 3.12 and 3.13 |
-| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit; a suite needing one of them, or a POSIX facility, reports that it could not run. Refinement on Windows has not been demonstrated. CCP4's geostd copy is located in a Windows installation's layout (`Lib/site-packages`) or where CCP4's own Python reports it, the rebuilt monomer library is verified with Windows separators, and `--doctor` reports refinement only where that library is built and verified. Under WSL2, with CCP4 installed there, DepVerdict runs as on Linux |
+| Windows | the CI workflow runs the portable suite on Windows with Python 3.12, without CCP4, the Chemical Component Dictionary or RDKit; a suite needing one of them, or a POSIX facility, reports that it could not run. Refinement on Windows has not been demonstrated. CCP4's geostd copy is looked for where CCP4 9 keeps it on Windows (`Python39/Lib/site-packages`), under `Lib/site-packages`, or where CCP4's own Python reports it, the rebuilt monomer library is verified with Windows separators, and `--doctor` reports refinement only where that library is built and verified. Under WSL2, with CCP4 installed there, DepVerdict runs as on Linux |
 | macOS | not tested |
 
 The rest of this section describes how CCP4 programs are located and run.
 
-The package is pure Python and uses `pathlib` and `shutil.which` throughout,
-so it assumes neither a path separator nor a shell. Installation locations
+The package is pure Python and uses `pathlib`, `shutil.which` and the
+platform's own path separator. A POSIX shell is needed only to source CCP4's
+setup script (below). Installation locations
 for CCP4 and for the Chemical Component Dictionary are searched per
 platform, and `$CCP4`, `$CLIBD_MON` and `$DEPVERDICT_CCD` take precedence over
 any conventional location. [Scope and validation](#scope-and-validation)
@@ -213,7 +214,8 @@ and whether each program can be run and not only whether it is present.
 2. **The environment is already entered**, meaning `$CCP4` and `$CINCL` are
    both set, as the suite's own setup leaves them. DepVerdict adds no setup
    step and runs the program directly. This route is independent of
-   platform and is the supported Windows route: call `ccp4.setup.bat` in
+   platform and is the only route on native Windows, where refinement has not
+   been demonstrated: call `ccp4.setup.bat` in
    the console, then run DepVerdict in that same console.
    `can_run_ccp4_programs` is `true` and each run records `how: direct`.
 3. **An installation is present and its environment is not.** On Windows
@@ -564,9 +566,15 @@ test reflection `f`, and the free-flag column (`_refln.pdbx_r_free_flag`)
 carries a value per reflection. Where the two name different test sets over
 the reflections with a measured amplitude or intensity, `--improve` and
 `--end-to-end` stop before anything is written or sent. The message gives
-the size of each set. `--free-set status` holds out the reflections the
-status column marks `f`. `--free-set flag` holds out the test set the
-free-flag column names on its own, the less frequent of its two values. The
+the size of each set and, where the model's header reports how many free
+reflections its refinement held out, that number and which set it equals. It
+informs the choice and makes none. `--free-set status` holds out the
+reflections the status column marks `f`. `--free-set flag` holds out the test
+set the free-flag column names on its own, the less frequent of its two
+values. A missing flag is not a disagreement, because it names no set: a
+measured reflection marked `f` without a flag is held out whatever the
+choice, any other measured reflection without one is in the working set, and
+the run's record counts them. The
 `improve` and `end_to_end` tools take the same choice as `free_set`. Where
 the free-flag column names no test set of its own, only `status` can be
 used, and the message says so. A file whose two columns agree is read
@@ -723,7 +731,9 @@ twin, runs beside it, and the judge measures both written models with its own
 instruments (criteria version 10). A correction is kept when the model agrees
 with the declared component; against its twin, R-free is not worse beyond the
 interval for that pair and clashscore is not higher by more than the rule's
-bar (`refine.cycle.DECLARED_COMPOSITION_CLASHSCORE_BAR`), and the clash
+bar (`refine.cycle.DECLARED_COMPOSITION_CLASHSCORE_BAR`); R-free is no more than
+the bar every operation meets above the run's input, where both were
+measured (`refine.cycle.R_FREE_AGAINST_INPUT_MAX_RISE`); and the clash
 contacts in MolProbity's own contact list (overlap at least
 `refine.cycle.LOCAL_CONTACT_OVERLAP_A`, the clashscore's definition) that
 involve at least one atom the correction moved, as its record names them,
@@ -833,8 +843,8 @@ inputs. Resolving a SMILES to a code requires RDKit.
 
 **Platforms.** The continuous-integration workflow runs the portable suite,
 which needs neither CCP4 nor a Chemical Component Dictionary, on Linux with
-Python 3.11, 3.12 and 3.13 and, as a non-blocking job, on Windows with
-Python 3.11 and 3.13. The full test gate, which includes the CCP4 operations
+Python 3.11, 3.12 and 3.13 and on Windows with Python 3.12. The full test
+gate, which includes the CCP4 operations
 and the dictionary-dependent ligand suites, runs on Linux. macOS is not
 exercised, and running the CCP4 suite on Windows or macOS is not exercised.
 REFMAC has been reported reachable through an entered environment on a

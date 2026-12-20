@@ -69,6 +69,20 @@ def test_a_dictionary_acedrg_s_classifier_does_not_clear_is_not_used(
                 restraints.GENERATION_RECORD).exists()
 
 
+def test_the_record_names_the_starting_conformer_used(
+        tmp_path, stand_ins, monkeypatch):
+    """What `generate` reports of a second run from the CCD entry's
+    coordinates reaches the run's record, so a reader can tell it."""
+    _wrap_generate(monkeypatch, lambda g: g.update(
+        starting_conformer="the CCD entry's coordinates",
+        first_attempt_log="first.log"))
+    rec = restraints.generate_missing(_D._model_with(tmp_path),
+                                      str(tmp_path / "gen"))
+    e = rec["generated"]["ZQX"]
+    assert e["starting_conformer"] == "the CCD entry's coordinates"
+    assert e["first_attempt_log"] == "first.log"
+
+
 def test_a_dictionary_with_atoms_and_no_bond_is_not_used(
         tmp_path, stand_ins, monkeypatch):
     def strip_bonds(g):

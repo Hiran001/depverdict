@@ -996,11 +996,14 @@ CRITERIA = {
             "Density is measured and reported and never decides. The "
             "comparisons of the cycle's input with the corrected model "
             "(clashscore, R-free, the rotamer and contact counts, the "
-            "total of validation outliers) and R-free against the run's "
-            "input are reported as ADVISORY"
+            "total of validation outliers) and the paired comparison of "
+            "R-free with the run's input are reported as ADVISORY. The bar "
+            "on R-free above the run's input (`%s`, criteria version 14) is "
+            "not: it decides here as it does for every operation, wherever "
+            "both values were measured and can be compared"
             % (DECLARED_COMPOSITION_CLASHSCORE_BAR, LOCAL_CONTACT_OVERLAP_A,
                LOCAL_CONTACT_BAR, LOCAL_CONTACT_BAR, AT_THE_BAR_CLASHSCORE,
-               AT_THE_BAR_R_FREE)),
+               AT_THE_BAR_R_FREE, R_FREE_AGAINST_INPUT_KEY)),
         "zone_contacts_at_moved_atoms": (
             "FOR A CORRECTION BY ZONE REFINEMENT, AND DECIDING THERE: of "
             "the van der Waals contacts between heavy atoms with an "

@@ -46,6 +46,13 @@ class ConversionError(RuntimeError):
     """The conversion could not be performed, with the reason."""
 
 
+def find_pdb_extract() -> str:
+    """The converter's full path where it is found, in CCP4 or on PATH, and
+    otherwise its bare name. On Windows a bare name does not start a
+    `.bat`."""
+    return available()["program"] or "pdb_extract"
+
+
 def available() -> dict:
     """Whether a conversion could be attempted, with the reason if not."""
     from . import ccp4
@@ -115,7 +122,8 @@ def to_mmcif(model, out_dir=None, *, refinement: str = "REFMAC") -> dict:
     out = out_dir / (src.stem + ".cif")
 
     from . import ccp4
-    cp, how = ccp4.run(["pdb_extract", "-r", refinement,
+    exe = find_pdb_extract()
+    cp, how = ccp4.run([exe, "-r", refinement,
                         "-iPDB", staged.name, "-o", out.name],
                        timeout=1800, cwd=str(out_dir))
     if cp.returncode != 0 or not out.is_file():

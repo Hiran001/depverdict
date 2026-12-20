@@ -2118,7 +2118,8 @@ def chain(model: str,
     if structure_factors:
         from .orchestrate import driver as _drv_fs
         try:
-            _drv_fs.free_set_for_the_run(structure_factors, free_set)
+            _drv_fs.free_set_for_the_run(structure_factors, free_set,
+                                         model)
         except _drv_fs.DriverError as exc:
             raise ChainRefused(f"{exc} Nothing has been sent.") from exc
 

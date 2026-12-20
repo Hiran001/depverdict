@@ -650,8 +650,10 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
          observed reflection marked `o` carries it, the test set is every
          reflection carrying that value: a status holds one code per
          reflection, so a weak test reflection is marked `<` and only its
-         flag says it is in the test set. Where the file carries no flag,
-         the reflections marked `f`. Where the two columns name different
+         flag says it is in the test set. An observed reflection marked `f`
+         whose flag is missing is in the test set with them: a missing flag
+         states nothing, and the status does. Where the file carries no
+         flag, the reflections marked `f`. Where the two columns name different
          test sets, the one the caller chose (`free_set_choice`): 'status'
          takes the reflections marked `f`, 'flag' the test set the flag
          column names on its own by rule 2; with no choice
@@ -675,8 +677,10 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
     identified set over the reflections that carry an observation. Where
     they agree the conversion is left exactly as it is. Where they do not,
     and `rewrite` is true, the flag column is rewritten: 0 on the test set
-    and 1 on every other reflection that carried a flag, which REFMAC reads
-    as the test set by its default. The comparison is repeated on the
+    and 1 on every other reflection that carried a flag or an observation,
+    which REFMAC reads as the test set by its default. It is rewritten as
+    well where an observed reflection carries no flag, so that REFMAC is
+    never left to place one. The comparison is repeated on the
     result, and anything but agreement raises `TestSetNotIdentified`, as
     does a repeated Miller index in either file, a test set on more than
     half of the reflections, and, where `rewrite` is false, a file that
@@ -684,8 +688,10 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
 
     Returns the record: where the set came from, its size, whether the
     file's flag and status agree, and where they do not, both sets and the
-    choice applied, the flag value REFMAC reads, whether the column was
-    rewritten and that the result was verified per index.
+    choice applied, the observed reflections whose flag is missing, the
+    flag value REFMAC reads, whether the column was rewritten and that the
+    result was verified per index, against the set identified here and,
+    unless the flag column was chosen over it, against the status column.
     """
     import gemmi
     import numpy as np
@@ -736,13 +742,23 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                     "with free_set ('status': the reflections marked 'f'; "
                     "'flag': the flag column's own test set), and no "
                     "refinement without a choice; without a status 'f', "
-                    "the less frequent value of a two-valued flag; REFMAC "
+                    "the less frequent value of a two-valued flag; a "
+                    "measured reflection whose flag is missing is in the "
+                    "test set where its status is 'f' and in the working "
+                    "set otherwise, because a missing flag names no set; "
+                    "REFMAC "
                     "reads "
                     "flag 0 as the test set, or 1 where flag 0 is on more "
                     "than half of the reflections, and the file is "
                     "rewritten 0 on the test set and 1 elsewhere where "
                     "that reading is not the identified set")}
     n_f = int((row_status == "f").sum()) if row_status is not None else 0
+    no_flag = (obs & ~np.isfinite(flags) if flags is not None
+               else np.zeros(len(data), dtype=bool))
+    # The observed reflections the file itself marks `f`: what the written
+    # flag is checked against, beside `test`, which is derived.
+    stated = (obs & (row_status == "f") if n_f
+              else np.zeros(len(data), dtype=bool))
     if n_f:
         marked = row_status == "f"
         test = marked
@@ -756,7 +772,7 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
             rec["flag_value_on_the_test_set"] = on_test
             rec["flag_and_status_agree"] = agree
             if agree:
-                test = flags == on_test[0]
+                test = (flags == on_test[0]) | (marked & no_flag)
                 rec["source"] = (f"`_refln.status` 'f', which marks flag "
                                  f"value {on_test[0]} of {fr['label']}")
                 rec["reflections_carrying_it_not_marked_f"] = int(
@@ -798,6 +814,7 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
                             f"free_set='status' uses the test set "
                             f"`_refln.status` marks 'f'.")
                     test = flag_test
+                    stated = test & obs
                     rec["source"] = (
                         f"{fr['label']}, the less frequent of its two "
                         f"values ({own['value']}), chosen over "
@@ -841,13 +858,20 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
         rec["source"] = (f"{fr['label']}, the less frequent of its two "
                          f"values ({t})")
     rec["identified"] = True
+    if no_flag.any():
+        rec["observed_reflections_without_a_flag"] = {
+            "n": int(no_flag.sum()),
+            "in_the_test_set_by_status_f": int((no_flag & test).sum()),
+            "in_the_working_set": int((no_flag & ~test).sum())}
     rec["test_reflections_with_an_observation"] = int((test & obs).sum())
     rec["test_fraction_of_observed"] = (
         round(float((test & obs).sum()) / float(obs.sum()), 4)
         if obs.sum() else None)
     current = (flags == refmac_test_value(flags)) if flags is not None \
         else np.zeros(len(data), dtype=bool)
-    if flags is not None and np.array_equal(current & obs, test & obs):
+    if (flags is not None and not no_flag.any()
+            and np.array_equal(current & obs, test & obs)
+            and not (stated & ~current).any()):
         rec.update(refmac_reads_value=refmac_test_value(flags),
                    verified_per_index=True)
         return rec
@@ -862,7 +886,7 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
             f"flag on more than half of the reflections as the working "
             f"set. Nothing was refined against it.")
     new = np.where(test, 0.0,
-                   np.where(np.isfinite(flags), 1.0, np.nan)
+                   np.where(np.isfinite(flags) | obs, 1.0, np.nan)
                    if flags is not None else 1.0)
     if col is None:
         ds = next((c.dataset_id for c in mtz.columns
@@ -878,7 +902,8 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
         rec["flag_label"])]
     reads = refmac_test_value(written)
     if reads != 0 or not np.array_equal(
-            (written == reads) & obs, test & obs) or not np.array_equal(
+            (written == reads) & obs, test & obs) or (
+            stated & (written != reads)).any() or not np.array_equal(
             np.asarray(mtz.make_miller_array(), dtype=int), hkl):
         raise TestSetNotIdentified(
             f"{path}: the rewritten flag does not carry the identified test "
@@ -886,8 +911,24 @@ def test_set_for_refinement(mtz, path, *, rewrite: bool = True) -> dict:
     rec.update(rewritten=True, refmac_reads_value=0,
                verified_per_index=True,
                written_as=(f"{rec['flag_label']}: 0 on the test set, 1 on "
-                           f"every other reflection carrying a flag"))
+                           f"every other reflection carrying a flag or an "
+                           f"observation"))
     return rec
+
+
+def free_reflections_the_model_reports(model) -> int | None:
+    """The number of free reflections the model file's own header states
+    (`_refine.ls_number_reflns_R_free`, or REMARK 3's test set count), or
+    None where it states none or cannot be read. It describes the
+    refinement the header reports, not the reflection file."""
+    import gemmi
+    try:
+        for r in gemmi.read_structure(str(model)).meta.refinement:
+            if r.rfree_set_count > 0:
+                return int(r.rfree_set_count)
+    except Exception:                                         # noqa: BLE001
+        return None
+    return None
 
 
 def free_set_question(path) -> dict | None:

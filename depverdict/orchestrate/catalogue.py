@@ -514,6 +514,7 @@ LOCATOR_BINARY = {
     "find_refmacat": "refmacat",
     "find_mini_rsr": "coot-mini-rsr",
     "find_acedrg": "acedrg",
+    "find_ccp4_python": "ccp4-python",
 }
 
 
