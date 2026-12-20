@@ -134,25 +134,30 @@ def test_the_converter_is_started_by_the_path_it_was_found_at(
     assert asked == [str(found)]
 
 
-@pytest.mark.parametrize("sep", [";", ":"])
+@pytest.mark.parametrize("sep, root", [
+    (";", pathlib.PureWindowsPath(r"C:\\Program Files\\CCP4-9")),
+    (":", pathlib.PurePosixPath("/opt/ccp4-9"))])
 def test_ccp4s_bin_is_added_to_path_with_the_platforms_separator(
-        tmp_path, monkeypatch, sep):
+        monkeypatch, sep, root):
     """Started directly, a program receives CCP4's `bin` as a directory of
-    its own in front of the user's PATH, whatever the separator is."""
+    its own in front of the user's PATH. Each separator is tried with the
+    path form of its own platform, because a Windows path holds a ":"."""
     from depverdict import ccp4 as C
     seen = {}
 
     def run(argv, env=None, **k):
+        seen.clear()
         seen.update(env)
         return None
     monkeypatch.setattr(C.os, "pathsep", sep)
     monkeypatch.setattr(C, "already_sourced", lambda: True)
-    monkeypatch.setattr(C, "root", lambda: tmp_path)
+    monkeypatch.setattr(C, "root", lambda: root)
+    monkeypatch.setattr(C, "setup_script", lambda: None)
     monkeypatch.setattr(C.process_tree, "run", run)
     C._run_in(["prog"], None, 5, None, {"PATH": f"one{sep}two"}, None)
-    assert seen["PATH"].split(sep) == [str(tmp_path / "bin"), "one", "two"]
+    assert seen["PATH"].split(sep) == [str(root / "bin"), "one", "two"]
     C._run_in(["prog"], None, 5, None, {}, None)
-    assert seen["PATH"] == str(tmp_path / "bin")
+    assert seen["PATH"] == str(root / "bin")
 
 
 def test_geostd_is_found_where_ccp4s_python_says(tmp_path, monkeypatch):
